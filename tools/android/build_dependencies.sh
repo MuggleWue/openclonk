@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# Cross-build the OpenClonk Android client dependencies with the Android NDK.
+#
+# Produces the prefix layout expected by android/app/src/main/cpp/CMakeLists.txt:
+#   <prefix>/<abi>/include, <prefix>/<abi>/lib, <prefix>/<abi>/lib/cmake
+#
+# Library strategy: everything static (folded into libmain.so) except SDL3,
+# OpenSSL and curl (shared, packaged into the APK by Gradle's syncNativeLibs
+# task). libc++_shared.so is copied into the prefix as well.
+#
+# Usage:
+#   export ANDROID_NDK_ROOT=/path/to/android-ndk-r26
+#   export OC_ANDROID_PREFIX=/path/to/prefix
+#   tools/android/build_dependencies.sh
+#
+# Optional environment:
+#   OC_ANDROID_ABIS    ABIs to build   (default: "arm64-v8a x86_64")
+#   OC_ANDROID_API     android-API level (default: 24, matches minSdk)
+#   OC_ANDROID_STL     NDK STL         (default: c++_shared)
+#   OC_DEPS_WORK       download/build directory (default: ./build/android-deps)
+#   JOBS               parallel jobs   (default: nproc)
+#
+# Status: NOT yet verified against a real NDK. Versions are pinned; checksum
+# verification is a recommended hardening step before productive use.
+# Keep the SDL3 source directory: Gradle's syncSdlJava task copies the
+# SDLActivity Java classes from it (pass it as -PopenclonkSdl3Sources=...).
+
+set -euo pipefail
+
+: "${ANDROID_NDK_ROOT:?Set ANDROID_NDK_ROOT to the Android NDK directory}"
+: "${OC_ANDROID_PREFIX:?Set OC_ANDROID_PREFIX to the output prefix directory}"
+
+ABIS="${OC_ANDROID_ABIS:-arm64-v8a x86_64}"
+API="${OC_ANDROID_API:-24}"
+STL="${OC_ANDROID_STL:-c++_shared}"
+WORK="${OC_DEPS_WORK:-$(pwd)/build/android-deps}"
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+TOOLCHAIN="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake"
+
+# Pinned dependency versions.
+ZLIB_VERSION=1.3.1
+LIBPNG_VERSION=1.6.43
+LIBJPEG_TURBO_VERSION=3.0.1
+FREETYPE_VERSION=2.13.2
+HARFBUZZ_VERSION=8.3.0
+OPENSSL_VERSION=3.0.13
+CURL_VERSION=8.7.1
+SDL3_VERSION=3.2.16
+
+ZLIB_URL="https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"
+LIBPNG_URL="https://download.sourceforge.net/libpng/libpng-$LIBPNG_VERSION.tar.xz"
+LIBJPEG_TURBO_URL="https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEG_TURBO_VERSION/libjpeg-turbo-$LIBJPEG_TURBO_VERSION.tar.gz"
+FREETYPE_URL="https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
+HARFBUZZ_URL="https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/harfbuzz-$HARFBUZZ_VERSION.tar.xz"
+OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+CURL_URL="https://curl.se/download/curl-$CURL_VERSION.tar.xz"
+SDL3_URL="https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz"
+
+mkdir -p "$WORK/src" "$OC_ANDROID_PREFIX"
+
+fetch() # name url -> echoes source directory
+{
+	local name="$1" url="$2" archive dir
+	archive="$WORK/src/$(basename "$url")"
+	dir="$WORK/src/$name"
+	if [ ! -d "$dir" ]; then
+		echo "== Fetching $name"
+		if [ ! -f "$archive" ]; then
+			curl -fL --retry 3 -o "$archive" "$url"
+		fi
+		mkdir -p "$dir"
+		tar -xf "$archive" -C "$dir" --strip-components=1
+	fi
+	echo "$dir"
+}
+
+cmake_android() # abi srcdir builddir [extra cmake args...]
+{
+	local abi="$1"
+	local src="$2" build="$3"
+	shift 3
+	cmake -S "$src" -B "$build" -G Ninja \
+		-DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+		-DANDROID_ABI="$abi" \
+		-DANDROID_PLATFORM="android-$API" \
+		-DANDROID_STL="$STL" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DCMAKE_INSTALL_PREFIX="$OC_ANDROID_PREFIX/$abi" \
+		-DCMAKE_PREFIX_PATH="$OC_ANDROID_PREFIX/$abi" \
+		-DBUILD_TESTING=OFF \
+		"$@"
+	cmake --build "$build" --parallel "$JOBS"
+	cmake --install "$build"
+}
+
+build_zlib() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/zlib-$abi"
+	[ -f "$WORK/stamps/zlib-$abi" ] && return 0
+	src=$(fetch "zlib-$ZLIB_VERSION" "$ZLIB_URL")
+	cmake_android "$abi" "$src" "$build" -DBUILD_SHARED_LIBS=OFF
+	touch "$WORK/stamps/zlib-$abi"
+}
+
+build_libpng() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/libpng-$abi"
+	[ -f "$WORK/stamps/libpng-$abi" ] && return 0
+	src=$(fetch "libpng-$LIBPNG_VERSION" "$LIBPNG_URL")
+	cmake_android "$abi" "$src" "$build" \
+		-DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF -DPNG_TOOLS=OFF
+	touch "$WORK/stamps/libpng-$abi"
+}
+
+build_libjpeg_turbo() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/libjpeg-turbo-$abi"
+	[ -f "$WORK/stamps/libjpeg-turbo-$abi" ] && return 0
+	src=$(fetch "libjpeg-turbo-$LIBJPEG_TURBO_VERSION" "$LIBJPEG_TURBO_URL")
+	# SIMD is disabled for the bring-up (avoids the nasm dependency on
+	# x86_64); enable -DWITH_SIMD=ON for release builds.
+	cmake_android "$abi" "$src" "$build" \
+		-DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_SIMD=OFF
+	touch "$WORK/stamps/libjpeg-turbo-$abi"
+}
+
+build_freetype() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/freetype-$abi"
+	[ -f "$WORK/stamps/freetype-$abi" ] && return 0
+	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL")
+	# Built without HarfBuzz to break the circular dependency; HarfBuzz
+	# (built next) links against this FreeType.
+	cmake_android "$abi" "$src" "$build" \
+		-DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON
+	touch "$WORK/stamps/freetype-$abi"
+}
+
+build_harfbuzz() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/harfbuzz-$abi"
+	[ -f "$WORK/stamps/harfbuzz-$abi" ] && return 0
+	src=$(fetch "harfbuzz-$HARFBUZZ_VERSION" "$HARFBUZZ_URL")
+	cmake_android "$abi" "$src" "$build" \
+		-DBUILD_SHARED_LIBS=OFF -DHB_HAVE_FREETYPE=ON -DHB_BUILD_UTILS=OFF
+	touch "$WORK/stamps/harfbuzz-$abi"
+}
+
+build_openssl() # abi
+{
+	local abi="$1" src target
+	[ -f "$WORK/stamps/openssl-$abi" ] && return 0
+	src=$(fetch "openssl-$OPENSSL_VERSION" "$OPENSSL_URL")
+	case "$abi" in
+		arm64-v8a) target=android-arm64 ;;
+		x86_64)    target=android-x86_64 ;;
+		*) echo "No OpenSSL target for ABI $abi" >&2; return 1 ;;
+	esac
+	echo "== Building OpenSSL for $abi ($target)"
+	# OpenSSL uses its own build system, not CMake.
+	(
+		cd "$src"
+		ANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" ./Configure "$target" \
+			-D__ANDROID_API__="$API" \
+			--prefix="$OC_ANDROID_PREFIX/$abi" \
+			--openssldir="$OC_ANDROID_PREFIX/$abi/ssl" \
+			shared no-tests
+		make -j"$JOBS"
+		make install_sw
+	)
+	touch "$WORK/stamps/openssl-$abi"
+}
+
+build_curl() # abi
+{
+	local abi="$1" src
+	local build="$WORK/build/curl-$abi"
+	[ -f "$WORK/stamps/curl-$abi" ] && return 0
+	src=$(fetch "curl-$CURL_VERSION" "$CURL_URL")
+	# Shared so the engine links cleanly with its transitive deps
+	# (OpenSSL, zlib) resolved at the .so level.
+	cmake_android "$abi" "$src" "$build" \
+		-DBUILD_SHARED_LIBS=ON -DBUILD_CURL_EXE=OFF \
+		-DCURL_USE_OPENSSL=ON -DOPENSSL_ROOT_DIR="$OC_ANDROID_PREFIX/$abi" \
+		-DCURL_ZLIB=ON -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON
+	touch "$WORK/stamps/curl-$abi"
+}
+
+build_sdl3() # abi -> also echoes the SDL3 source dir for syncSdlJava
+{
+	local abi="$1" src
+	local build="$WORK/build/sdl3-$abi"
+	[ -f "$WORK/stamps/sdl3-$abi" ] && return 0
+	src=$(fetch "SDL3-$SDL3_VERSION" "$SDL3_URL")
+	cmake_android "$abi" "$src" "$build" \
+		-DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+	touch "$WORK/stamps/sdl3-$abi"
+}
+
+copy_cxx_shared() # abi
+{
+	local abi="$1"
+	local src="$ANDROID_NDK_ROOT/sources/cxx-stl/llvm-libc++/libs/$abi/libc++_shared.so"
+	if [ "$STL" = "c++_shared" ] && [ -f "$src" ]; then
+		cp "$src" "$OC_ANDROID_PREFIX/$abi/lib/"
+	fi
+}
+
+mkdir -p "$WORK/stamps" "$WORK/build"
+for abi in $ABIS; do
+	echo "=== Building dependencies for $abi (android-$API, $STL) ==="
+	build_zlib "$abi"
+	build_libpng "$abi"
+	build_libjpeg_turbo "$abi"
+	build_freetype "$abi"
+	build_harfbuzz "$abi"
+	build_openssl "$abi"
+	build_curl "$abi"
+	build_sdl3 "$abi"
+	copy_cxx_shared "$abi"
+done
+
+cat <<EOF
+
+Done. Next steps:
+  1. Pack game data:
+       python3 tools/android/pack_game_data.py --c4group /path/to/host/c4group
+  2. Build the APK (host tools export from a native build required):
+       cd android
+       ./gradlew -PopenclonkDepsPrefix="$OC_ANDROID_PREFIX" \\
+                 -PopenclonkNativeTools=/path/to/host/NativeToolsExport.cmake \\
+                 -PopenclonkSdl3Sources="$WORK/src/SDL3-$SDL3_VERSION" \\
+                 assembleDebug
+EOF

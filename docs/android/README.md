@@ -79,12 +79,23 @@ CMake, Ninja, and a native host build of the same revision.
 
 2. **Android dependencies** — prebuilt per ABI into
    `<prefix>/<abi>/{include,lib,lib/cmake}` for `arm64-v8a` and `x86_64`:
-   SDL3 (shared), freetype, harfbuzz, libpng, libjpeg-turbo, zlib, curl.
-   TinyXML-2 and getopt are bundled in-tree. Options: build each with the
-   NDK toolchain, or use vcpkg with an Android triplet (the repo has a
-   `vcpkg.json`; note that `libepoxy` and `qtbase` features are desktop-only
-   and must be skipped). Shared libraries are copied into the APK by the
-   Gradle task `syncNativeLibs`.
+   SDL3 (shared), freetype, harfbuzz, libpng, libjpeg-turbo, zlib, curl
+   (+ OpenSSL for HTTPS). TinyXML-2 and getopt are bundled in-tree.
+   The script `tools/android/build_dependencies.sh` cross-builds all of
+   them with the NDK (pinned versions, static libs except SDL3/OpenSSL/curl,
+   stamps for incremental rebuilds):
+
+   ```sh
+   export ANDROID_NDK_ROOT=/path/to/android-ndk
+   export OC_ANDROID_PREFIX=/path/to/prefix
+   tools/android/build_dependencies.sh
+   ```
+
+   **Not yet verified against a real NDK** — expect to fix per-library
+   details on first run. Alternative: vcpkg with an Android triplet (the
+   repo has a `vcpkg.json`; the `libepoxy` and `qtbase` features are
+   desktop-only and must be skipped). Shared libraries are copied into the
+   APK by the Gradle task `syncNativeLibs`.
 
 3. **SDL3 Java sources**: pass `-PopenclonkSdl3Sources=/path/to/SDL3`;
    the Gradle task `syncSdlJava` copies `org/libsdl/app/*.java` from the

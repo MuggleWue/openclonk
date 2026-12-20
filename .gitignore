@@ -178,3 +178,4 @@ android/app/src/main/jniLibs/
 android/app/src/main/java/org/libsdl/
 android/app/src/main/assets/game-data.zip
 android/app/src/main/assets/game-data.version
+android/app/.cxx/

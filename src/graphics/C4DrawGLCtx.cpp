@@ -28,7 +28,7 @@
 #ifndef USE_CONSOLE
 #include <SDL3/SDL.h>
 
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 static const int REQUESTED_GL_CTX_MAJOR = 3;
 static const int REQUESTED_GL_CTX_MINOR = 2;
 #endif
@@ -121,7 +121,7 @@ bool CStdGLCtx::Init(C4Window * pWindow, C4AbstractApp *)
 	if (!C4Application::Instance().pGL) return false;
 	// store window
 	this->pWindow = pWindow;
-#ifdef OC_PLATFORM_WEB
+#ifdef OC_PLATFORM_GLES
 	if (!SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES) ||
 	    !SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) ||
 	    !SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0) ||
@@ -144,7 +144,7 @@ bool CStdGLCtx::Init(C4Window * pWindow, C4AbstractApp *)
 		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
 	}
 	ctx = SDL_GL_CreateContext(pWindow->window);
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (!ctx)
 	{
 		int profile_mask = 0;

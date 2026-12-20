@@ -65,6 +65,10 @@
 #ifndef USE_CONSOLE
 #cmakedefine OC_PLATFORM_WEB 1
 #cmakedefine OC_PLATFORM_ANDROID 1
+/* GLES3 render path platforms (Web, Android): no desktop GL / Epoxy */
+#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID)
+#define OC_PLATFORM_GLES 1
+#endif
 
 /* Enable automatic update system */
 #cmakedefine WITH_AUTOMATIC_UPDATE 1

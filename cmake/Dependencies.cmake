@@ -44,7 +44,7 @@ macro(FINDLIB lib)
 	mark_as_advanced(${lib})
 endmacro(FINDLIB)
 
-if(HAVE_EXECINFO_H)
+if(HAVE_EXECINFO_H AND NOT OC_PLATFORM_ANDROID)
 	check_cxx_symbol_exists(backtrace execinfo.h HAVE_EXECINFO_WO_LINK)
 	mark_as_advanced(HAVE_EXECINFO_WO_LINK)
 	if(NOT HAVE_EXECINFO_WO_LINK)

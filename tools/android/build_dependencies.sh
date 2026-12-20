@@ -63,11 +63,13 @@ fetch() # name url -> echoes source directory
 	local name="$1" url="$2" archive dir
 	archive="$WORK/src/$(basename "$url")"
 	dir="$WORK/src/$name"
-	if [ ! -d "$dir" ]; then
-		echo "== Fetching $name"
+	if [ ! -d "$dir" ] || [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
+		# Status to stderr: stdout is captured by callers (src=$(fetch ...)).
+		echo "== Fetching $name" >&2
 		if [ ! -f "$archive" ]; then
 			curl -fL --retry 3 -o "$archive" "$url"
 		fi
+		rm -rf "$dir"
 		mkdir -p "$dir"
 		tar -xf "$archive" -C "$dir" --strip-components=1
 	fi
@@ -79,6 +81,9 @@ cmake_android() # abi srcdir builddir [extra cmake args...]
 	local abi="$1"
 	local src="$2" build="$3"
 	shift 3
+	# CMAKE_FIND_ROOT_PATH limits find_* to the dependency prefix and the
+	# NDK sysroot (appended by the toolchain); host paths are never searched.
+	# The toolchain keeps the find root path modes at ONLY by default.
 	cmake -S "$src" -B "$build" -G Ninja \
 		-DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
 		-DANDROID_ABI="$abi" \
@@ -88,6 +93,7 @@ cmake_android() # abi srcdir builddir [extra cmake args...]
 		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
 		-DCMAKE_INSTALL_PREFIX="$OC_ANDROID_PREFIX/$abi" \
 		-DCMAKE_PREFIX_PATH="$OC_ANDROID_PREFIX/$abi" \
+		-DCMAKE_FIND_ROOT_PATH="$OC_ANDROID_PREFIX/$abi" \
 		-DBUILD_TESTING=OFF \
 		"$@"
 	cmake --build "$build" --parallel "$JOBS"
@@ -135,9 +141,11 @@ build_freetype() # abi
 	[ -f "$WORK/stamps/freetype-$abi" ] && return 0
 	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL")
 	# Built without HarfBuzz to break the circular dependency; HarfBuzz
-	# (built next) links against this FreeType.
+	# (built next) links against this FreeType. BZip2/Brotli are disabled
+	# explicitly so no host libraries get picked up.
 	cmake_android "$abi" "$src" "$build" \
-		-DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON
+		-DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON \
+		-DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON
 	touch "$WORK/stamps/freetype-$abi"
 }
 
@@ -154,18 +162,33 @@ build_harfbuzz() # abi
 
 build_openssl() # abi
 {
-	local abi="$1" src target
+	local abi="$1" target
 	[ -f "$WORK/stamps/openssl-$abi" ] && return 0
+	local src
 	src=$(fetch "openssl-$OPENSSL_VERSION" "$OPENSSL_URL")
 	case "$abi" in
 		arm64-v8a) target=android-arm64 ;;
 		x86_64)    target=android-x86_64 ;;
 		*) echo "No OpenSSL target for ABI $abi" >&2; return 1 ;;
 	esac
+	# OpenSSL builds in-source; use a per-ABI copy so parallel/sequential
+	# ABI builds do not pollute each other with foreign object files.
+	local build_src="$WORK/build/openssl-$abi-src"
+	rm -rf "$build_src"
+	cp -a "$src" "$build_src"
 	echo "== Building OpenSSL for $abi ($target)"
-	# OpenSSL uses its own build system, not CMake.
+	# OpenSSL uses its own build system, not CMake. Its Configure only
+	# accepts the NDK clang when the NDK's llvm bin directory is on PATH
+	# (modern NDKs have no standalone gcc binaries anymore).
+	local host_tag
+	case "$(uname -s)" in
+		Linux)  host_tag=linux-x86_64 ;;
+		Darwin) host_tag=darwin-x86_64 ;;
+		*)      host_tag=windows-x86_64 ;;
+	esac
 	(
-		cd "$src"
+		cd "$build_src"
+		export PATH="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/$host_tag/bin:$PATH"
 		ANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" ./Configure "$target" \
 			-D__ANDROID_API__="$API" \
 			--prefix="$OC_ANDROID_PREFIX/$abi" \

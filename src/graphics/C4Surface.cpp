@@ -780,7 +780,7 @@ void C4TexRef::CreateTexture(const void *initial_pixels)
 	}
 	else
 	{
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, iSizeX, iSizeY, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, initial_pixels);
 #endif
 	}
@@ -847,7 +847,7 @@ bool C4TexRef::Lock()
 			texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(texLock.Pitch) * iSizeY);
 		return true;
 	}
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (texName)
 	{
 		if (!C4Application::Instance().pGL->pCurrCtx) return false;
@@ -922,7 +922,7 @@ void C4TexRef::Unlock()
 			}
 			else
 			{
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 				glTexSubImage2D(GL_TEXTURE_2D, 0,
 				                LockSize.x, LockSize.y, LockSize.Wdt, LockSize.Hgt,
 				                GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, texLock.pBits.get());

@@ -16,7 +16,12 @@
 #  HARFBUZZ_FOUND, if false, do not try to link to HarfBuzz
 #  HARFBUZZ_INCLUDE_DIRS, where to find headers.
 
-find_package(harfbuzz CONFIG QUIET)
+# Android: skip the config package. HarfBuzz' installed CMake config bakes
+# broken absolute include paths when cross-compiled; the plain library/header
+# search below works with the dependency prefix' find root path instead.
+if(NOT OC_PLATFORM_ANDROID)
+	find_package(harfbuzz CONFIG QUIET)
+endif()
 if(harfbuzz_FOUND OR TARGET harfbuzz::harfbuzz)
 	if(NOT HARFBUZZ_LIBRARIES AND TARGET harfbuzz::harfbuzz)
 		set(HARFBUZZ_LIBRARIES harfbuzz::harfbuzz)
@@ -26,7 +31,9 @@ if(harfbuzz_FOUND OR TARGET harfbuzz::harfbuzz)
 	endif()
 endif()
 
-if(NOT HARFBUZZ_LIBRARIES)
+# Android: no pkg-config either; it would find host libraries instead of the
+# cross-compiled ones in the dependency prefix.
+if(NOT HARFBUZZ_LIBRARIES AND NOT OC_PLATFORM_ANDROID)
 	find_package(PkgConfig QUIET)
 	if(PKG_CONFIG_FOUND)
 		pkg_check_modules(HARFBUZZ QUIET IMPORTED_TARGET harfbuzz)

@@ -1,9 +1,11 @@
 # OpenClonk on Android
 
-Status: **initial port scaffolding** — the engine changes and the app shell
-are in place, but an APK has not been built or run on a device yet. This
-document describes the architecture, what is implemented, and the remaining
-steps to a first runnable build.
+Status: **debug APK builds successfully** (validated end-to-end in a clean
+environment with Android SDK + NDK r26: dependency cross-build, engine
+compile and link for `arm64-v8a` and `x86_64`, APK packaging). The APK has
+not been run on a device or emulator yet — that is the next step. This
+document describes the architecture, the validated build workflow, and the
+remaining work.
 
 ## Architecture
 
@@ -64,70 +66,74 @@ The engine parses these in `C4Application::DoInit` into
 `<user-data-path>/tmp/`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
-## Building (not yet verified end-to-end)
+## Building in Android Studio (validated workflow)
 
-Prerequisites: Android SDK + NDK (pinned in `android/app/build.gradle.kts`),
-CMake, Ninja, and a native host build of the same revision.
-
-1. **Host tools** (c4group, oc-licenses-into-code) — needed for cross builds:
-
-   ```sh
-   cmake -S . -B out/host -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-   cmake --build out/host --target c4group oc-licenses-into-code
-   # exports out/host/NativeToolsExport.cmake
-   ```
-
-2. **Android dependencies** — prebuilt per ABI into
-   `<prefix>/<abi>/{include,lib,lib/cmake}` for `arm64-v8a` and `x86_64`:
-   SDL3 (shared), freetype, harfbuzz, libpng, libjpeg-turbo, zlib, curl
-   (+ OpenSSL for HTTPS). TinyXML-2 and getopt are bundled in-tree.
-   The script `tools/android/build_dependencies.sh` cross-builds all of
-   them with the NDK (pinned versions, static libs except SDL3/OpenSSL/curl,
-   stamps for incremental rebuilds):
+1. **Open** the `android/` directory in Android Studio (it is a standard
+   Gradle project with wrapper). Android Studio generates
+   `android/local.properties` with `sdk.dir` and offers to install the
+   pinned NDK/CMake if missing.
+2. **Cross-build the dependencies once** (the only manual prerequisite).
+   Either run the Gradle task **openclonk → buildAndroidDeps** (requires
+   bash; derives the NDK from `sdk.dir`), or from the repository root:
 
    ```sh
-   export ANDROID_NDK_ROOT=/path/to/android-ndk
+   export ANDROID_NDK_ROOT=/path/to/android-ndk   # or: $SDK/ndk/26.1.10909125
    export OC_ANDROID_PREFIX=/path/to/prefix
    tools/android/build_dependencies.sh
    ```
 
-   **Not yet verified against a real NDK** — expect to fix per-library
-   details on first run. Alternative: vcpkg with an Android triplet (the
-   repo has a `vcpkg.json`; the `libepoxy` and `qtbase` features are
-   desktop-only and must be skipped). Shared libraries are copied into the
-   APK by the Gradle task `syncNativeLibs`.
+   The script is validated with NDK r26 and builds zlib, libpng,
+   libjpeg-turbo, freetype, harfbuzz, OpenSSL, curl and SDL3 for both ABIs
+   (pinned versions, incremental via stamps). It also downloads the SDL3
+   source tree that the build needs for the SDLActivity Java classes.
+3. **Add the prefix to `android/local.properties`**:
 
-3. **SDL3 Java sources**: pass `-PopenclonkSdl3Sources=/path/to/SDL3`;
-   the Gradle task `syncSdlJava` copies `org/libsdl/app/*.java` from the
-   pinned SDL3 source tree. Verify `SDLActivity.getArguments()` and
-   `getLibraries()` against that exact SDL3 version.
-
-4. **Game data**:
-
-   ```sh
-   python3 tools/android/pack_game_data.py --c4group out/host/c4group
-   # writes android/app/src/main/assets/game-data.zip + game-data.version
+   ```properties
+   openclonkDepsPrefix=/path/to/prefix
+   # optional; defaults work when the steps above used the standard locations:
+   # openclonkSdl3Sources=/path/to/SDL3-3.2.16
+   # openclonkNativeTools=/path/to/NativeToolsExport.cmake
    ```
 
-5. **APK**:
+4. **Run** (green play button) or `./gradlew assembleDebug`. The build
+   automatically: builds the host tools (`buildHostTools`), packs the game
+   data (`packGameData`), copies the dependency shared libraries and SDL3
+   Java sources (`syncNativeLibs`/`syncSdlJava`), compiles the engine for
+   both ABIs and packages the APK. `checkOpenClonkConfig` fails early with
+   actionable messages when something is missing.
 
-   ```sh
-   cd android
-   ./gradlew -PopenclonkDepsPrefix=/path/to/prefix \
-             -PopenclonkNativeTools=$PWD/../out/host/NativeToolsExport.cmake \
-             -PopenclonkSdl3Sources=/path/to/SDL3 \
-             assembleDebug
-   ```
+   Equivalent CLI: `cd android && ./gradlew assembleDebug` (properties can
+   also be passed as `-PopenclonkDepsPrefix=...` etc.).
+
+## Porting notes (engine changes for Android)
+
+- `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
+  `OC_PLATFORM_GLES` macro (Web + Android) marks code that must avoid
+  desktop-GL-only functions/constants (Epoxy, `GL_BGRA`, `glGetTexImage`,
+  `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output, primitive
+  restart, base-vertex drawing). Android conservatively follows the Web
+  code path for GL capabilities (e.g. `HasBaseVertex=false`,
+  software-transform fallback); web-specific behavior (emscripten, JS
+  callbacks, metadata texture tiling, single-threaded particles,
+  browser screenshot readback) stays web-only.
+- `src/lib/StdFormatAndroid.h` provides a small `std::format` replacement
+  for the NDK's libc++, which omits `std::format` for the targeted API
+  levels. It supports the placeholder subset the engine uses (`{}`,
+  `{:x}`, `{:0N}`, `{:.Nf}`) and disables itself once the NDK provides
+  `std::format`.
+- `FindHarfBuzz.cmake` skips the config package and pkg-config on Android
+  (both pick up wrong/host libraries when cross-compiling) and uses plain
+  library/header search against the dependency prefix instead.
+- `execinfo.h`/backtrace, LTO and `librt` are disabled on Android.
 
 ## Remaining work to a first runnable build
 
-- **Compile fixing**: the Android configuration has not been compiled yet;
-  expect platform issues (header checks, `config.h` feature macros, 64-bit
-  assumptions). `HAVE_EXECINFO_H`, backward-cpp, `PROC_SELF_EXE` and `librt`
-  are already excluded for Android.
-- **GLES3 render audit**: the Web port proves the GLES3 path works, but
-  shaders and context creation must be validated on real Adreno/Mali GPUs;
-  multisampling fallbacks in `C4WindowSDL.cpp` need device testing.
+- **On-device bring-up** (next step): install the debug APK on a device or
+  emulator and fix runtime issues. Expected candidates: GL context creation
+  on real Adreno/Mali GPUs, shader compilation, multisampling fallbacks in
+  `C4WindowSDL.cpp`, asset extraction, and the conservative GLES code paths
+  (software transform, no primitive restart) that need performance
+  evaluation.
 - **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
   (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
   pause/resume.
@@ -139,7 +145,7 @@ CMake, Ninja, and a native host build of the same revision.
   `UpdateTextInput()` behavior with the on-screen keyboard.
 - **Game data**: the asset zip currently packs the same groups as the Web
   port; scenarios/maps packaging and downloadable content need a strategy
-  (APK size limits).
+  (APK size limits — the debug APK is ~88 MB).
 - **Touch controls UX**: the gesture mapping above is a starting point.
   In-game control (Clonk selection, command issuance, camera) likely needs
   game-specific touch UI beyond mouse emulation — evaluate with real

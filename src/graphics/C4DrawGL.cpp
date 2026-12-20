@@ -33,7 +33,7 @@
 
 #ifndef USE_CONSOLE
 
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 namespace
 {
 	const char *MsgSourceToStr(GLenum source)
@@ -281,7 +281,7 @@ bool CStdGL::PrepareSpriteShader(C4Shader& shader, const char* name, int ssc, C4
 
 void CStdGL::ObjectLabel(uint32_t identifier, uint32_t name, int32_t length, const char * label)
 {
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (has_khr_debug)
 		glObjectLabel(identifier, name, length, label);
 #endif
@@ -314,7 +314,7 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 		if (first_ctx) pMainCtx = nullptr;
 		return nullptr;
 	}
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	IsGLES = !epoxy_is_desktop_gl();
 	const int gl_ver = epoxy_gl_version();
 	HasBaseVertex = !IsGLES || gl_ver >= 32 ||
@@ -360,7 +360,7 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 			LogF("  gl: GLES3 limits: texture %d, array layers %d, fragment texture units %d, uniform vectors %d/%d (vertex/fragment), draw buffers %d, samples %d",
 				texture_size, array_layers, texture_units, vertex_uniforms, fragment_uniforms, draw_buffers, samples);
 		}
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 		if (C4Config::Active().Graphics.DebugOpenGL)
 		{
 			// Dump extension list

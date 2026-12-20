@@ -156,8 +156,14 @@ bool C4Application::DoInit(int argc, char * argv[])
 	// Config overwrite by parameter
 	std::optional<std::string> sConfigFilename;
 	for (int32_t iPar=0; iPar < argc; iPar++)
+	{
 		if (SEqual2NoCase(argv[iPar], "--config="))
 			sConfigFilename = argv[iPar] + 9;
+		else if (SEqual2NoCase(argv[iPar], "--user-data-path="))
+			C4Config::Active().General.CmdLineUserDataPath = argv[iPar] + 17;
+		else if (SEqual2NoCase(argv[iPar], "--system-data-path="))
+			C4Config::Active().General.CmdLineSystemDataPath = argv[iPar] + 19;
+	}
 	// Config check
 	C4Config::Active().Init();
 	C4Config::Active().Load(sConfigFilename ? sConfigFilename->c_str() : nullptr);

@@ -64,6 +64,7 @@
 
 #ifndef USE_CONSOLE
 #cmakedefine OC_PLATFORM_WEB 1
+#cmakedefine OC_PLATFORM_ANDROID 1
 
 /* Enable automatic update system */
 #cmakedefine WITH_AUTOMATIC_UPDATE 1

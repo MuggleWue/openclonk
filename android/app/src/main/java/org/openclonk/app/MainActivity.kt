@@ -1,0 +1,79 @@
+package org.openclonk.app
+
+import android.os.Bundle
+import android.util.Log
+import org.libsdl.app.SDLActivity
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipInputStream
+
+/**
+ * OpenClonk Android entry point.
+ *
+ * The game engine itself is native C++ (libmain.so, built from the
+ * repository root via src/main/cpp/CMakeLists.txt). This activity is only
+ * the app shell: it extracts the packed game data from the APK assets on
+ * first start and tells the engine where its app-private data directories
+ * are. Touch input is handled inside the engine (C4TouchGestures).
+ */
+class MainActivity : SDLActivity() {
+
+    override fun getLibraries(): Array<String> = arrayOf("SDL3", "main")
+
+    override fun getArguments(): Array<String> {
+        val base = filesDir.absolutePath
+        return arrayOf(
+            "--user-data-path=$base/user/",
+            "--system-data-path=$base/game/"
+        )
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Extract before super.onCreate(), which starts the native thread.
+        extractGameData()
+        super.onCreate(savedInstanceState)
+    }
+
+    /** Extracts assets/game-data.zip to filesDir/game/ when stale. */
+    private fun extractGameData() {
+        val stampFile = File(filesDir, "game-data.stamp")
+        val currentStamp = readAssetText("game-data.version").trim()
+        if (currentStamp.isNotEmpty() && stampFile.exists() &&
+            stampFile.readText().trim() == currentStamp
+        ) {
+            return // already extracted
+        }
+        val outDir = File(filesDir, "game")
+        outDir.deleteRecursively()
+        outDir.mkdirs()
+        val outRoot = outDir.canonicalPath + File.separator
+        assets.open("game-data.zip").use { input ->
+            ZipInputStream(input).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    val outFile = File(outDir, entry.name)
+                    // Reject entries that would escape the target directory.
+                    require(outFile.canonicalPath.startsWith(outRoot)) {
+                        "Rejected game data entry: ${entry.name}"
+                    }
+                    if (entry.isDirectory) {
+                        outFile.mkdirs()
+                    } else {
+                        outFile.parentFile?.mkdirs()
+                        FileOutputStream(outFile).use { out -> zip.copyTo(out) }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        }
+        stampFile.writeText(currentStamp)
+        Log.i("OpenClonk", "Game data extracted to ${outDir.absolutePath}")
+    }
+
+    private fun readAssetText(name: String): String = try {
+        assets.open(name).bufferedReader().use { it.readText() }
+    } catch (e: Exception) {
+        ""
+    }
+}

@@ -21,6 +21,7 @@
 
 #include "platform/StdScheduler.h"
 #include "platform/StdSync.h"
+#include "platform/C4TouchGestures.h"
 #include "gui/C4KeyboardInput.h"
 
 #include <csignal>
@@ -120,6 +121,8 @@ private:
 	void UpdateTextInput();
 protected:
 	std::unique_ptr<C4StdInProc> pInProc;
+	// Raw touch input translator; active on Android (or with OPENCLONK_TOUCH=1).
+	C4TouchGestures TouchGestures;
 
 #ifdef __APPLE__
 public:

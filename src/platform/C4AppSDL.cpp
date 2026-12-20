@@ -108,6 +108,19 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 		}
 	}
 
+	// Touch input is translated into mouse/key events by C4TouchGestures.
+	// Disable SDL's synthetic mouse events so touch input is not handled
+	// twice. Enabled by default on Android; OPENCLONK_TOUCH=1 forces it on
+	// other platforms for testing.
+	const char *touch_env = std::getenv("OPENCLONK_TOUCH");
+	if (touch_env && touch_env[0] == '1' && touch_env[1] == '\0')
+		TouchGestures.SetEnabled(true);
+#ifdef OC_PLATFORM_ANDROID
+	TouchGestures.SetEnabled(true);
+#endif
+	if (TouchGestures.IsEnabled())
+		SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+
 	if (!SDL_Init(SDL_INIT_VIDEO))
 	{
 		LogF("SDL_Init: %s", SDL_GetError());
@@ -447,6 +460,12 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		C4GUI::MouseMove(C4MC_Button_Wheel, static_cast<int32_t>(e.wheel.mouse_x * density), static_cast<int32_t>(e.wheel.mouse_y * density), flags, nullptr);
 		break;
 	}
+	case SDL_EVENT_FINGER_DOWN:
+	case SDL_EVENT_FINGER_MOTION:
+	case SDL_EVENT_FINGER_UP:
+	case SDL_EVENT_FINGER_CANCELED:
+		TouchGestures.HandleFingerEvent(e.tfinger);
+		break;
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
 	case SDL_EVENT_GAMEPAD_BUTTON_UP:

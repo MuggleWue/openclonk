@@ -42,6 +42,13 @@ public:
 	std::string RXFontName;
 	int32_t  RXFontSize;
 	std::string ConfigUserPath;
+	// Command line overrides (--user-data-path= / --system-data-path=), used
+	// by the Android shell to point the engine at app-private directories.
+	// Not serialized; applied in DeterminePaths() after config file values,
+	// because reading the config file resets serialized values whose keys
+	// are absent.
+	std::string CmdLineUserDataPath;
+	std::string CmdLineSystemDataPath;
 	std::string ScreenshotFolder;
 	std::string ModsFolder;
 	std::string MissionAccess;

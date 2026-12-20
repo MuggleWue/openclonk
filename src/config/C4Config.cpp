@@ -519,6 +519,16 @@ void C4ConfigGeneral::DeterminePaths()
 	{
 #ifdef OC_PLATFORM_WEB
 		TempPath = "/oc/tmp/";
+#elif defined(OC_PLATFORM_ANDROID)
+		// No global /tmp on Android; keep temporary files app-private.
+		// The shell passes --user-data-path=, so prefer it when available.
+		TempPath = CmdLineUserDataPath;
+		if (TempPath.empty())
+			TempPath = ConfigUserPath;
+		if (TempPath.empty())
+			TempPath = "user";
+		AppendBackslash(TempPath);
+		TempPath += "tmp/";
 #else
 		TempPath = "/tmp/";
 #endif
@@ -544,13 +554,24 @@ void C4ConfigGeneral::DeterminePaths()
 	SystemDataPath = ExePath;
 #elif defined(OC_SYSTEM_DATA_DIR)
 	SystemDataPath = OC_SYSTEM_DATA_DIR;
+#elif defined(OC_PLATFORM_ANDROID)
+	// The Android shell extracts the game data from the APK assets and
+	// passes its location via --system-data-path= (see docs/android/README.md).
+	// Fall back to a relative directory for command line starts.
+	SystemDataPath = "game";
 #else
 #error Please define OC_SYSTEM_DATA_DIR!
 #endif
+	if (!CmdLineSystemDataPath.empty())
+		SystemDataPath = CmdLineSystemDataPath;
 	AppendBackslash(SystemDataPath);
 
 	// Find user-specific data path
-	if (!ConfigUserPath.empty())
+	if (!CmdLineUserDataPath.empty())
+	{
+		UserDataPath = CmdLineUserDataPath;
+	}
+	else if (!ConfigUserPath.empty())
 	{
 		UserDataPath = ConfigUserPath;
 	}
@@ -563,6 +584,10 @@ void C4ConfigGeneral::DeterminePaths()
 #else
 #ifdef OC_PLATFORM_WEB
 		UserDataPath = "/oc/user";
+#elif defined(OC_PLATFORM_ANDROID)
+		// No $HOME on Android; the shell passes --user-data-path=.
+		// Fall back to a relative directory for command line starts.
+		UserDataPath = "user";
 #else
 		UserDataPath = "$HOME/.clonk/" C4ENGINENICK;
 #endif

@@ -73,4 +73,7 @@ constexpr bool SOLIDMASK_DEBUG = false;
 
 #include "config/C4Constants.h"
 
+// Android: std::format replacement for NDK libc++ versions without it
+#include "lib/StdFormatAndroid.h"
+
 #endif // INC_C4Include

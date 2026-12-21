@@ -589,7 +589,7 @@ std::string C4Shader::Build(const ShaderSliceList &Slices, bool fDebug)
 	}
 	else
 	{
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 		glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &iMaxFrags);
 		glGetIntegerv(GL_MAX_VERTEX_UNIFORM_COMPONENTS, &iMaxVerts);
 #endif

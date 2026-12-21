@@ -165,3 +165,17 @@ ui_C4ConsoleQt*.h
 resource.qrc.depends
 *.exp
 qt.conf
+
+# Android app (android/)
+/local.properties
+android/local.properties
+.gradle/
+android/build/
+android/app/build/
+# Copied prebuilt dependency libraries and SDL3 Java sources (Gradle tasks
+# syncNativeLibs/syncSdlJava) and generated game data packages
+android/app/src/main/jniLibs/
+android/app/src/main/java/org/libsdl/
+android/app/src/main/assets/game-data.zip
+android/app/src/main/assets/game-data.version
+android/app/.cxx/

@@ -26,7 +26,9 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # interprocedural optimization for release builds. (It makes linking slow;
 # CI turns it off on some platforms to get results faster.)
 option(ENABLE_LTO "Use link-time optimization for release builds" ON)
-if(ENABLE_LTO AND NOT OC_PLATFORM_WEB)
+# Android: the NDK clang rejects the IPO probe flags (e.g. -fuse-ld=gold);
+# LTO also makes linking slow, so keep it off like on the Web platform.
+if(ENABLE_LTO AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	include(CheckIPOSupported)
 	check_ipo_supported(RESULT result OUTPUT output)
 	if(result)
@@ -47,6 +49,7 @@ target_include_directories(openclonk-common INTERFACE
 target_include_directories(openclonk-common SYSTEM INTERFACE
 	${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
 )
+
 target_compile_definitions(openclonk-common INTERFACE
 	HAVE_CONFIG_H
 	$<$<CONFIG:Debug>:_DEBUG>
@@ -149,7 +152,11 @@ CHECK_INCLUDE_FILE_CXX(signal.h HAVE_SIGNAL_H)
 CHECK_INCLUDE_FILE_CXX(sys/stat.h HAVE_SYS_STAT_H)
 CHECK_INCLUDE_FILE_CXX(sys/types.h HAVE_SYS_TYPES_H)
 CHECK_INCLUDE_FILE_CXX(unistd.h HAVE_UNISTD_H)
-CHECK_INCLUDE_FILE_CXX(execinfo.h HAVE_EXECINFO_H)
+# Android: the NDK ships execinfo.h, but backtrace() is only available from
+# API 33 up; the engine's crash handler must not reference it.
+if(NOT OC_PLATFORM_ANDROID)
+	CHECK_INCLUDE_FILE_CXX(execinfo.h HAVE_EXECINFO_H)
+endif()
 CHECK_INCLUDE_FILE_CXX(poll.h HAVE_POLL_H)
 CHECK_INCLUDE_FILE_CXX(sys/inotify.h HAVE_SYS_INOTIFY_H)
 CHECK_INCLUDE_FILE_CXX(sys/timerfd.h HAVE_SYS_TIMERFD_H)

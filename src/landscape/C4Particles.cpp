@@ -1206,7 +1206,7 @@ void C4ParticleList::Draw(C4TargetFacet cgo, C4Object *obj)
 	C4Application::Instance().pDraw->DeactivateBlitModulation();
 	C4Application::Instance().pDraw->ResetBlitMode();
 	
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (C4Application::Instance().pGL->IsGLES)
 	{
 		glEnable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
@@ -1249,7 +1249,7 @@ void C4ParticleList::Draw(C4TargetFacet cgo, C4Object *obj)
 
 	accessMutex.Leave();
 
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (C4Application::Instance().pGL->IsGLES)
 		glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
 	else

@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#ifdef OC_PLATFORM_WEB
+#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID)
 #include <GLES3/gl3.h>
 
 // Object labels are optional. The identifiers are absent from the GLES3 core header.

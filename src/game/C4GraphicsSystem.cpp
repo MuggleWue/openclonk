@@ -400,7 +400,7 @@ bool C4GraphicsSystem::DoSaveScreenshot(bool save_all, const char *filename, flo
 		int32_t viewport_player = viewport->Player;
 		viewport->Player = NO_OWNER;
 
-#ifdef OC_PLATFORM_WEB
+#ifdef OC_PLATFORM_GLES
 		std::vector<uint8_t> rgba_row(static_cast<size_t>(bkWdt) * 4);
 #endif
 		// blit all tiles needed
@@ -435,7 +435,7 @@ bool C4GraphicsSystem::DoSaveScreenshot(bool save_all, const char *filename, flo
 					// transfer each pixel - slooow...
 					for (int32_t iY2 = 0; iY2 < bkHgt2; ++iY2)
 					{
-#if defined(OC_PLATFORM_WEB)
+#if defined(OC_PLATFORM_GLES)
 						glReadPixels(0, C4Application::Instance().FullScreen.pSurface->Hgt - iY2 - 1, bkWdt2, 1,
 						             GL_RGBA, GL_UNSIGNED_BYTE, rgba_row.data());
 						auto *bgr = reinterpret_cast<uint8_t *>(png->GetRow(iY + iY2)) + iX * 3;

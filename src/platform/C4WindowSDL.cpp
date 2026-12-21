@@ -67,7 +67,7 @@ static int ClampMultiSamples(int requested)
 
 static bool ShouldPreferGLES()
 {
-#if defined(OC_PLATFORM_WEB) || defined(OC_PREFER_GLES)
+#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID) || defined(OC_PREFER_GLES)
 	return true;
 #else
 	const char *env = std::getenv("OPENCLONK_GLES");

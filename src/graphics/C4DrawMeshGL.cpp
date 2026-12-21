@@ -283,7 +283,7 @@ namespace
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 			break;
 		case StdMeshMaterialTextureUnit::AM_Border:
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 			if (!C4Application::Instance().pGL->IsGLES)
 			{
 				glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, texunit.TexBorderColor);
@@ -938,7 +938,7 @@ namespace
 			C4Application::Instance().pDraw->scriptUniform.Apply(call);
 
 			size_t vertex_count = 3 * instance.GetNumFaces();
-#ifdef OC_PLATFORM_WEB
+#ifdef OC_PLATFORM_GLES
 			glDrawElements(GL_TRIANGLES, vertex_count, GL_UNSIGNED_INT, reinterpret_cast<const void *>(index_buffer_offset));
 #else
 			if (!C4Application::Instance().pGL->HasBaseVertex)
@@ -1053,7 +1053,7 @@ namespace
 			}
 
 			// Check if we should draw in wireframe or normal mode
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 			if (!C4Application::Instance().pGL->IsGLES && (dwBlitMode & C4GFXBLIT_WIREFRAME))
 				glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 #endif
@@ -1063,7 +1063,7 @@ namespace
 				RenderSubMeshImpl(projectionMatrix, modelviewMatrix, normalMatrixTranspose, instance, instance.GetSubMeshOrdered(i), dwModClr, dwBlitMode, dwPlayerColor, ctx, parity, bone_ssc, bones_data, bone_count);
 
 			// reset old mode to prevent rendering errors
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 			if (!C4Application::Instance().pGL->IsGLES && (dwBlitMode & C4GFXBLIT_WIREFRAME))
 				glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 #endif
@@ -1141,7 +1141,7 @@ void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float tw
 
 	const bool use_gles_depth_range = IsGLES;
 	const auto set_depth_range = [use_gles_depth_range](double near_d, double far_d) {
-#ifdef OC_PLATFORM_WEB
+#ifdef OC_PLATFORM_GLES
 		(void)use_gles_depth_range;
 		glDepthRangef(static_cast<GLfloat>(near_d), static_cast<GLfloat>(far_d));
 #else
@@ -1189,7 +1189,7 @@ void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float tw
 	}
 
 	glEnable(GL_DEPTH_TEST);
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	const bool enable_depth_clamp = !fUsePerspective && has_depth_clamp;
 	if (enable_depth_clamp)
 		glEnable(GL_DEPTH_CLAMP);
@@ -1346,7 +1346,7 @@ void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float tw
 
 	// Reset state
 	//glActiveTexture(GL_TEXTURE0);
-#ifndef OC_PLATFORM_WEB
+#ifndef OC_PLATFORM_GLES
 	if (enable_depth_clamp)
 		glDisable(GL_DEPTH_CLAMP);
 #endif

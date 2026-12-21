@@ -49,6 +49,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
 		message(FATAL_ERROR "The Web client needs CMake 3.16+ and a separate native tools build.")
 	endif()
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+	set(OC_PLATFORM_ANDROID ON)
+	# The Android client is a shared library loaded by SDLActivity (see
+	# android/); host tools come from a native build via IMPORT_NATIVE_TOOLS.
+	if(HEADLESS_ONLY OR C4GROUP_TOOL_ONLY)
+		message(FATAL_ERROR "The Android client needs a separate native tools build.")
+	endif()
+endif()
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
@@ -151,7 +159,7 @@ endif()
 if(TARGET Threads::Threads)
 	target_link_libraries(libmisc PUBLIC Threads::Threads)
 endif()
-if(UNIX AND NOT APPLE AND NOT OC_PLATFORM_WEB)
+if(UNIX AND NOT APPLE AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	target_link_libraries(libmisc PUBLIC rt)
 endif()
 
@@ -252,7 +260,11 @@ target_compile_definitions(libc4script PRIVATE "COMPILED_AS_C4LIBRARY")
 ############################################################################
 # Executables
 ############################################################################
-if(NOT OC_PLATFORM_WEB)
+# Name of the graphical client target; overridden for platforms that load
+# the engine differently (Android: shared library "main").
+set(OC_CLIENT_TARGET openclonk)
+
+if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	add_executable(c4script
 		include/c4script/c4script.h
 		src/script/C4ScriptMain.cpp
@@ -269,13 +281,25 @@ if(NOT OC_PLATFORM_WEB)
 endif()
 
 if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
-	add_executable(openclonk WIN32 MACOSX_BUNDLE
-		${OC_SYSTEM_SOURCES}
-		${OC_GUI_SOURCES}
-		${OC_CLONK_SOURCES}
-	)
+	if(OC_PLATFORM_ANDROID)
+		# Android apps load the engine as a shared library from SDLActivity;
+		# SDL3 invokes the process entry point (main) inside it.
+		add_library(main SHARED
+			${OC_SYSTEM_SOURCES}
+			${OC_GUI_SOURCES}
+			${OC_CLONK_SOURCES}
+		)
+		set(OC_CLIENT_TARGET main)
+	else()
+		add_executable(openclonk WIN32 MACOSX_BUNDLE
+			${OC_SYSTEM_SOURCES}
+			${OC_GUI_SOURCES}
+			${OC_CLONK_SOURCES}
+		)
+		set(OC_CLIENT_TARGET openclonk)
+	endif()
 
-	target_link_libraries(openclonk PRIVATE
+	target_link_libraries(${OC_CLIENT_TARGET} PRIVATE
 		$<$<TARGET_EXISTS:Freetype::Freetype>:Freetype::Freetype>
 		${HARFBUZZ_LIBRARIES}
 		$<$<TARGET_EXISTS:PNG::PNG>:PNG::PNG>
@@ -288,24 +312,28 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 		${OPENGL_LIBRARIES}
 		${OC_ENGINE_LIBS}
 	)
-	target_include_directories(openclonk SYSTEM PRIVATE ${HARFBUZZ_INCLUDE_DIRS})
+	target_include_directories(${OC_CLIENT_TARGET} SYSTEM PRIVATE ${HARFBUZZ_INCLUDE_DIRS})
 	if(NOT OC_PLATFORM_WEB)
-		target_link_libraries(openclonk PRIVATE
-			SDL3::SDL3
-			Epoxy::Epoxy
-		)
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE SDL3::SDL3)
+		if(OC_PLATFORM_ANDROID)
+			# GLES3 rendering path (cf. src/graphics/C4GL.h); Epoxy is a
+			# desktop GL loader and not available on Android.
+			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE GLESv3 EGL log android)
+		else()
+			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Epoxy::Epoxy)
+		endif()
 	endif()
 	if(WIN32)
-		target_link_libraries(openclonk PRIVATE cfgmgr32)
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE cfgmgr32)
 	endif()
 	if(APPLE)
 		# For the macOS-specific system code (C4AppMac.mm, C4FileMonitorMac.mm)
-		target_link_libraries(openclonk PRIVATE "-framework Cocoa -framework CoreServices")
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE "-framework Cocoa -framework CoreServices")
 	endif()
 
 	if(WITH_QT_EDITOR)
-		target_compile_definitions(openclonk PRIVATE WITH_QT_EDITOR)
-		target_link_libraries(openclonk PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
+		target_compile_definitions(${OC_CLIENT_TARGET} PRIVATE WITH_QT_EDITOR)
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
 
 		# Deploy dependency libraries and platforms/ folder
 		if(DEPLOY_QT_LIBRARIES)
@@ -320,7 +348,7 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 	endif()
 
 	if(HAVE_BACKWARD)
-		target_link_libraries(openclonk PRIVATE Backward::Backward)
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Backward::Backward)
 	endif()
 endif()
 
@@ -328,7 +356,7 @@ if(OC_PLATFORM_WEB)
 	oc_configure_web_client(openclonk)
 endif()
 
-if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
+if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	add_executable(openclonk-server
 		${OC_SYSTEM_SOURCES}
 		${OC_CLONK_SOURCES}
@@ -358,7 +386,7 @@ if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
 	install(TARGETS openclonk-server DESTINATION bin)
 endif()
 
-if(TARGET Qt6::Widgets AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
+if(TARGET Qt6::Widgets AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	qt6_add_resources(mape_resources "src/mape/mape.qrc")
 	add_executable(mape ${MAPE_BASE_SOURCES} ${MAPE_SOURCES} ${mape_resources})
 	set_target_properties(mape PROPERTIES AUTOMOC ON FOLDER "Utilities")
@@ -376,7 +404,7 @@ if(TARGET Qt6::Widgets AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT O
 	endif()
 endif()
 
-if(NOT OC_PLATFORM_WEB)
+if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	add_executable(c4group
 		src/c4group/C4GroupMain.cpp
 	)
@@ -399,7 +427,7 @@ if(APPLE AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
 	set(EXECUTABLE_NAME openclonk)
 endif()
 
-if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
+if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_ANDROID)
 	set_target_properties(openclonk PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/src/res/Info.plist")
 endif()
 
@@ -435,7 +463,7 @@ if(HAVE_PRECOMPILED_HEADERS)
 	# Each target gets its own precompiled C4Include.h, which CMake builds
 	# before the target's other sources (the hand-made /Yc /Yu setup let all
 	# targets write the same .pch file, which broke parallel Ninja builds).
-	foreach(_pch_target libmisc libc4script libopenclonk openclonk openclonk-server c4script c4group mape)
+	foreach(_pch_target libmisc libc4script libopenclonk ${OC_CLIENT_TARGET} openclonk-server c4script c4group mape)
 		if(TARGET ${_pch_target})
 			target_precompile_headers(${_pch_target} PRIVATE
 				"$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/C4Include.h>")
@@ -496,11 +524,15 @@ endif()
 ############################################################################
 # Tests, config.h, and packaging
 ############################################################################
-if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
+if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
 	enable_testing()
 	add_subdirectory(tests)
 endif()
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config.h)
 
-include(Packaging)
+# Desktop packaging (install rules, group packing); Android packages the app
+# via Gradle and tools/android/pack_game_data.py instead.
+if(NOT OC_PLATFORM_ANDROID)
+	include(Packaging)
+endif()

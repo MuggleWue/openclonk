@@ -72,6 +72,9 @@ bool C4AbstractApp::DoScheduleProcs(int iTimeout)
 #ifndef USE_CONSOLE
 	// Unfortunately, the SDL event loop needs to be polled
 	FlushMessages();
+	// Time-based touch gestures (long press) need a regular pump even when
+	// no input events arrive. No-op unless touch input is enabled.
+	TouchGestures.OnTimer();
 #endif
 #ifdef WITH_QT_EDITOR
 	// Some places, for example the lobby, have a nested event processing loop.

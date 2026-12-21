@@ -12,15 +12,21 @@ plugins {
 // android/local.properties (the machine-local file Android Studio manages;
 // it is not committed). Gradle properties take precedence. See
 // docs/android/README.md ("Building in Android Studio") for the setup.
-//   openclonkDepsPrefix    prefix with the cross-built Android dependencies
-//                          (produced by tools/android/build_dependencies.sh
-//                          or the buildAndroidDeps Gradle task)
+//   openclonkDepsPrefix    prefix with the cross-built Android dependencies;
+//                          defaults to android/build/android-deps and is
+//                          built automatically on the first build
+//                          (tools/android/build_dependencies.sh, requires bash)
 //   openclonkNativeTools   NativeToolsExport.cmake of a host tools build;
 //                          defaults to the export produced by the
 //                          buildHostTools Gradle task
 //   openclonkSdl3Sources   SDL3 source tree for the SDLActivity Java classes;
 //                          defaults to the download of build_dependencies.sh
-//   ndk.dir                NDK location for the buildAndroidDeps task
+//   ndk.dir                NDK location for the dependency build;
+//                          defaults to sdk.dir/ndk/<pinned version>
+//
+// Zero configuration: opening android/ and running the app builds everything
+// (dependencies, host tools, game data, engine) automatically on the first
+// build. The keys above only override the default locations.
 // ---------------------------------------------------------------------------
 
 val localProps = Properties().apply {
@@ -40,10 +46,42 @@ val hostToolsDir = File(rootProject.projectDir, "build/host-tools")
 val defaultSdl3Sources = File(repoRoot, "build/android-deps/src/SDL3-$SDL3_VERSION")
 
 val depsPrefix = config("openclonkDepsPrefix")
+    ?: File(rootProject.projectDir, "build/android-deps").absolutePath
 val nativeTools = config("openclonkNativeTools")
     ?: File(hostToolsDir, "NativeToolsExport.cmake").absolutePath
-val sdl3Sources = config("openclonkSdl3Sources")
-    ?: defaultSdl3Sources.absolutePath.takeIf { defaultSdl3Sources.isDirectory }
+
+// Resolved at execution time: the dependency build may only create the SDL3
+// source tree while the build is already running.
+fun sdl3Sources(): String? =
+    config("openclonkSdl3Sources")
+        ?: defaultSdl3Sources.absolutePath.takeIf { defaultSdl3Sources.isDirectory }
+
+fun findNdk(): String =
+    config("ndk.dir")
+        ?: System.getenv("ANDROID_NDK_ROOT")
+        ?: localProps.getProperty("sdk.dir")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
+        ?: System.getenv("ANDROID_HOME")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
+        ?: System.getenv("ANDROID_SDK_ROOT")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
+        ?: throw GradleException("NDK not found: set ndk.dir in android/local.properties or ANDROID_NDK_ROOT.")
+
+fun depsBuilt(): Boolean =
+    listOf("arm64-v8a", "x86_64").all { File(depsPrefix, "$it/lib").isDirectory }
+
+fun runDepsBuild() {
+    logger.lifecycle("OpenClonk: cross-building Android dependencies into $depsPrefix (one-time, takes a while)...")
+    try {
+        runProcess(
+            "bash", File(repoRoot, "tools/android/build_dependencies.sh").absolutePath,
+            env = mapOf("ANDROID_NDK_ROOT" to findNdk(), "OC_ANDROID_PREFIX" to depsPrefix)
+        )
+    } catch (e: java.io.IOException) {
+        throw GradleException(
+            "Could not run bash to build the Android dependencies ($e).\n" +
+            "On Windows, use WSL2 or Git Bash, or run tools/android/build_dependencies.sh manually with\n" +
+            "ANDROID_NDK_ROOT and OC_ANDROID_PREFIX=$depsPrefix set. See docs/android/README.md."
+        )
+    }
+}
 
 fun runProcess(vararg args: String, cwd: File = repoRoot, env: Map<String, String> = emptyMap()) {
     val builder = ProcessBuilder(*args).directory(cwd).inheritIO()
@@ -71,13 +109,13 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments += listOfNotNull(
+                arguments += listOf(
                     "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
                     // First bring-up without audio; OpenAL Soft for Android
                     // is a later step (see docs/android/README.md).
                     "-DAudio_TK=none",
                     "-DIMPORT_NATIVE_TOOLS=$nativeTools",
-                    depsPrefix?.let { "-DOC_ANDROID_DEPS_PREFIX=$it" }
+                    "-DOC_ANDROID_DEPS_PREFIX=$depsPrefix"
                 )
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
@@ -150,44 +188,31 @@ val packGameData by tasks.registering {
 
 val buildAndroidDeps by tasks.registering {
     group = "openclonk"
-    description = "Cross-builds the Android dependencies with the NDK (manual prerequisite, requires bash)."
+    description = "Cross-builds the Android dependencies with the NDK (runs automatically on the first build; requires bash)."
     doLast {
-        val prefix = depsPrefix
-            ?: throw GradleException("Set openclonkDepsPrefix in android/local.properties (or -PopenclonkDepsPrefix=...).")
-        val ndk = localProps.getProperty("ndk.dir")
-            ?: System.getenv("ANDROID_NDK_ROOT")
-            ?: localProps.getProperty("sdk.dir")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
-            ?: System.getenv("ANDROID_HOME")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
-            ?: throw GradleException("NDK not found: set ndk.dir in android/local.properties or ANDROID_NDK_ROOT.")
-        runProcess(
-            "bash", File(repoRoot, "tools/android/build_dependencies.sh").absolutePath,
-            env = mapOf("ANDROID_NDK_ROOT" to ndk, "OC_ANDROID_PREFIX" to prefix)
-        )
+        runDepsBuild()
     }
 }
 
 val checkOpenClonkConfig by tasks.registering {
     group = "openclonk"
-    description = "Validates the OpenClonk Android build configuration with actionable error messages."
+    description = "Builds missing prerequisites and validates the OpenClonk Android build configuration."
     dependsOn(buildHostTools)
     doLast {
-        if (depsPrefix == null) {
+        if (!depsBuilt()) {
+            runDepsBuild()
+        }
+        if (!depsBuilt()) {
             throw GradleException(
-                "openclonkDepsPrefix is not set. Cross-build the Android dependencies first:\n" +
-                "  1. Run the 'buildAndroidDeps' Gradle task (requires bash + NDK), or\n" +
-                "  2. run tools/android/build_dependencies.sh manually, then set\n" +
-                "     openclonkDepsPrefix in android/local.properties.\n" +
-                "  See docs/android/README.md."
+                "Android dependencies are still missing below $depsPrefix after the build.\n" +
+                "See docs/android/README.md or run the buildAndroidDeps task manually."
             )
         }
-        if (!File(depsPrefix).isDirectory) {
-            throw GradleException("openclonkDepsPrefix does not exist: $depsPrefix")
-        }
-        val sdlJava = sdl3Sources?.let { File(it, "android-project/app/src/main/java/org/libsdl/app") }
+        val sdlJava = sdl3Sources()?.let { File(it, "android-project/app/src/main/java/org/libsdl/app") }
         if (sdlJava == null || !sdlJava.isDirectory) {
             throw GradleException(
                 "SDL3 Java sources not found. Set openclonkSdl3Sources in android/local.properties\n" +
-                "to an SDL3 $SDL3_VERSION source tree (the buildAndroidDeps task downloads one to\n" +
+                "to an SDL3 $SDL3_VERSION source tree (the dependency build downloads one to\n" +
                 "${defaultSdl3Sources.absolutePath})."
             )
         }
@@ -204,10 +229,10 @@ val checkOpenClonkConfig by tasks.registering {
 val syncNativeLibs by tasks.registering {
     group = "openclonk"
     description = "Copies prebuilt Android dependency shared libraries into jniLibs."
+    dependsOn(checkOpenClonkConfig)
     doLast {
-        val prefix = depsPrefix ?: return@doLast
         listOf("arm64-v8a", "x86_64").forEach { abi ->
-            val libDir = File(prefix, "$abi/lib")
+            val libDir = File(depsPrefix, "$abi/lib")
             val outDir = File(projectDir, "src/main/jniLibs/$abi")
             if (libDir.isDirectory) {
                 outDir.mkdirs()
@@ -224,8 +249,9 @@ val syncNativeLibs by tasks.registering {
 val syncSdlJava by tasks.registering {
     group = "openclonk"
     description = "Copies SDL3 Android Java sources into the app."
+    dependsOn(checkOpenClonkConfig)
     doLast {
-        val sources = sdl3Sources ?: return@doLast
+        val sources = sdl3Sources() ?: return@doLast
         val from = File(sources, "android-project/app/src/main/java/org/libsdl/app")
         val to = File(projectDir, "src/main/java/org/libsdl/app")
         if (from.isDirectory) {
@@ -239,4 +265,11 @@ val syncSdlJava by tasks.registering {
 
 tasks.named("preBuild") {
     dependsOn(checkOpenClonkConfig, packGameData, syncNativeLibs, syncSdlJava)
+}
+
+// The native CMake configure/build tasks must not run before the
+// prerequisites (dependencies, host tools) exist - AGP does not order them
+// after preBuild on its own.
+tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") }.configureEach {
+    dependsOn(checkOpenClonkConfig)
 }

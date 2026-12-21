@@ -66,44 +66,52 @@ The engine parses these in `C4Application::DoInit` into
 `<user-data-path>/tmp/`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
-## Building in Android Studio (validated workflow)
+## Building in Android Studio (zero configuration)
 
-1. **Open** the `android/` directory in Android Studio (it is a standard
-   Gradle project with wrapper). Android Studio generates
-   `android/local.properties` with `sdk.dir` and offers to install the
-   pinned NDK/CMake if missing.
-2. **Cross-build the dependencies once** (the only manual prerequisite).
-   Either run the Gradle task **openclonk → buildAndroidDeps** (requires
-   bash; derives the NDK from `sdk.dir`), or from the repository root:
+1. **Open** the `android/` directory in Android Studio (standard Gradle
+   project with wrapper). Android Studio generates `android/local.properties`
+   with `sdk.dir` and installs the pinned NDK/CMake if missing.
+2. **Press Run** (green play button) – or `cd android && ./gradlew assembleDebug`.
 
-   ```sh
-   export ANDROID_NDK_ROOT=/path/to/android-ndk   # or: $SDK/ndk/26.1.10909125
-   export OC_ANDROID_PREFIX=/path/to/prefix
-   tools/android/build_dependencies.sh
-   ```
+That is all. The first build takes roughly 30–60 minutes and automatically:
 
-   The script is validated with NDK r26 and builds zlib, libpng,
-   libjpeg-turbo, freetype, harfbuzz, OpenSSL, curl and SDL3 for both ABIs
-   (pinned versions, incremental via stamps). It also downloads the SDL3
-   source tree that the build needs for the SDLActivity Java classes.
-3. **Add the prefix to `android/local.properties`**:
+- cross-builds all native dependencies (zlib, libpng, libjpeg-turbo,
+  freetype, harfbuzz, OpenSSL, curl, SDL3) for `arm64-v8a` and `x86_64`
+  into `android/build/android-deps` (`checkOpenClonkConfig` triggers
+  `tools/android/build_dependencies.sh`; validated with NDK r26,
+  incremental via stamps),
+- builds the host tools (`buildHostTools`) and packs the game data
+  (`packGameData`),
+- copies the dependency shared libraries and the SDL3 Java sources
+  (`syncNativeLibs`/`syncSdlJava`),
+- compiles the engine for both ABIs and packages the APK.
 
-   ```properties
-   openclonkDepsPrefix=/path/to/prefix
-   # optional; defaults work when the steps above used the standard locations:
-   # openclonkSdl3Sources=/path/to/SDL3-3.2.16
-   # openclonkNativeTools=/path/to/NativeToolsExport.cmake
-   ```
+Subsequent builds are incremental and take only a few minutes.
 
-4. **Run** (green play button) or `./gradlew assembleDebug`. The build
-   automatically: builds the host tools (`buildHostTools`), packs the game
-   data (`packGameData`), copies the dependency shared libraries and SDL3
-   Java sources (`syncNativeLibs`/`syncSdlJava`), compiles the engine for
-   both ABIs and packages the APK. `checkOpenClonkConfig` fails early with
-   actionable messages when something is missing.
+**Prerequisites:** Android SDK (installed by Android Studio), a C++ host
+toolchain with CMake (for the host tools), python3, and **bash** for the
+dependency build. On Windows, run the first build from WSL2 or Git Bash, or
+pre-build the dependencies manually (below). NDK and CMake are offered for
+install by Android Studio on sync.
 
-   Equivalent CLI: `cd android && ./gradlew assembleDebug` (properties can
-   also be passed as `-PopenclonkDepsPrefix=...` etc.).
+**Optional overrides** in `android/local.properties` (only needed for
+non-standard locations; all default to the automatic locations above):
+
+```properties
+openclonkDepsPrefix=/path/to/prefix        # default: android/build/android-deps
+openclonkSdl3Sources=/path/to/SDL3-3.2.16  # default: build/android-deps/src/SDL3-3.2.16
+openclonkNativeTools=/path/to/NativeToolsExport.cmake # default: build/host-tools
+ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
+```
+
+The same keys work as `-P` Gradle properties. To pre-build the dependencies
+manually instead of letting the build do it:
+
+```sh
+export ANDROID_NDK_ROOT=/path/to/android-ndk
+export OC_ANDROID_PREFIX=/path/to/prefix
+tools/android/build_dependencies.sh
+```
 
 ## Porting notes (engine changes for Android)
 

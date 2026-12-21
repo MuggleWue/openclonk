@@ -74,7 +74,7 @@ fun findNdk(): String =
 // dependency build (e.g. aborted) does not count as built and is resumed.
 val depSentinels = listOf(
     "lib/libSDL3.so", "lib/libcurl.so", "lib/libssl.so", "lib/libcrypto.so",
-    "lib/libfreetype.a", "lib/libharfbuzz.a", "lib/libpng.a", "lib/libjpeg.a",
+    "lib/libc++_shared.so", "lib/libfreetype.a", "lib/libharfbuzz.a", "lib/libpng.a", "lib/libjpeg.a",
     "include/freetype2", "include/harfbuzz/hb.h"
 )
 

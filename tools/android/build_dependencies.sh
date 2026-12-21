@@ -266,10 +266,33 @@ build_sdl3() # abi -> also echoes the SDL3 source dir for syncSdlJava
 copy_cxx_shared() # abi
 {
 	local abi="$1"
-	local src="$ANDROID_NDK_ROOT/sources/cxx-stl/llvm-libc++/libs/$abi/libc++_shared.so"
-	if [ "$STL" = "c++_shared" ] && [ -f "$src" ]; then
-		cp "$src" "$OC_ANDROID_PREFIX/$abi/lib/"
+	[ "$STL" = "c++_shared" ] || return 0
+	local host_tag triple src
+	case "$(uname -s)" in
+		Linux)  host_tag=linux-x86_64 ;;
+		Darwin) host_tag=darwin-x86_64 ;;
+		*)      host_tag=windows-x86_64 ;;
+	esac
+	case "$abi" in
+		arm64-v8a)   triple=aarch64-linux-android ;;
+		x86_64)      triple=x86_64-linux-android ;;
+		armeabi-v7a) triple=arm-linux-androideabi ;;
+		x86)         triple=i686-linux-android ;;
+		*) echo "No libc++ target for ABI $abi" >&2; return 1 ;;
+	esac
+	# Prefer the sysroot copy used by the NDK toolchain (NDK r26); older
+	# NDKs additionally provide the legacy sources/cxx-stl location.
+	local sysroot_src="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/$host_tag/sysroot/usr/lib/$triple/libc++_shared.so"
+	local legacy_src="$ANDROID_NDK_ROOT/sources/cxx-stl/llvm-libc++/libs/$abi/libc++_shared.so"
+	if [ -f "$sysroot_src" ]; then
+		src="$sysroot_src"
+	elif [ -f "$legacy_src" ]; then
+		src="$legacy_src"
+	else
+		echo "ERROR: libc++_shared.so for $abi not found below $ANDROID_NDK_ROOT" >&2
+		return 1
 	fi
+	cp "$src" "$OC_ANDROID_PREFIX/$abi/lib/"
 }
 
 mkdir -p "$WORK/stamps" "$WORK/build"

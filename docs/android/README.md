@@ -99,7 +99,7 @@ non-standard locations; all default to the automatic locations above):
 
 ```properties
 openclonkDepsPrefix=/path/to/prefix        # default: android/build/android-deps
-openclonkSdl3Sources=/path/to/SDL3-3.2.16  # default: build/android-deps/src/SDL3-3.2.16
+openclonkSdl3Sources=/path/to/SDL3-3.2.16  # default: <deps-prefix>/.build/src/SDL3-3.2.16
 openclonkNativeTools=/path/to/NativeToolsExport.cmake # default: build/host-tools
 ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
 ```

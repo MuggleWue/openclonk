@@ -24,6 +24,10 @@
 #include "C4Version.h"
 #include "network/C4Network2.h"
 
+#if defined(OC_PLATFORM_ANDROID)
+#include <SDL3/SDL_main.h>
+#endif
+
 #if defined(OC_PLATFORM_WEB)
 
 #include <emscripten.h>

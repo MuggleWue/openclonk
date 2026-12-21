@@ -283,7 +283,7 @@ endif()
 if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 	if(OC_PLATFORM_ANDROID)
 		# Android apps load the engine as a shared library from SDLActivity;
-		# SDL3 invokes the process entry point (main) inside it.
+		# SDL3 invokes the exported SDL_main entry point inside it.
 		add_library(main SHARED
 			${OC_SYSTEM_SOURCES}
 			${OC_GUI_SOURCES}

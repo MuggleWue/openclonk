@@ -105,10 +105,25 @@ fun runDepsBuild() {
 }
 
 fun runProcess(vararg args: String, cwd: File = repoRoot, env: Map<String, String> = emptyMap()) {
-    val builder = ProcessBuilder(*args).directory(cwd).inheritIO()
+    // inheritIO() loses the child's output when Gradle runs in the daemon
+    // (e.g. inside Android Studio), so stream it into the Gradle log and
+    // attach the last lines to the exception if the command fails.
+    val builder = ProcessBuilder(*args).directory(cwd).redirectErrorStream(true)
     builder.environment().putAll(env)
-    val exit = builder.start().waitFor()
-    if (exit != 0) throw GradleException("Command failed (exit $exit): ${args.joinToString(" ")}")
+    val process = builder.start()
+    val tail = ArrayDeque<String>()
+    process.inputStream.bufferedReader().forEachLine { line ->
+        logger.lifecycle(line)
+        if (tail.size == 30) tail.removeFirst()
+        tail.addLast(line)
+    }
+    val exit = process.waitFor()
+    if (exit != 0) {
+        throw GradleException(
+            "Command failed (exit $exit): ${args.joinToString(" ")}\n\n" +
+                "Last output lines:\n${tail.joinToString("\n")}"
+        )
+    }
 }
 
 fun findHostTool(name: String): File =

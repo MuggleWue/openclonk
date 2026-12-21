@@ -50,7 +50,11 @@ SDL3_VERSION=3.2.16
 ZLIB_URL="https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"
 LIBPNG_URL="https://download.sourceforge.net/libpng/libpng-$LIBPNG_VERSION.tar.xz"
 LIBJPEG_TURBO_URL="https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEG_TURBO_VERSION/libjpeg-turbo-$LIBJPEG_TURBO_VERSION.tar.gz"
-FREETYPE_URL="https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
+# The main savannah host is unreliable (frequent 502/connection failures);
+# the official mirror redirector is the primary source, the main host serves
+# as fallback.
+FREETYPE_URL="https://download-mirror.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
+FREETYPE_URL_FALLBACK="https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
 HARFBUZZ_URL="https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/harfbuzz-$HARFBUZZ_VERSION.tar.xz"
 OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
 CURL_URL="https://curl.se/download/curl-$CURL_VERSION.tar.xz"
@@ -58,20 +62,48 @@ SDL3_URL="https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERS
 
 mkdir -p "$WORK/src" "$OC_ANDROID_PREFIX"
 
-fetch() # name url -> echoes source directory
+fetch() # name url... -> echoes source directory
 {
-	local name="$1" url="$2" archive dir
-	archive="$WORK/src/$(basename "$url")"
+	local name="$1"
+	shift
+	local url archive dir ok attempt
 	dir="$WORK/src/$name"
 	if [ ! -d "$dir" ] || [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
 		# Status to stderr: stdout is captured by callers (src=$(fetch ...)).
+		# Bash clears set -e inside $( ) subshells, so every failure must be
+		# handled explicitly here; a failed download must not go unnoticed.
 		echo "== Fetching $name" >&2
-		if [ ! -f "$archive" ]; then
-			curl -fL --retry 3 -o "$archive" "$url"
-		fi
 		rm -rf "$dir"
 		mkdir -p "$dir"
-		tar -xf "$archive" -C "$dir" --strip-components=1
+		ok=0
+		for url in "$@"; do
+			archive="$WORK/src/$(basename "$url")"
+			for attempt in 1 2; do
+				if [ ! -f "$archive" ]; then
+					echo "== Downloading $url" >&2
+					if ! curl -fL --retry 3 --connect-timeout 20 -o "$archive.tmp" "$url"; then
+						rm -f "$archive.tmp"
+						break
+					fi
+					mv "$archive.tmp" "$archive"
+				fi
+				if tar -xf "$archive" -C "$dir" --strip-components=1; then
+					ok=1
+					break 2
+				fi
+				# Corrupt/partial archive (e.g. from an interrupted download):
+				# drop it and retry the same URL once before moving on.
+				echo "== Archive $archive is unusable; deleting it" >&2
+				rm -f "$archive"
+				rm -rf "$dir"
+				mkdir -p "$dir"
+			done
+		done
+		if [ "$ok" != 1 ]; then
+			echo "ERROR: Could not download and extract $name from any source:" >&2
+			printf '  %s\n' "$@" >&2
+			return 1
+		fi
 	fi
 	echo "$dir"
 }
@@ -144,7 +176,7 @@ build_freetype() # abi
 	local abi="$1" src
 	local build="$WORK/build/freetype-$abi"
 	[ -f "$WORK/stamps/freetype-$abi" ] && return 0
-	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL")
+	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL" "$FREETYPE_URL_FALLBACK")
 	# Built without HarfBuzz to break the circular dependency; HarfBuzz
 	# (built next) links against this FreeType. BZip2/Brotli are disabled
 	# explicitly so no host libraries get picked up.

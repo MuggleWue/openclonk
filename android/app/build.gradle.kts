@@ -43,18 +43,24 @@ val SDL3_VERSION = "3.2.16" // keep in sync with tools/android/build_dependencie
 
 val repoRoot = rootProject.projectDir.parentFile
 val hostToolsDir = File(rootProject.projectDir, "build/host-tools")
-val defaultSdl3Sources = File(repoRoot, "build/android-deps/src/SDL3-$SDL3_VERSION")
 
 val depsPrefix = config("openclonkDepsPrefix")
     ?: File(rootProject.projectDir, "build/android-deps").absolutePath
 val nativeTools = config("openclonkNativeTools")
     ?: File(hostToolsDir, "NativeToolsExport.cmake").absolutePath
 
+// The dependency build keeps its downloads and stamps inside the prefix, so
+// an interrupted build resumes correctly and changing the prefix starts clean.
+val depsWorkDir = File(depsPrefix, ".build")
+val defaultSdl3Sources = File(depsWorkDir, "src/SDL3-$SDL3_VERSION")
+
 // Resolved at execution time: the dependency build may only create the SDL3
-// source tree while the build is already running.
+// source tree while the build is already running. The second location keeps
+// builds that used the previous default work directory working.
 fun sdl3Sources(): String? =
     config("openclonkSdl3Sources")
-        ?: defaultSdl3Sources.absolutePath.takeIf { defaultSdl3Sources.isDirectory }
+        ?: listOf(defaultSdl3Sources, File(repoRoot, "build/android-deps/src/SDL3-$SDL3_VERSION"))
+            .firstOrNull { it.isDirectory }?.absolutePath
 
 fun findNdk(): String =
     config("ndk.dir")
@@ -64,15 +70,30 @@ fun findNdk(): String =
         ?: System.getenv("ANDROID_SDK_ROOT")?.let { File(it, "ndk/$NDK_VERSION").absolutePath }
         ?: throw GradleException("NDK not found: set ndk.dir in android/local.properties or ANDROID_NDK_ROOT.")
 
+// Sentinel files that must exist for every ABI; a partially completed
+// dependency build (e.g. aborted) does not count as built and is resumed.
+val depSentinels = listOf(
+    "lib/libSDL3.so", "lib/libcurl.so", "lib/libssl.so", "lib/libcrypto.so",
+    "lib/libfreetype.a", "lib/libharfbuzz.a", "lib/libpng.a", "lib/libjpeg.a",
+    "include/freetype2", "include/harfbuzz/hb.h"
+)
+
 fun depsBuilt(): Boolean =
-    listOf("arm64-v8a", "x86_64").all { File(depsPrefix, "$it/lib").isDirectory }
+    listOf("arm64-v8a", "x86_64").all { abi ->
+        depSentinels.all { File(depsPrefix, "$abi/$it").exists() } &&
+            (File(depsPrefix, "$abi/lib/libz.a").exists() || File(depsPrefix, "$abi/lib/libz.so").exists())
+    }
 
 fun runDepsBuild() {
     logger.lifecycle("OpenClonk: cross-building Android dependencies into $depsPrefix (one-time, takes a while)...")
     try {
         runProcess(
             "bash", File(repoRoot, "tools/android/build_dependencies.sh").absolutePath,
-            env = mapOf("ANDROID_NDK_ROOT" to findNdk(), "OC_ANDROID_PREFIX" to depsPrefix)
+            env = mapOf(
+                "ANDROID_NDK_ROOT" to findNdk(),
+                "OC_ANDROID_PREFIX" to depsPrefix,
+                "OC_DEPS_WORK" to depsWorkDir.absolutePath
+            )
         )
     } catch (e: java.io.IOException) {
         throw GradleException(

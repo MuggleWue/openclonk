@@ -84,7 +84,12 @@ cmake_android() # abi srcdir builddir [extra cmake args...]
 	# CMAKE_FIND_ROOT_PATH limits find_* to the dependency prefix and the
 	# NDK sysroot (appended by the toolchain); host paths are never searched.
 	# The toolchain keeps the find root path modes at ONLY by default.
+	# CMAKE_POLICY_VERSION_MINIMUM: CMake 4.x removed compatibility with
+	# projects declaring cmake_minimum_required < 3.5 (libjpeg-turbo declares
+	# 2.8.12, freetype 3.0); this flag keeps those projects configurable.
+	# Harmless on older CMake versions, which ignore the variable.
 	cmake -S "$src" -B "$build" -G Ninja \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 		-DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
 		-DANDROID_ABI="$abi" \
 		-DANDROID_PLATFORM="android-$API" \

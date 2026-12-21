@@ -106,7 +106,13 @@ ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
 
 The same keys work as `-P` Gradle properties.
 
-**Troubleshooting** – if the native configure fails with
+**Troubleshooting** – if the dependency build fails with
+`Compatibility with CMake < 3.5 has been removed from CMake`, your system
+CMake is 4.x: the script passes `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` for the
+older dependency projects (libjpeg-turbo, freetype). Update to the latest
+script version (`git pull`) and rerun; the build resumes where it stopped.
+
+If the native configure fails with
 `Could NOT find Freetype` (or another dependency), the dependency prefix is
 missing or incomplete (e.g. an earlier dependency build was aborted). The
 build detects incomplete prefixes via sentinel files and resumes the

@@ -104,8 +104,24 @@ openclonkNativeTools=/path/to/NativeToolsExport.cmake # default: build/host-tool
 ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
 ```
 
-The same keys work as `-P` Gradle properties. To pre-build the dependencies
-manually instead of letting the build do it:
+The same keys work as `-P` Gradle properties.
+
+**Troubleshooting** – if the native configure fails with
+`Could NOT find Freetype` (or another dependency), the dependency prefix is
+missing or incomplete (e.g. an earlier dependency build was aborted). The
+build detects incomplete prefixes via sentinel files and resumes the
+dependency build automatically; to force a clean retry:
+
+```sh
+cd android
+rm -rf app/.cxx build/android-deps   # stale CMake cache + partial dependencies
+./gradlew assembleDebug              # rebuilds everything automatically
+```
+
+If you set `openclonkDepsPrefix` to a custom location, remove that line (or
+delete the custom prefix as well) so the automatic default is used again.
+
+To pre-build the dependencies manually instead of letting the build do it:
 
 ```sh
 export ANDROID_NDK_ROOT=/path/to/android-ndk

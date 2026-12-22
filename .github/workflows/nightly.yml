@@ -34,151 +34,6 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
-  windows:
-    needs: check
-    if: needs.check.outputs.build == 'true'
-    runs-on: windows-latest
-    env:
-      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
-    steps:
-      - uses: actions/checkout@v7
-      - name: Cache vcpkg packages
-        uses: actions/cache@v6
-        with:
-          path: vcpkg-cache
-          key: vcpkg-gui-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-gui-${{ runner.os }}-
-      - name: Build
-        run: |
-          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
-          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DVCPKG_MANIFEST_FEATURES="client;editor"
-          cmake --build build --config RelWithDebInfo --target openclonk openclonk-server c4group groups
-          # Music is not part of the "groups" target on Windows
-          build\c4group.exe planet\Music.ocg -t build\Music.ocg
-      - name: Determinism check (with the packed game data)
-        run: python tools/ci_checksum.py build 42:1:568891 7:1:625545 42:4:136088
-      - name: Package
-        run: |
-          $dist = "dist\OpenClonk"
-          New-Item -ItemType Directory -Force $dist | Out-Null
-          Copy-Item build\openclonk.exe, build\openclonk-server.exe, build\c4group.exe, build\*.dll, build\*.oc? $dist
-          # Qt plugins (platform, styles) for the editor
-          & "build\vcpkg_installed\x64-windows\tools\Qt6\bin\windeployqt.exe" --release --no-translations --no-compiler-runtime --dir $dist build\openclonk.exe
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          # Without Qt 6, CMake quietly builds the game without the editor
-          if (-not (Test-Path "$dist\Qt6Widgets.dll")) { Write-Error "Qt6Widgets.dll missing (editor not built?)"; exit 1 }
-          if (-not (Test-Path "$dist\platforms\qwindows.dll")) { Write-Error "Qt Windows platform plugin missing"; exit 1 }
-          # Visual C++ runtime, so that players need not install it
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $crt = & $vswhere -latest -find "VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\*.dll"
-          Copy-Item $crt $dist
-          Copy-Item planet\AUTHORS, planet\COPYING, licenses\LGPL.txt, Credits.txt, TRADEMARK $dist
-          $sha = git rev-parse --short=9 HEAD
-          $date = git show -s --format=%cs HEAD
-          Set-Content "$dist\NIGHTLY.txt" "Nightly build of https://github.com/${{ github.repository }}`r`nCommit $sha from $date.`r`n`r`n'Clonk' is a registered trademark of Matthes Bender."
-          Compress-Archive -Path $dist -DestinationPath OpenClonk-nightly-windows-x64.zip
-          Get-ChildItem $dist | Select-Object Name, Length | Format-Table -AutoSize
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows
-          path: OpenClonk-nightly-windows-x64.zip
-          retention-days: 7
-
-  macos:
-    needs: check
-    if: needs.check.outputs.build == 'true'
-    # Apple Silicon. The app needs at least the macOS version of the runner,
-    # like the Homebrew libraries it bundles.
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install dependencies
-        # qtbase for the editor
-        run: brew install ninja libpng jpeg-turbo freetype harfbuzz libepoxy openal-soft libogg libvorbis sdl3 qtbase
-      - name: Build
-        # Building the app bundles the Homebrew libraries and packs the game
-        # data into it (tools/osx_bundle_libs, tools/osx_pack_gamedata.sh).
-        run: |
-          cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          cmake --build build --target openclonk openclonk-server c4group
-      - name: Determinism check
-        run: python3 tools/ci_checksum.py build 42:1:568891 7:1:625545 42:4:136088
-      - name: Package
-        run: |
-          dist=dist/OpenClonk
-          mkdir -p "$dist"
-          ditto build/openclonk.app "$dist/OpenClonk.app"
-          cp planet/AUTHORS planet/COPYING licenses/LGPL.txt Credits.txt TRADEMARK "$dist"
-          printf "Nightly build of https://github.com/%s\nCommit %s from %s.\n\n'Clonk' is a registered trademark of Matthes Bender.\n" \
-            "${{ github.repository }}" "$(git rev-parse --short=9 HEAD)" "$(git show -s --format=%cs HEAD)" > "$dist/NIGHTLY.txt"
-          # Libraries that still point outside the app would not exist on players' Macs
-          if otool -L "$dist/OpenClonk.app/Contents/MacOS/openclonk" "$dist"/OpenClonk.app/Contents/Frameworks/*.dylib | grep -E '^\s+/(opt|usr/local)/'; then
-            echo "Found libraries outside the app bundle"; exit 1
-          fi
-          # Without Qt 6, CMake quietly builds the game without the editor
-          otool -L "$dist/OpenClonk.app/Contents/MacOS/openclonk" | grep -q QtWidgets
-          test -f "$dist/OpenClonk.app/Contents/PlugIns/platforms/libqcocoa.dylib"
-      - name: Sign and notarize
-        # Only with the signing secrets of the repository; otherwise the app
-        # stays unsigned.
-        env:
-          TEAM_ID: WLCA6C349S
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-        run: |
-          app=dist/OpenClonk/OpenClonk.app
-          # Every binary inside the app: bundled libraries, Qt frameworks
-          # (files without extension) and Qt plugins
-          nested() { find "$app/Contents/Frameworks" "$app/Contents/PlugIns" -type f -print0 2>/dev/null; }
-          if [ -z "$MACOS_CERTIFICATE" ]; then
-            # Copying libraries and game data into the app broke the linker's
-            # ad-hoc signature, which makes macOS call the app "damaged".
-            # Sign it ad hoc again, so it is only "from an unidentified developer".
-            echo "No signing certificate configured, signing ad hoc."
-            nested | xargs -0 codesign --force --sign -
-            codesign --force --sign - "$app"
-            codesign --verify --deep --strict "$app"
-            exit 0
-          fi
-          # A temporary keychain with the Developer ID certificate
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          keychain_password=$(uuidgen)
-          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security create-keychain -p "$keychain_password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$keychain_password" "$keychain"
-          security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
-          rm "$RUNNER_TEMP/certificate.p12"
-          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-          identity=$(security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application" | grep "($TEAM_ID)" | head -1 | awk '{print $2}')
-          [ -n "$identity" ] || { echo "No Developer ID Application certificate of team $TEAM_ID"; exit 1; }
-          # Sign the bundled binaries first, then the app (hardened runtime, as notarization requires)
-          nested | xargs -0 codesign --force --timestamp --options runtime --sign "$identity"
-          codesign --force --timestamp --options runtime --sign "$identity" "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          # Notarize with Apple and attach the ticket to the app
-          printf '%s' "$APPLE_API_KEY" > "$RUNNER_TEMP/api_key.p8"
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarize.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/api_key.p8" \
-            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --wait
-          rm "$RUNNER_TEMP/api_key.p8"
-          xcrun stapler staple "$app"
-          spctl --assess --type execute --verbose=2 "$app"
-          security delete-keychain "$keychain"
-      - name: Zip
-        run: |
-          ditto -c -k --keepParent dist/OpenClonk OpenClonk-nightly-macos-arm64.zip
-          du -sh dist/OpenClonk OpenClonk-nightly-macos-arm64.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos
-          path: OpenClonk-nightly-macos-arm64.zip
-          retention-days: 7
-
   linux:
     needs: check
     if: needs.check.outputs.build == 'true'
@@ -325,7 +180,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [check, windows, macos, linux, web]
+    needs: [check, linux, web]
     # Publish whatever was built, even if one platform failed; that platform
     # keeps its file from the previous nightly.
     if: always() && needs.check.outputs.build == 'true' && github.ref == 'refs/heads/master'
@@ -344,14 +199,14 @@ jobs:
           ls dist
           [ -n "$(ls dist)" ] || exit 1
           kept=""
-          for file in OpenClonk-nightly-windows-x64.zip OpenClonk-nightly-macos-arm64.zip OpenClonk-nightly-linux-x86_64.AppImage OpenClonk-nightly-web.zip; do
+          for file in OpenClonk-nightly-linux-x86_64.AppImage OpenClonk-nightly-web.zip; do
             if [ ! -e "dist/$file" ] && gh release download nightly --pattern "$file" --dir dist 2>/dev/null; then
               kept="$kept $file"
             fi
           done
           notes="Built automatically from commit ${{ github.sha }}."
           [ -z "$kept" ] || notes="$notes Not rebuilt this time (from an earlier nightly):$kept."
-          notes="$notes Windows may warn before starting the unsigned game. On Linux, make the AppImage executable (chmod +x) and start it. For the Web build, extract the zip and serve the folder over HTTP (e.g. python3 -m http.server)."
+          notes="$notes On Linux, make the AppImage executable (chmod +x) and start it. For the Web build, extract the zip and serve the folder over HTTP (e.g. python3 -m http.server)."
           gh release delete nightly --cleanup-tag --yes || true
           gh release create nightly dist/* --prerelease --target "${{ github.sha }}" \
             --title "Nightly build" --notes "$notes"

@@ -135,6 +135,21 @@ export OC_ANDROID_PREFIX=/path/to/prefix
 tools/android/build_dependencies.sh
 ```
 
+## Native touch start screen
+
+The app now opens a native, portrait `StartActivity` with a dark translucent
+design, large touch targets, ripple feedback and fade/slide transitions. Its
+buttons open the existing engine screens directly through the `--startup`
+argument (scenario selection, network, options, players, mods and about), so
+the established game logic remains in C++. The game itself stays in landscape
+`MainActivity`.
+
+`TutorialActivity` provides swipeable gesture cards with large navigation
+buttons. `PracticeActivity` then lets the user try tap, long press, drag,
+two-finger pan and pinch directly on an interactive area; every step can also
+be skipped. Strings are provided in English and German. These screens use only
+Android framework APIs and add no library dependencies.
+
 ## Porting notes (engine changes for Android)
 
 - `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
@@ -156,14 +171,17 @@ tools/android/build_dependencies.sh
   library/header search against the dependency prefix instead.
 - `execinfo.h`/backtrace, LTO and `librt` are disabled on Android.
 
-## Remaining work to a first runnable build
+## Remaining work after the first on-device start
 
-- **On-device bring-up** (next step): install the debug APK on a device or
-  emulator and fix runtime issues. Expected candidates: GL context creation
-  on real Adreno/Mali GPUs, shader compilation, multisampling fallbacks in
-  `C4WindowSDL.cpp`, asset extraction, and the conservative GLES code paths
-  (software transform, no primitive restart) that need performance
-  evaluation.
+- **Touch UI roadmap (confirmed)**:
+  1. Native dark/glass start screen and tutorial cards plus practice (current).
+  2. Full, direct gesture control for selection, camera and actions, with the
+     tutorial linked from the main menu.
+  3. Density-independent game HUD scaling and a modern translucent design.
+- **On-device stabilization**: verify GL context creation on real Adreno/Mali
+  GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
+  asset extraction, and the conservative GLES code paths (software transform,
+  no primitive restart) during real playtests.
 - **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
   (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
   pause/resume.
@@ -176,10 +194,9 @@ tools/android/build_dependencies.sh
 - **Game data**: the asset zip currently packs the same groups as the Web
   port; scenarios/maps packaging and downloadable content need a strategy
   (APK size limits — the debug APK is ~88 MB).
-- **Touch controls UX**: the gesture mapping above is a starting point.
-  In-game control (Clonk selection, command issuance, camera) likely needs
-  game-specific touch UI beyond mouse emulation — evaluate with real
-  playtests.
+- **Touch controls UX**: implement the confirmed direct-manipulation mapping
+  for Clonk selection, command issuance and camera instead of relying only on
+  mouse emulation; evaluate it with real playtests and the built-in tutorial.
 - **Store packaging**: signing, versioning, Play Store requirements.
 
 ## iOS/iPadOS and SailfishOS

@@ -22,21 +22,6 @@ object GameGraphics {
             null
         }
 
-    fun frame(
-        context: Context,
-        asset: String,
-        frameWidth: Int,
-        frameHeight: Int,
-        frameIndex: Int
-    ): Bitmap? {
-        val sprite = load(context, asset) ?: return null
-        val left = frameIndex * frameWidth
-        if (frameIndex < 0 || left + frameWidth > sprite.width || frameHeight > sprite.height) {
-            return sprite
-        }
-        return Bitmap.createBitmap(sprite, left, 0, frameWidth, frameHeight)
-    }
-
     fun withBackground(context: Context, content: View): FrameLayout {
         val root = FrameLayout(context).apply {
             background = TouchTheme.screenBackground()

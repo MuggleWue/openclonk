@@ -332,6 +332,8 @@ void C4StartupAboutDlg::DoBack()
 
 void C4StartupAboutDlg::DrawElement(C4TargetFacet &cgo)
 {
+	if (C4GUI::MenuDesign::IsEnabled())
+		C4GUI::FullscreenDialog::DrawElement(cgo);
 }
 
 #ifdef WITH_AUTOMATIC_UPDATE

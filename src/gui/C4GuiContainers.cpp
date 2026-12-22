@@ -702,6 +702,7 @@ namespace C4GUI
 
 	void GroupBox::DrawElement(C4TargetFacet &cgo)
 	{
+		const bool fModern = MenuDesign::IsEnabled();
 		if (fFormStyle)
 		{
 			// section heading with a line below it
@@ -709,9 +710,21 @@ namespace C4GUI
 			{
 				CStdFont *pTitleFont = GetTitleFont();
 				const int32_t x0 = cgo.TargetX+rcBounds.x, y0 = cgo.TargetY+rcBounds.y;
-				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0, y0, dwTitleClr);
+				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0, y0, MenuDesign::TextColor(dwTitleClr));
 				const float y_rule = y0 + pTitleFont->GetFontHeight() + 4;
-				C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y_rule, rcBounds.Wdt, 1, C4GUI_FormRuleClr, C4GUI_FormRuleClr, C4GUI_FormRuleClr, C4GUI_FormRuleClr, nullptr);
+				const uint32_t rule_clr = fModern ? MenuDesign::Stroke : C4GUI_FormRuleClr;
+				C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y_rule, rcBounds.Wdt, 1, rule_clr, rule_clr, rule_clr, rule_clr, nullptr);
+			}
+			return;
+		}
+		if (fModern)
+		{
+			const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::Panel, MenuDesign::Stroke);
+			if (HasTitle())
+			{
+				CStdFont *pTitleFont = GetTitleFont();
+				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0 + 12, y0 + 6, MenuDesign::TextColor(dwTitleClr));
 			}
 			return;
 		}

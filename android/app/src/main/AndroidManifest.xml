@@ -11,6 +11,8 @@
 
     <application
         android:label="OpenClonk"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:isGame="true"
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
@@ -27,16 +29,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".TutorialActivity"
-            android:screenOrientation="landscape"
-            android:exported="false" />
-
-        <activity
-            android:name=".PracticeActivity"
-            android:screenOrientation="landscape"
-            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

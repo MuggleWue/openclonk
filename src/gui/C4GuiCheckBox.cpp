@@ -114,18 +114,27 @@ namespace C4GUI
 		// left side: check facet (squared)
 		int x0 = rcBounds.x + cgo.TargetX;
 		int y0 = rcBounds.y + cgo.TargetY;
+		const bool fModern = MenuDesign::IsEnabled();
 		if (pForm)
 		{
 			// form style: field square with a check mark, label right of it
 			const float size = std::min<int32_t>(C4GUI_FormCheckSize, rcBounds.Hgt);
 			const float by = y0 + (rcBounds.Hgt - size) / 2;
 			DrawFormField(cgo.Surface, x0, by, size, size, *pForm, fEnabled && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()));
-			if (fChecked) DrawFormCheckMark(cgo.Surface, x0, by, size, fEnabled ? pForm->check : 0xff8f7f5f);
+			if (fChecked) DrawFormCheckMark(cgo.Surface, x0, by, size, fEnabled ? pForm->check : MenuDesign::TextColor(0xff8f7f5f));
 			CStdFont *pUseFont = pFont ? pFont : &(C4Application::Instance().GraphicsResource.TextFont);
-			C4Application::Instance().pDraw->TextOut(sCaption.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + size + C4GUI_FormFieldPadding, y0 + (rcBounds.Hgt - pUseFont->GetFontHeight())/2, fEnabled ? dwEnabledClr : dwDisabledClr, ALeft, true);
+			C4Application::Instance().pDraw->TextOut(sCaption.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + size + C4GUI_FormFieldPadding, y0 + (rcBounds.Hgt - pUseFont->GetFontHeight())/2, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr), ALeft, true);
 			return;
 		}
-		C4Application::Instance().GraphicsResource.fctCheckbox.GetPhase(fChecked + 2*!fEnabled).DrawX(cgo.Surface, x0, y0, rcBounds.Hgt, rcBounds.Hgt);
+		if (fModern)
+		{
+			const float size = rcBounds.Hgt;
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, size, size, MenuDesign::ButtonSecondary,
+			                      fEnabled && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()) ? MenuDesign::Accent : MenuDesign::Stroke, 6.0f);
+			if (fChecked) DrawFormCheckMark(cgo.Surface, x0, y0, size, fEnabled ? MenuDesign::Accent : MenuDesign::TextSecondary);
+		}
+		else
+			C4Application::Instance().GraphicsResource.fctCheckbox.GetPhase(fChecked + 2*!fEnabled).DrawX(cgo.Surface, x0, y0, rcBounds.Hgt, rcBounds.Hgt);
 		// right of it: checkbox text
 		CStdFont *pUseFont = pFont ? pFont : &(C4Application::Instance().GraphicsResource.TextFont);
 		int32_t yOff; float fZoom;
@@ -140,9 +149,9 @@ namespace C4GUI
 			fZoom = (float) rcBounds.Hgt / std::max(pUseFont->GetFontHeight(), 1);
 		}
 		C4Application::Instance().pDraw->TextOut(sCaption.c_str()
-, *pUseFont, fZoom, cgo.Surface, x0 + rcBounds.Hgt + C4GUI_CheckBoxLabelSpacing, y0 + yOff, fEnabled ? dwEnabledClr : dwDisabledClr, ALeft, true);
+, *pUseFont, fZoom, cgo.Surface, x0 + rcBounds.Hgt + C4GUI_CheckBoxLabelSpacing, y0 + yOff, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr), ALeft, true);
 		// selection marker
-		if ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus())
+		if (!fModern && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()))
 		{
 			C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 			C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, x0+rcBounds.Hgt*1/4, y0+rcBounds.Hgt*1/4, rcBounds.Hgt*1/2, rcBounds.Hgt*1/2);

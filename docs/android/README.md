@@ -149,20 +149,22 @@ logic remains in C++. All native menus and the game in `MainActivity` use
 landscape orientation consistently. Original graphics are copied from
 `planet/` into Android assets by `tools/android/pack_game_data.py`.
 
-`TutorialActivity` provides swipeable horizontal gesture cards with original
-game icons and large navigation buttons, including a persistent main-menu
-button. Its practice button launches `Tutorials.ocf/TouchPractice.ocs` in the
-real engine. The scenario contains a Clonk, a diggable earth wall, a shovel and
-a chest. A translucent Android overlay provides large hold buttons for walking,
-jumping and digging plus a large guide-next button. The dedicated
-`TouchPractice` control set maps these buttons directly to the engine's normal
-`Left`, `Right`, `Jump` and `Use` controls; digging uses the current cursor
-position. The loose shovel can be dragged into the chest, and two-finger pan
-and pinch operate on the real camera. A dedicated app-private practice player
-is refreshed on every launch, so the exercise does not depend on a previously
-configured player or retain an outdated control set. The overlay's main-menu
-button returns to `StartActivity` and releases all held keys. The gesture cards
-and legacy `PracticeActivity` use compact landscape navigation.
+The touch tutorial button opens `Tutorials.ocf/TouchPractice.ocs` directly in
+the real engine; there are no abstract gesture cards. The scenario contains a
+Clonk, a diggable earth wall, a shovel and a chest. A translucent Android
+overlay provides large hold buttons for walking, jumping and digging plus a
+large guide-next button. The dedicated `TouchPractice` control set maps these
+buttons directly to the engine's normal `Left`, `Right`, `Jump` and `Use`
+controls; digging uses the current cursor position. The loose shovel can be
+dragged into the chest, and two-finger pan and pinch operate on the real camera.
+A dedicated app-private practice player is refreshed on every launch, so the
+exercise does not depend on a previously configured player or retain an
+outdated control set. The overlay's main-menu button returns to `StartActivity`
+and releases all held keys.
+
+Native screens and engine dialogs opened in native-menu mode follow the shared
+[Android menu design guidelines](menu-design.md). The vector launcher icon uses
+the same palette and a simplified Clonk face.
 Strings are provided in English and German. These screens use only Android
 framework APIs and add no library dependencies. Engine screens launched from
 the native menu receive `--android-native-menu`; navigating back to the classic

@@ -78,8 +78,14 @@ namespace C4GUI
 
 	void Button::DrawElement(C4TargetFacet &cgo)
 	{
+		const bool fModern = MenuDesign::IsEnabled() && !pCustomGfx && !pCustomGfxDown;
+		const bool fHighlight = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
 		// draw base
-		if (fDown)
+		if (fModern)
+			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+			                      fDown ? MenuDesign::PanelStrong : MenuDesign::Button, fHighlight ? MenuDesign::Accent : MenuDesign::Stroke,
+			                      std::min(12.0f, rcBounds.Hgt / 3.0f));
+		else if (fDown)
 			// pressed
 			DrawBar(cgo, pCustomGfxDown ? *pCustomGfxDown : C4Application::Instance().GraphicsResource.barButtonD);
 		else
@@ -89,7 +95,7 @@ namespace C4GUI
 		int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y, x1 = cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, y1 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
 		int32_t iTxtOff = fDown ? 1 : 0;
 		// draw selection highlight
-		if (fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+		if (!fModern && fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
 			{
 				C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 				C4Application::Instance().GraphicsResource.fctButtonHighlight.DrawX(cgo.Surface, x0+5, y0+3, rcBounds.Wdt-10, rcBounds.Hgt-6);
@@ -104,7 +110,7 @@ namespace C4GUI
 		    C4Application::Instance().GraphicsResource.CaptionFont) :
 				   C4Application::Instance().GraphicsResource.TitleFont);
 		iTextHgt = rUseFont.GetFontHeight();
-		C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, 1.0f, cgo.Surface, (x0+x1)/2 + iTxtOff, (y0+y1-iTextHgt)/2 + iTxtOff, C4GUI_ButtonFontClr, ACenter, true);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, 1.0f, cgo.Surface, (x0+x1)/2 + iTxtOff, (y0+y1-iTextHgt)/2 + iTxtOff, MenuDesign::TextColor(fEnabled ? C4GUI_ButtonFontClr : C4GUI_InactCaptionFontClr), ACenter, true);
 	}
 
 	bool Button::KeyButtonDown()
@@ -207,8 +213,14 @@ namespace C4GUI
 	{
 		// get drawing bounds
 		int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+		const bool fModern = MenuDesign::IsEnabled();
+		const bool fHighlighted = fEnabled && (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
+		if (fModern)
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
+			                      fDown || fHighlight ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
 		// draw selection highlight
-		if (fEnabled) if (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+		if (!fModern && fEnabled) if (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
 			{
 				C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 				C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
@@ -218,7 +230,7 @@ namespace C4GUI
 		if (fHasClr && fctIcon.Surface) fctIcon.Surface->SetClr(dwClr);
 		fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
 		// "button" down?
-		if (fEnabled) if (fDown || fHighlight)
+		if (!fModern && fEnabled) if (fDown || fHighlight)
 			{
 				C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 				C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
@@ -228,7 +240,7 @@ namespace C4GUI
 		if (!sText.empty())
 		{
 			CStdFont &rUseFont = pCustomFont ? *pCustomFont : C4Application::Instance().GraphicsResource.TextFont;
-			C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, 1.0f, cgo.Surface, x0+rcBounds.Wdt/2, y0+rcBounds.Hgt, pCustomFont ? dwCustomFontClr : C4GUI_CaptionFontClr, ACenter);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, 1.0f, cgo.Surface, x0+rcBounds.Wdt/2, y0+rcBounds.Hgt, MenuDesign::TextColor(pCustomFont ? dwCustomFontClr : C4GUI_CaptionFontClr), ACenter);
 		}
 	}
 
@@ -269,8 +281,14 @@ namespace C4GUI
 	{
 		// get drawing bounds
 		int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+		const bool fModern = MenuDesign::IsEnabled();
+		const bool fHighlighted = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
+		if (fModern)
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
+			                      fDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
 		// draw selection highlight
-		if (fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+		if (!fModern && fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
 			{
 				C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 				C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);

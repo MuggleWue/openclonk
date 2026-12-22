@@ -30,6 +30,7 @@
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4LoaderScreen.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4Startup.h"
 #include "platform/C4GamePadCon.h"
 
 namespace C4GUI
@@ -307,8 +308,135 @@ namespace C4GUI
 		C4Application::Instance().pDraw->DrawLineDw(cgo.Surface, (float)(x1-1),(float)(y0+1),(float)(x1-1),(float)(y1-1), C4GUI_BorderColor1 | dwAlpha);
 	}
 
+	namespace MenuDesign
+	{
+		bool IsEnabled()
+		{
+#ifdef OC_PLATFORM_ANDROID
+			return C4Application::Instance().fNativeMenu && C4Startup::IsOpen();
+#else
+			return false;
+#endif
+		}
+
+		uint32_t TextColor(uint32_t clr)
+		{
+			if (!IsEnabled()) return clr;
+			const uint32_t alpha = clr & 0xff000000, rgb = clr & 0x00ffffff;
+			switch (rgb)
+			{
+			case 0x000000:
+				return alpha | ((alpha == 0xff000000 ? TextPrimary : TextSecondary) & 0x00ffffff);
+			case 0x202020:
+			case 0x1a0f05:
+			case 0x231104:
+			case 0x3b2208:
+			case 0xffffff:
+			case 0xffebc8:
+				return alpha | (TextPrimary & 0x00ffffff);
+			case 0x7f7f7f:
+			case 0xafafaf:
+			case 0x5a3a18:
+			case 0x8f7f5f:
+				return alpha | (TextSecondary & 0x00ffffff);
+			case 0xffff00:
+			case 0xffd23f:
+			case 0xffe1aa:
+				return alpha | (Accent & 0x00ffffff);
+			default:
+				return clr;
+			}
+		}
+
+		static void DrawRoundedRect(C4Surface *sfc, float x, float y, float wdt, float hgt, float radius, uint32_t clr)
+		{
+			if (!sfc || wdt <= 0 || hgt <= 0) return;
+			C4Draw *draw = C4Application::Instance().pDraw;
+			radius = std::max(0.0f, std::min({radius, wdt / 2, hgt / 2}));
+			if (radius == 0)
+			{
+				draw->DrawBoxFade(sfc, x, y, wdt, hgt, clr, clr, clr, clr, nullptr);
+				return;
+			}
+			if (wdt > 2 * radius)
+				draw->DrawBoxFade(sfc, x + radius, y, wdt - 2 * radius, hgt, clr, clr, clr, clr, nullptr);
+			if (hgt > 2 * radius)
+			{
+				draw->DrawBoxFade(sfc, x, y + radius, radius, hgt - 2 * radius, clr, clr, clr, clr, nullptr);
+				draw->DrawBoxFade(sfc, x + wdt - radius, y + radius, radius, hgt - 2 * radius, clr, clr, clr, clr, nullptr);
+			}
+			constexpr int segments = 8;
+			const float starts[4] = { float(M_PI), 1.5f * float(M_PI), 0.0f, 0.5f * float(M_PI) };
+			for (int corner = 0; corner < 4; ++corner)
+			{
+				const float cx = x + (corner == 0 || corner == 3 ? radius : wdt - radius);
+				const float cy = y + (corner < 2 ? radius : hgt - radius);
+				const float start = starts[corner];
+				for (int segment = 0; segment < segments; ++segment)
+				{
+					const float a0 = start + float(segment) * float(M_PI) / (2 * segments);
+					const float a1 = start + float(segment + 1) * float(M_PI) / (2 * segments);
+					const float x0 = cx + std::cos(a0) * radius, y0 = cy + std::sin(a0) * radius;
+					const float x1 = cx + std::cos(a1) * radius, y1 = cy + std::sin(a1) * radius;
+					float vtx[8] = { cx, cy, x0, y0, x1, y1, x1, y1 };
+					draw->DrawQuadDw(sfc, vtx, clr, clr, clr, clr, nullptr);
+				}
+			}
+		}
+
+		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background, uint32_t border, float radius)
+		{
+			if (!sfc || wdt <= 0 || hgt <= 0) return;
+			radius = std::max(0.0f, std::min({radius, wdt / 2, hgt / 2}));
+			DrawRoundedRect(sfc, x, y, wdt, hgt, radius, background);
+			if (wdt <= 2 || hgt <= 2) return;
+			C4Draw *draw = C4Application::Instance().pDraw;
+			draw->DrawLineDw(sfc, x + radius, y, x + wdt - radius, y, border);
+			draw->DrawLineDw(sfc, x + radius, y + hgt - 1, x + wdt - radius, y + hgt - 1, border);
+			draw->DrawLineDw(sfc, x, y + radius, x, y + hgt - radius, border);
+			draw->DrawLineDw(sfc, x + wdt - 1, y + radius, x + wdt - 1, y + hgt - radius, border);
+			if (radius <= 0) return;
+			constexpr int segments = 8;
+			const float starts[4] = { float(M_PI), 1.5f * float(M_PI), 0.0f, 0.5f * float(M_PI) };
+			const float arc_radius = std::max(0.0f, radius - 0.5f);
+			for (int corner = 0; corner < 4; ++corner)
+			{
+				const float cx = x + (corner == 0 || corner == 3 ? radius : wdt - radius);
+				const float cy = y + (corner < 2 ? radius : hgt - radius);
+				for (int segment = 0; segment < segments; ++segment)
+				{
+					const float a0 = starts[corner] + float(segment) * float(M_PI) / (2 * segments);
+					const float a1 = starts[corner] + float(segment + 1) * float(M_PI) / (2 * segments);
+					draw->DrawLineDw(sfc, cx + std::cos(a0) * arc_radius, cy + std::sin(a0) * arc_radius,
+					                 cx + std::cos(a1) * arc_radius, cy + std::sin(a1) * arc_radius, border);
+				}
+			}
+		}
+	}
+
 	const FormColors &GetFormColors(FormVariant variant)
 	{
+		static const FormColors modern_strong = {
+			MenuDesign::Button, MenuDesign::Stroke, 0xaa8ab4ff, MenuDesign::PanelStrong,
+			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
+			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+		};
+		static const FormColors modern_subtle = {
+			MenuDesign::ButtonSecondary, MenuDesign::Stroke, 0x998ab4ff, 0x66263747,
+			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
+			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+		};
+		static const FormColors modern_panel = {
+			0x33202c3a, MenuDesign::Stroke, 0xaa8ab4ff, 0x66263747,
+			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
+			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+		};
+		if (MenuDesign::IsEnabled())
+		{
+			if (variant == FormVariant::Subtle) return modern_subtle;
+			if (variant == FormVariant::Panel) return modern_panel;
+			return modern_strong;
+		}
 		static const FormColors strong = {
 			0x94231104, // field_bg: dark brown, semi-transparent
 			0xd9190a00, // border
@@ -383,7 +511,10 @@ namespace C4GUI
 
 	void DrawFormField(C4Surface *sfc, float x, float y, float wdt, float hgt, const FormColors &colors, bool highlight, bool pressed)
 	{
-		DrawFormBox(sfc, x, y, wdt, hgt, pressed ? colors.pressed : colors.field_bg, highlight ? colors.hover : colors.border);
+		if (MenuDesign::IsEnabled())
+			MenuDesign::DrawPanel(sfc, x, y, wdt, hgt, pressed ? colors.pressed : colors.field_bg, highlight ? colors.hover : colors.border, std::min(10.0f, hgt / 3));
+		else
+			DrawFormBox(sfc, x, y, wdt, hgt, pressed ? colors.pressed : colors.field_bg, highlight ? colors.hover : colors.border);
 	}
 
 	void DrawFormArrowDown(C4Surface *sfc, float cx, float cy, float half_wdt, float hgt, uint32_t clr)

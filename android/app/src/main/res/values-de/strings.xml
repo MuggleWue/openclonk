@@ -11,40 +11,7 @@
     <string name="start_about">Über OpenClonk</string>
     <string name="start_exit">Beenden</string>
 
-    <string name="tutorial_title">Touch-Tutorial</string>
     <string name="tutorial_main_menu">Hauptmenü</string>
-    <string name="tutorial_next">Weiter</string>
-    <string name="tutorial_back">Zurück</string>
-    <string name="tutorial_start_practice">Übung starten</string>
-    <string name="tutorial_card_counter">%1$d/%2$d</string>
-    <string name="card_tap_title">Tippen</string>
-    <string name="card_tap_text">Tippe kurz auf ein Element, um es auszuwählen oder eine Schaltfläche zu aktivieren.</string>
-    <string name="card_long_press_title">Lange drücken</string>
-    <string name="card_long_press_text">Halte einen Finger etwa eine halbe Sekunde auf einem Element, um das Kontextmenü zu öffnen.</string>
-    <string name="card_drag_title">Ziehen</string>
-    <string name="card_drag_text">Ziehe mit einem Finger über die Spielwelt, um einen Auswahlrahmen zu öffnen oder Inhalte zu bewegen.</string>
-    <string name="card_pan_title">Kamera bewegen</string>
-    <string name="card_pan_text">Ziehe mit zwei Fingern gemeinsam über den Bildschirm, um die Kamera zu bewegen.</string>
-    <string name="card_pinch_title">Zoom</string>
-    <string name="card_pinch_text">Bewege zwei Finger auseinander oder zusammen, um heraus- oder hineinzuzoomen.</string>
-    <string name="card_menu_title">Menüs und Zurück</string>
-    <string name="card_menu_text">Nutze die großen Schaltflächen am Bildschirmrand und die Android-Zurück-Taste, um zwischen Menüs zu wechseln.</string>
-
-    <string name="practice_title">Gesten üben</string>
-    <string name="practice_skip">Schritt überspringen</string>
-    <string name="practice_restart">Noch einmal</string>
-    <string name="practice_cards">Zu den Karten</string>
-    <string name="practice_step_counter">Schritt %1$d von %2$d</string>
-    <string name="practice_tap">Tippe einmal auf die Fläche.</string>
-    <string name="practice_long_press">Halte einen Finger ruhig auf der Fläche.</string>
-    <string name="practice_drag">Ziehe einen Finger eine kurze Strecke über die Fläche.</string>
-    <string name="practice_pan">Bewege zwei Finger gemeinsam über die Fläche.</string>
-    <string name="practice_pinch">Bewege zwei Finger auseinander oder zusammen.</string>
-    <string name="practice_done">Geschafft!</string>
-    <string name="practice_done_text">Du kennst jetzt die wichtigsten Touch-Gesten. Du kannst die Übung wiederholen oder zu den Karten zurückkehren.</string>
-    <string name="practice_hint">Die Gesten werden direkt auf dieser Fläche erkannt.</string>
-    <string name="practice_area_description">Interaktive Fläche für Touch-Gesten</string>
-
     <string name="touch_control_left">Links</string>
     <string name="touch_control_right">Rechts</string>
     <string name="touch_control_jump">Springen</string>

@@ -34,7 +34,7 @@ namespace C4GUI
 	{
 		// print out
 		C4Application::Instance().pDraw->TextOut(sText.c_str()
-, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, dwFgClr, iAlign, fMarkup);
+, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, MenuDesign::TextColor(dwFgClr), iAlign, fMarkup);
 	}
 
 	Label::Label(const char *szLblText, int32_t iX0, int32_t iTop, int32_t iAlign, uint32_t dwFClr, CStdFont *pFont, bool fMakeReadableOnBlack, bool fMarkup)
@@ -139,7 +139,11 @@ namespace C4GUI
 	void WoodenLabel::DrawElement(C4TargetFacet &cgo)
 	{
 		// draw wood
-		DrawBar(cgo, C4Application::Instance().GraphicsResource.barCaption);
+		if (MenuDesign::IsEnabled())
+			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::ButtonSecondary, MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
+		else
+			DrawBar(cgo, C4Application::Instance().GraphicsResource.barCaption);
 		// draw symbol
 		if (fctIcon.Surface)
 		{
@@ -174,7 +178,7 @@ namespace C4GUI
 		C4Application::Instance().pDraw->StorePrimaryClipper();
 		C4Application::Instance().pDraw->SetPrimaryClipperZoomed(rcBounds.x + GetLeftIndent() + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.x+rcBounds.Wdt - GetRightIndent() + cgo.TargetX, rcBounds.y+rcBounds.Hgt + cgo.TargetY);
 		C4Application::Instance().pDraw->TextOut(sText.c_str()
-, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt-pFont->GetFontHeight())/2-1, dwFgClr, iAlign);
+, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt-pFont->GetFontHeight())/2-1, MenuDesign::TextColor(dwFgClr), iAlign);
 		C4Application::Instance().pDraw->RestorePrimaryClipper();
 	}
 
@@ -270,6 +274,7 @@ namespace C4GUI
 	{
 		// make color readable
 		if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwClr);
+		dwClr = MenuDesign::TextColor(dwClr);
 		// forward to line buffer
 		if (szLine) Lines.AppendLines(szLine, pFont, dwClr, pCaptionFont);
 		// adjust height
@@ -529,9 +534,17 @@ namespace C4GUI
 	void TextWindow::DrawElement(C4TargetFacet &cgo)
 	{
 		// draw background
-		if (fDrawBackground) C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcBounds.x,cgo.TargetY+rcBounds.y,rcBounds.x+rcBounds.Wdt-1+cgo.TargetX,rcBounds.y+rcBounds.Hgt-1+cgo.TargetY,0x7f000000);
-		// draw frame
-		if (fDrawFrame) Draw3DFrame(cgo);
+		if (MenuDesign::IsEnabled())
+		{
+			if (fDrawBackground || fDrawFrame)
+				MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+				                      MenuDesign::PanelStrong, MenuDesign::Stroke);
+		}
+		else
+		{
+			if (fDrawBackground) C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcBounds.x,cgo.TargetY+rcBounds.y,rcBounds.x+rcBounds.Wdt-1+cgo.TargetX,rcBounds.y+rcBounds.Hgt-1+cgo.TargetY,0x7f000000);
+			if (fDrawFrame) Draw3DFrame(cgo);
+		}
 	}
 
 	void TextWindow::ElementSizeChanged(Element *pOfElement)

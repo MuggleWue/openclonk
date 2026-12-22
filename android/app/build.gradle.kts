@@ -211,6 +211,7 @@ val packGameData by tasks.registering {
     inputs.dir(File(repoRoot, "planet"))
     inputs.file(File(repoRoot, "tools/android/pack_game_data.py"))
     outputs.file(File(projectDir, "src/main/assets/game-data.zip"))
+    outputs.dir(File(projectDir, "src/main/assets/menu"))
     doLast {
         val python = listOf("python3", "python").firstOrNull {
             runCatching { ProcessBuilder(it, "--version").start().waitFor() }.getOrDefault(-1) == 0

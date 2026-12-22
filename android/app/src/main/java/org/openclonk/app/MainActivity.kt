@@ -20,9 +20,10 @@ class MainActivity : SDLActivity() {
 
     companion object {
         const val EXTRA_START_SCREEN = "org.openclonk.app.extra.START_SCREEN"
+        const val EXTRA_NATIVE_MENU = "org.openclonk.app.extra.NATIVE_MENU"
         private val ENGINE_SCREENS = setOf("main", "scen", "netscen", "net", "mods", "options", "plrsel", "about")
 
-        fun buildArguments(base: String, startScreen: String?): Array<String> {
+        fun buildArguments(base: String, startScreen: String?, nativeMenu: Boolean = false): Array<String> {
             val arguments = mutableListOf(
                 "--user-data-path=$base/user/",
                 "--system-data-path=$base/game/"
@@ -31,6 +32,7 @@ class MainActivity : SDLActivity() {
                 arguments += "--startup"
                 arguments += startScreen
             }
+            if (nativeMenu) arguments += "--android-native-menu"
             return arguments.toTypedArray()
         }
     }
@@ -38,7 +40,11 @@ class MainActivity : SDLActivity() {
     override fun getLibraries(): Array<String> = arrayOf("SDL3", "main")
 
     override fun getArguments(): Array<String> =
-        buildArguments(filesDir.absolutePath, intent.getStringExtra(EXTRA_START_SCREEN))
+        buildArguments(
+            filesDir.absolutePath,
+            intent.getStringExtra(EXTRA_START_SCREEN),
+            intent.getBooleanExtra(EXTRA_NATIVE_MENU, false)
+        )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Extract before super.onCreate(), which starts the native thread.

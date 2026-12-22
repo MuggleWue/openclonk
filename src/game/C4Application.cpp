@@ -348,6 +348,7 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			{"quit-on-gameover", no_argument, &g_quit_on_gameover, 1},
 			{"start-paused", no_argument, &g_start_paused, 1},
 			{"hidden-window", no_argument, nullptr, 0},
+			{"android-native-menu", no_argument, nullptr, 0},
 			{"save-at-frame", required_argument, nullptr, 0},
 			{"update", no_argument, &CheckForUpdates, 1},
 			{"noruntimejoin", no_argument, &C4Config::Active().Network.NoRuntimeJoin, 1},
@@ -398,6 +399,10 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 		switch (c)
 		{
 		case 0:
+			if (SEqualNoCase(long_options[option_index].name, "android-native-menu"))
+			{
+				fNativeMenu = true;
+			}
 			// Signup
 			if (SEqualNoCase(long_options[option_index].name, "signup"))
 			{

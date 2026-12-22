@@ -165,6 +165,9 @@ public:
 	// set by ParseCommandLine
 	const char *argv0;
 	int isEditor{false};
+	// set by ParseCommandLine (--android-native-menu): return to the native
+	// Android start screen instead of showing C4StartupMainDlg
+	bool fNativeMenu{false};
 	// set by ParseCommandLine, for manually applying downloaded update packs
 	std::string IncomingUpdate;
 	// set by ParseCommandLine, for manually invoking an update check by command line or url

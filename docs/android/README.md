@@ -1,11 +1,12 @@
 # OpenClonk on Android
 
-Status: **debug APK builds successfully** (validated end-to-end in a clean
-environment with Android SDK + NDK r26: dependency cross-build, engine
-compile and link for `arm64-v8a` and `x86_64`, APK packaging). The APK has
-not been run on a device or emulator yet — that is the next step. This
-document describes the architecture, the validated build workflow, and the
-remaining work.
+Status: **debug APK builds successfully and starts on an Android device**
+(validated end-to-end with Android SDK + NDK r26: dependency cross-build,
+engine compile and link for `arm64-v8a` and `x86_64`, APK packaging, and an
+on-device launch). The native start screen and tutorial are usable; the
+modern redesign of the engine dialogs and in-game HUD is still in progress.
+This document describes the architecture, the validated build workflow, and
+the remaining work.
 
 ## Architecture
 
@@ -137,18 +138,24 @@ tools/android/build_dependencies.sh
 
 ## Native touch start screen
 
-The app now opens a native, portrait `StartActivity` with a dark translucent
-design, large touch targets, ripple feedback and fade/slide transitions. Its
-buttons open the existing engine screens directly through the `--startup`
-argument (scenario selection, network, options, players, mods and about), so
-the established game logic remains in C++. The game itself stays in landscape
-`MainActivity`.
+The app now opens a native, portrait `StartActivity` with the original
+`Loader1.jpg` menu background and `StartupLogo.png`, large touch targets,
+translucent panels, ripple feedback and fade/slide transitions. Its buttons
+open the existing engine screens directly through the `--startup` argument
+(scenario selection, network, options, players, mods and about), so the
+established game logic remains in C++. The game itself stays in landscape
+`MainActivity`. Original graphics are copied from `planet/` into Android
+assets by `tools/android/pack_game_data.py`.
 
-`TutorialActivity` provides swipeable gesture cards with large navigation
-buttons. `PracticeActivity` then lets the user try tap, long press, drag,
-two-finger pan and pinch directly on an interactive area; every step can also
-be skipped. Strings are provided in English and German. These screens use only
-Android framework APIs and add no library dependencies.
+`TutorialActivity` provides swipeable gesture cards with original game icons
+and large navigation buttons, including a persistent main-menu button.
+`PracticeActivity` then lets the user try tap, long press, drag, two-finger
+pan and pinch directly on an interactive area; every step can also be skipped.
+Strings are provided in English and German. These screens use only Android
+framework APIs and add no library dependencies. Engine screens launched from
+the native menu receive `--android-native-menu`; navigating back to the classic
+main dialog then closes only the engine activity and reveals `StartActivity`
+again instead of showing the old menu.
 
 ## Porting notes (engine changes for Android)
 
@@ -174,10 +181,13 @@ Android framework APIs and add no library dependencies.
 ## Remaining work after the first on-device start
 
 - **Touch UI roadmap (confirmed)**:
-  1. Native dark/glass start screen and tutorial cards plus practice (current).
-  2. Full, direct gesture control for selection, camera and actions, with the
+  1. Native start screen with original game graphics and tutorial cards plus
+     practice (current).
+  2. Modern settings, mods, network, player-selection and scenario-selection
+     menus with reliable navigation back to the native main menu.
+  3. Full, direct gesture control for selection, camera and actions, with the
      tutorial linked from the main menu.
-  3. Density-independent game HUD scaling and a modern translucent design.
+  4. Density-independent game HUD scaling and a modern translucent design.
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
   asset extraction, and the conservative GLES code paths (software transform,

@@ -1,0 +1,7 @@
+MsgTouchWelcome=Willkommen im Touch-Parcours! Tippe auf deinen Clonk, um ihn auszuwählen. Die großen Buttons unten steuern seine Aktionen; Weiter zeigt den nächsten Hinweis.
+MsgTouchMove=Halte Links oder Rechts gedrückt, um zu gehen. Probiere die kleine Stufe aus.
+MsgTouchJump=Halte Springen gedrückt, um zu springen. Du kannst gleichzeitig eine Richtung halten.
+MsgTouchDig=Berühre die Erdwand rechts zum Zielen und halte dann Graben gedrückt. Der Clonk gräbt dabei wirklich mit seiner Schaufel.
+MsgTouchDrag=Ziehe die lose Schaufel neben der Kiste mit dem Finger in die Kiste.
+MsgTouchCamera=Bewege zwei Finger gemeinsam, um die Kamera zu verschieben. Ziehe sie auseinander oder zusammen, um zu zoomen.
+MsgTouchDone=Du kannst weiter ausprobieren. Oben rechts gelangst du über Hauptmenü jederzeit zurück.

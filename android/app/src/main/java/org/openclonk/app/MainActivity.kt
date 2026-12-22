@@ -2,10 +2,13 @@ package org.openclonk.app
 
 import android.os.Bundle
 import android.util.Log
+import android.widget.RelativeLayout
 import org.libsdl.app.SDLActivity
 import java.io.File
 import java.io.FileOutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /**
  * OpenClonk Android entry point.
@@ -17,13 +20,21 @@ import java.util.zip.ZipInputStream
  * are. Touch input is handled inside the engine (C4TouchGestures).
  */
 class MainActivity : SDLActivity() {
+    private var touchControls: TouchControlsOverlay? = null
 
     companion object {
         const val EXTRA_START_SCREEN = "org.openclonk.app.extra.START_SCREEN"
         const val EXTRA_NATIVE_MENU = "org.openclonk.app.extra.NATIVE_MENU"
+        const val EXTRA_TOUCH_PRACTICE = "org.openclonk.app.extra.TOUCH_PRACTICE"
+        private const val PRACTICE_PLAYER_CORE = "[Player]\nName=Touch\n\n[Preferences]\nColor=2\nColorDw=0\nMouse=1\nControlSet=TouchPractice\n"
         private val ENGINE_SCREENS = setOf("main", "scen", "netscen", "net", "mods", "options", "plrsel", "about")
 
-        fun buildArguments(base: String, startScreen: String?, nativeMenu: Boolean = false): Array<String> {
+        fun buildArguments(
+            base: String,
+            startScreen: String?,
+            nativeMenu: Boolean = false,
+            touchPractice: Boolean = false
+        ): Array<String> {
             val arguments = mutableListOf(
                 "--user-data-path=$base/user/",
                 "--system-data-path=$base/game/"
@@ -33,7 +44,21 @@ class MainActivity : SDLActivity() {
                 arguments += startScreen
             }
             if (nativeMenu) arguments += "--android-native-menu"
+            if (touchPractice) {
+                arguments += "--fullscreen"
+                arguments += "$base/game/Tutorials.ocf/TouchPractice.ocs"
+                arguments += "$base/user/TouchPractice.ocp"
+            }
             return arguments.toTypedArray()
+        }
+
+        internal fun refreshPracticePlayer(playerFile: File) {
+            playerFile.parentFile?.mkdirs()
+            ZipOutputStream(FileOutputStream(playerFile)).use { output ->
+                output.putNextEntry(ZipEntry("Player.txt"))
+                output.write(PRACTICE_PLAYER_CORE.toByteArray(Charsets.UTF_8))
+                output.closeEntry()
+            }
         }
     }
 
@@ -43,13 +68,55 @@ class MainActivity : SDLActivity() {
         buildArguments(
             filesDir.absolutePath,
             intent.getStringExtra(EXTRA_START_SCREEN),
-            intent.getBooleanExtra(EXTRA_NATIVE_MENU, false)
+            intent.getBooleanExtra(EXTRA_NATIVE_MENU, false),
+            intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)
         )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Extract before super.onCreate(), which starts the native thread.
         extractGameData()
+        val touchPractice = intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)
+        if (touchPractice) ensurePracticePlayer()
         super.onCreate(savedInstanceState)
+        if (touchPractice) {
+            val overlay = TouchControlsOverlay(this) { returnToStartFromPractice() }
+            touchControls = overlay
+            mLayout.addView(
+                overlay,
+                RelativeLayout.LayoutParams(
+                    RelativeLayout.LayoutParams.MATCH_PARENT,
+                    RelativeLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+    }
+
+    override fun onPause() {
+        touchControls?.releaseAll()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        touchControls?.releaseAll()
+        super.onDestroy()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)) {
+            returnToStartFromPractice()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun returnToStartFromPractice() {
+        touchControls?.releaseAll()
+        AppNavigation.returnToStart(this)
+    }
+
+    private fun ensurePracticePlayer() {
+        refreshPracticePlayer(File(filesDir, "user/TouchPractice.ocp"))
     }
 
     /** Extracts assets/game-data.zip to filesDir/game/ when stale. */

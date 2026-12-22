@@ -44,4 +44,10 @@
     <string name="practice_done_text">Du kennst jetzt die wichtigsten Touch-Gesten. Du kannst die Übung wiederholen oder zu den Karten zurückkehren.</string>
     <string name="practice_hint">Die Gesten werden direkt auf dieser Fläche erkannt.</string>
     <string name="practice_area_description">Interaktive Fläche für Touch-Gesten</string>
+
+    <string name="touch_control_left">Links</string>
+    <string name="touch_control_right">Rechts</string>
+    <string name="touch_control_jump">Springen</string>
+    <string name="touch_control_dig">Graben</string>
+    <string name="touch_control_next">Weiter</string>
 </resources>

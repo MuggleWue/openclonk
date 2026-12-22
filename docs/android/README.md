@@ -214,9 +214,11 @@ tools/android/build_dependencies.sh
   testing. Multiplayer sessions must disconnect or resync on backgrounding.
 - **Text input**: SDL text input drives the Android soft keyboard; verify
   `UpdateTextInput()` behavior with the on-screen keyboard.
-- **Game data**: the asset zip currently packs the same groups as the Web
-  port; scenarios/maps packaging and downloadable content need a strategy
-  (APK size limits — the debug APK is ~88 MB).
+- **Game data**: the asset zip has the groups of the Web port and the scenario
+  folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
+  `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option
+  `--include-music`). The debug APK is about 107 MB; downloadable content needs
+  a strategy.
 - **Touch controls UX**: evaluate the gestures with playtests on real devices.
 - **Store packaging**: signing, versioning, Play Store requirements.
 

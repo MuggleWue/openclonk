@@ -10,21 +10,24 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.Window
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.openclonk.app.ui.GameGraphics
 import org.openclonk.app.ui.TouchTheme
 import kotlin.math.abs
 
 class TutorialActivity : Activity() {
-    private data class Card(val title: Int, val text: Int)
+    private data class Icon(val asset: String, val width: Int, val height: Int, val index: Int)
+    private data class Card(val title: Int, val text: Int, val icon: Icon)
 
     private val cards = listOf(
-        Card(R.string.card_tap_title, R.string.card_tap_text),
-        Card(R.string.card_long_press_title, R.string.card_long_press_text),
-        Card(R.string.card_drag_title, R.string.card_drag_text),
-        Card(R.string.card_pan_title, R.string.card_pan_text),
-        Card(R.string.card_pinch_title, R.string.card_pinch_text),
-        Card(R.string.card_menu_title, R.string.card_menu_text)
+        Card(R.string.card_tap_title, R.string.card_tap_text, Icon("tutorial-hands.png", 64, 64, 3)),
+        Card(R.string.card_long_press_title, R.string.card_long_press_text, Icon("tutorial-hands.png", 64, 64, 1)),
+        Card(R.string.card_drag_title, R.string.card_drag_text, Icon("tutorial-hands.png", 64, 64, 4)),
+        Card(R.string.card_pan_title, R.string.card_pan_text, Icon("tutorial-cursor.png", 50, 50, 1)),
+        Card(R.string.card_pinch_title, R.string.card_pinch_text, Icon("tutorial-hands.png", 64, 64, 5)),
+        Card(R.string.card_menu_title, R.string.card_menu_text, Icon("tutorial-menu.png", 70, 105, 2))
     )
 
     private var cardIndex = 0
@@ -44,7 +47,6 @@ class TutorialActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = TouchTheme.screenBackground()
             setPadding(
                 TouchTheme.dp(this@TutorialActivity, 20f),
                 TouchTheme.dp(this@TutorialActivity, 20f),
@@ -77,6 +79,10 @@ class TutorialActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, TouchTheme.dp(this@TutorialActivity, 16f), 0, 0)
         }
+        val mainMenuButton = TouchTheme.button(this, getString(R.string.tutorial_main_menu), true) {
+            AppNavigation.returnToStart(this@TutorialActivity)
+        }
+        root.addView(mainMenuButton)
         backButton = TouchTheme.button(this, getString(R.string.tutorial_back), true) {
             showCard(cardIndex - 1, -1)
         }
@@ -85,7 +91,8 @@ class TutorialActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         ).apply {
-            rightMargin = TouchTheme.dp(this@TutorialActivity, 8f)
+            leftMargin = TouchTheme.dp(this@TutorialActivity, 4f)
+            rightMargin = TouchTheme.dp(this@TutorialActivity, 4f)
         }
         nextButton = TouchTheme.button(this, getString(R.string.tutorial_next)) {
             if (cardIndex == cards.lastIndex) startPractice() else showCard(cardIndex + 1, 1)
@@ -95,12 +102,12 @@ class TutorialActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         ).apply {
-            leftMargin = TouchTheme.dp(this@TutorialActivity, 8f)
+            leftMargin = TouchTheme.dp(this@TutorialActivity, 4f)
         }
         navigation.addView(backButton)
         navigation.addView(nextButton)
         root.addView(navigation)
-        setContentView(root)
+        setContentView(GameGraphics.withBackground(this, root))
 
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(event: MotionEvent): Boolean = true
@@ -173,6 +180,21 @@ class TutorialActivity : Activity() {
                 TouchTheme.dp(this@TutorialActivity, 4f)
             )
         }
+
+        val icon = ImageView(this).apply {
+            val graphic = cards[cardIndex].icon
+            setImageBitmap(GameGraphics.frame(this@TutorialActivity, graphic.asset, graphic.width, graphic.height, graphic.index))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = getString(cards[cardIndex].title)
+            layoutParams = LinearLayout.LayoutParams(
+                TouchTheme.dp(this@TutorialActivity, 96f),
+                TouchTheme.dp(this@TutorialActivity, 96f)
+            ).apply {
+                bottomMargin = TouchTheme.dp(this@TutorialActivity, 12f)
+            }
+        }
+        card.addView(icon)
 
         val counter = TouchTheme.text(
             this,

@@ -5,6 +5,7 @@ Uses the host c4group with the same packing and validation as the Web port
 
   android/app/src/main/assets/game-data.zip      packed game groups
   android/app/src/main/assets/game-data.version  content stamp
+  android/app/src/main/assets/menu/              original menu/tutorial graphics
 
 The Kotlin shell (MainActivity) extracts the zip to the app-private game
 directory on first start and whenever the stamp changes; the engine is
@@ -13,6 +14,7 @@ pointed at that directory via --system-data-path=.
 
 import argparse
 import hashlib
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -23,6 +25,14 @@ from pack_assets import GROUPS, MUSIC_GROUP, MUSIC_ENTRIES, pack_group
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
+MENU_GRAPHICS = {
+    "start-background.jpg": "Graphics.ocg/Loader1.jpg",
+    "start-logo.png": "Graphics.ocg/StartupLogo.png",
+    "tutorial-hands.png": "Graphics.ocg/Hand.png",
+    "tutorial-cursor.png": "Graphics.ocg/Cursor.png",
+    "tutorial-menu.png": "Graphics.ocg/Menu.png",
+}
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -30,6 +40,8 @@ def main():
     parser.add_argument("--c4group", type=Path, required=True, help="Host c4group executable")
     parser.add_argument("--output", type=Path,
                         default=REPO_ROOT / "android/app/src/main/assets/game-data.zip")
+    parser.add_argument("--menu-output", type=Path,
+                        default=REPO_ROOT / "android/app/src/main/assets/menu")
     parser.add_argument("--include-music", action="store_true")
     args = parser.parse_args()
 
@@ -43,6 +55,9 @@ def main():
     missing = groups.keys() - source_groups.keys()
     if missing:
         raise ValueError(f"Missing case-exact groups in {planet}: {', '.join(sorted(missing))}")
+    missing_menu = [source for source in MENU_GRAPHICS.values() if not (planet / source).is_file()]
+    if missing_menu:
+        raise ValueError(f"Missing menu graphics in {planet}: {', '.join(missing_menu)}")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".android-stage-") as work:
@@ -58,7 +73,12 @@ def main():
             for name in sorted(groups):
                 zipf.write(packs / name, name)
         (output.parent / "game-data.version").write_text(version + "\n", encoding="ascii")
+    menu_output = args.menu_output.resolve()
+    menu_output.mkdir(parents=True, exist_ok=True)
+    for target, source in MENU_GRAPHICS.items():
+        shutil.copyfile(planet / source, menu_output / target)
     print(f"Packed {len(groups)} groups -> {output} (version {version[:12]})")
+    print(f"Copied {len(MENU_GRAPHICS)} original menu graphics -> {menu_output}")
 
 
 if __name__ == "__main__":

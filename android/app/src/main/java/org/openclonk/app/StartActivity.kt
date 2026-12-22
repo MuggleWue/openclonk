@@ -9,9 +9,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.Window
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.openclonk.app.ui.GameGraphics
 import org.openclonk.app.ui.TouchTheme
 import kotlin.math.min
 
@@ -23,9 +25,6 @@ class StartActivity : Activity() {
         window.exitTransition = Fade().setDuration(200)
         window.navigationBarColor = TouchTheme.BackgroundBottom
 
-        val root = FrameLayout(this).apply {
-            background = TouchTheme.screenBackground()
-        }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -50,7 +49,19 @@ class StartActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
 
-        addText(card, R.string.start_title, 34f, TouchTheme.TextPrimary, true, 2f).letterSpacing = 0.12f
+        val logo = ImageView(this).apply {
+            setImageBitmap(GameGraphics.load(this@StartActivity, "start-logo.png"))
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.start_title)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                TouchTheme.dp(this@StartActivity, 110f)
+            ).apply {
+                bottomMargin = TouchTheme.dp(this@StartActivity, 2f)
+            }
+        }
+        card.addView(logo)
         addText(card, R.string.start_subtitle, 16f, TouchTheme.Accent, false, 24f)
 
         addButton(card, R.string.start_play) { launchEngine("scen") }
@@ -70,14 +81,7 @@ class StartActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
-        root.addView(
-            scroll,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-        setContentView(root)
+        setContentView(GameGraphics.withBackground(this, scroll))
 
         card.alpha = 0f
         card.translationY = TouchTheme.dp(this, 24f).toFloat()
@@ -111,6 +115,7 @@ class StartActivity : Activity() {
     private fun launchEngine(screen: String) {
         val intent = Intent(this, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_START_SCREEN, screen)
+            .putExtra(MainActivity.EXTRA_NATIVE_MENU, true)
         startActivity(intent, ActivityOptions.makeSceneTransitionAnimation(this).toBundle())
     }
 

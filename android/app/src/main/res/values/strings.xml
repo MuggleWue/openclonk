@@ -12,6 +12,7 @@
     <string name="start_exit">Exit</string>
 
     <string name="tutorial_title">Touch tutorial</string>
+    <string name="tutorial_main_menu">Main menu</string>
     <string name="tutorial_next">Next</string>
     <string name="tutorial_back">Back</string>
     <string name="tutorial_start_practice">Start practice</string>

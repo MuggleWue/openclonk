@@ -32,6 +32,12 @@ object TouchTheme {
             intArrayOf(BackgroundTop, 0xFF182A3A.toInt(), BackgroundBottom)
         )
 
+    fun screenOverlay(): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x66101822.toInt(), 0x33182A3A.toInt(), 0xB3070B12.toInt())
+        )
+
     fun panel(context: Context): LinearLayout =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

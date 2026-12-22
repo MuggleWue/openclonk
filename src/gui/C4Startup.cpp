@@ -153,6 +153,15 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 	if (C4Game::Active().IsPreLobbyInit()) return nullptr;
 	// can't go back twice, because dialog is not remembered: Always go back to main in this case
 	if (eToDlg == SDID_Back && (fLastDlgWasBack || !pLastDlg)) eToDlg = SDID_Main;
+	// The native Android start screen replaces the classic main dialog. Quit
+	// only the engine activity; SDL returns to the existing StartActivity.
+	const bool goesToMain = eToDlg == SDID_Main ||
+		(eToDlg == SDID_Back && dynamic_cast<C4StartupMainDlg *>(pLastDlg.get()) != nullptr);
+	if (goesToMain && C4Application::Instance().fNativeMenu)
+	{
+		C4Application::Instance().Quit();
+		return nullptr;
+	}
 	fLastDlgWasBack = false;
 	// create new dialog
 	std::unique_ptr<C4StartupDlg> pToDlg;

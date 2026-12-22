@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.openclonk.app.ui.GameGraphics
 import org.openclonk.app.ui.TouchTheme
 
 class PracticeActivity : Activity() {
@@ -24,7 +25,6 @@ class PracticeActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = TouchTheme.screenBackground()
             setPadding(
                 TouchTheme.dp(this@PracticeActivity, 20f),
                 TouchTheme.dp(this@PracticeActivity, 20f),
@@ -63,6 +63,10 @@ class PracticeActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
+        val mainMenuButton = TouchTheme.button(this, getString(R.string.tutorial_main_menu), true) {
+            AppNavigation.returnToStart(this@PracticeActivity)
+        }
+        root.addView(mainMenuButton)
         skipButton = TouchTheme.button(this, getString(R.string.practice_skip)) {
             practiceView.skip()
         }
@@ -71,7 +75,7 @@ class PracticeActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         ).apply {
-            rightMargin = TouchTheme.dp(this@PracticeActivity, 8f)
+            rightMargin = TouchTheme.dp(this@PracticeActivity, 4f)
         }
         val cardsButton = TouchTheme.button(this, getString(R.string.practice_cards), true) {
             finish()
@@ -81,12 +85,12 @@ class PracticeActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         ).apply {
-            leftMargin = TouchTheme.dp(this@PracticeActivity, 8f)
+            leftMargin = TouchTheme.dp(this@PracticeActivity, 4f)
         }
         navigation.addView(skipButton)
         navigation.addView(cardsButton)
         root.addView(navigation)
-        setContentView(root)
+        setContentView(GameGraphics.withBackground(this, root))
 
         practiceView.onStepChanged = { step, total, finished ->
             progressView.text = if (finished) {

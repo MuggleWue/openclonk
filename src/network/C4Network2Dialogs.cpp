@@ -600,8 +600,29 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 			iIconSize = rcBounds.Wdt / iButtonCount;
 		}
 	}
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	int32_t iCompactColumns = iButtonCount;
+	if (fCompact && rcBounds.Wdt < iButtonCount*48+(iButtonCount-1)*8)
+		iCompactColumns = std::max<int32_t>(1, iButtonCount > 3 ? 3 : iButtonCount-1);
+	const int32_t iCompactRows = fCompact ? (iButtonCount+iCompactColumns-1)/iCompactColumns : 1;
+	if (fCompact) iIconSize = 48;
+	C4Rect rcCompactNext;
+	int32_t iCompactButtonIndex = 0;
 	C4GUI::ComponentAligner caButtonArea(rcBounds,0,0,true);
 	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered((iIconSize+2*iIconSpacing)*iButtonCount, iIconSize),iIconSpacing,0);
+	auto nextButtonRect = [&]() -> C4Rect &
+	{
+		if (!fCompact) return caButtons.GetFromLeft(iIconSize, iIconSize);
+		const int32_t iIndex = iCompactButtonIndex++;
+		const int32_t iRow = iIndex/iCompactColumns;
+		const int32_t iCol = iIndex%iCompactColumns;
+		const int32_t iItemsInRow = std::min<int32_t>(iCompactColumns, iButtonCount-iRow*iCompactColumns);
+		const int32_t iCellW = (rcBounds.Wdt-(iCompactColumns-1)*8)/iCompactColumns;
+		const int32_t iRowW = iItemsInRow*iCellW+(iItemsInRow-1)*8;
+		const int32_t iGridH = iCompactRows*iIconSize+(iCompactRows-1)*8;
+		rcCompactNext = C4Rect(rcBounds.x+(rcBounds.Wdt-iRowW)/2+iCol*(iCellW+8), rcBounds.y+(rcBounds.Hgt-iGridH)/2+iRow*(iIconSize+8), iCellW, iIconSize);
+		return rcCompactNext;
+	};
 	// add buttons
 	if (fNetwork && fHost)
 	{
@@ -612,7 +633,7 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 			fIsInternet = true;
 			fIsDisabled = true;
 		}
-		btnInternet = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(fIsInternet ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, caButtons.GetFromLeft(iIconSize, iIconSize), LoadResStr("IDS_DLGTIP_STARTINTERNETGAME"), &C4GameOptionButtons::OnBtnInternet, this);
+		btnInternet = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(fIsInternet ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, nextButtonRect(), LoadResStr("IDS_DLGTIP_STARTINTERNETGAME"), &C4GameOptionButtons::OnBtnInternet, this);
 		btnInternet->SetEnabled(!fIsDisabled);
 		AddElement(btnInternet);
 	}
@@ -624,20 +645,20 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 		C4GUI::Icons eLeagueIcon;
 		fIsLeague = fLobby ? C4Game::Active().Parameters.isLeague() : !!C4Config::Active().Network.LeagueServerSignUp;
 		eLeagueIcon = fIsLeague ? C4GUI::Ico_Ex_LeagueOn : C4GUI::Ico_Ex_LeagueOff;
-		btnLeague = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(eLeagueIcon, caButtons.GetFromLeft(iIconSize, iIconSize), LoadResStr("IDS_DLGTIP_STARTLEAGUEGAME"), &C4GameOptionButtons::OnBtnLeague, this);
+		btnLeague = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(eLeagueIcon, nextButtonRect(), LoadResStr("IDS_DLGTIP_STARTLEAGUEGAME"), &C4GameOptionButtons::OnBtnLeague, this);
 		btnLeague->SetEnabled(fHost && !fLobby);
 		AddElement(btnLeague);
 	}
 	else btnLeague=nullptr;
 	if (fNetwork && fHost)
 	{
-		btnPassword = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4Application::Instance().Network.isPassworded() ? C4GUI::Ico_Ex_Locked : C4GUI::Ico_Ex_Unlocked, caButtons.GetFromLeft(iIconSize, iIconSize), LoadResStr("IDS_NET_PASSWORD_DESC"), &C4GameOptionButtons::OnBtnPassword, this);
+		btnPassword = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4Application::Instance().Network.isPassworded() ? C4GUI::Ico_Ex_Locked : C4GUI::Ico_Ex_Unlocked, nextButtonRect(), LoadResStr("IDS_NET_PASSWORD_DESC"), &C4GameOptionButtons::OnBtnPassword, this);
 		AddElement(btnPassword);
-		btnComment = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4GUI::Ico_Ex_Comment, caButtons.GetFromLeft(iIconSize, iIconSize), LoadResStr("IDS_DESC_COMMENTDESCRIPTIONFORTHIS"), &C4GameOptionButtons::OnBtnComment, this);
+		btnComment = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4GUI::Ico_Ex_Comment, nextButtonRect(), LoadResStr("IDS_DESC_COMMENTDESCRIPTIONFORTHIS"), &C4GameOptionButtons::OnBtnComment, this);
 		AddElement(btnComment);
 	}
 	else btnPassword=btnComment=nullptr;
-	btnRecord = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4Game::Active().Record || fIsLeague ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, caButtons.GetFromLeft(iIconSize, iIconSize), LoadResStr("IDS_DLGTIP_RECORD"), &C4GameOptionButtons::OnBtnRecord, this);
+	btnRecord = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4Game::Active().Record || fIsLeague ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, nextButtonRect(), LoadResStr("IDS_DLGTIP_RECORD"), &C4GameOptionButtons::OnBtnRecord, this);
 	btnRecord->SetEnabled(!fIsLeague);
 	AddElement(btnRecord);
 }

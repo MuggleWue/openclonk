@@ -78,6 +78,17 @@ class MainActivity : SDLActivity() {
             intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)
         )
 
+    fun setActiveLogPath(path: String) {
+        try {
+            val source = File(path).canonicalFile
+            val userDir = File(filesDir, "user").canonicalFile
+            if (source.parentFile == userDir && LOG_FILENAME.matches(source.name)) {
+                CrashLog.setActiveFile(source)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     @Suppress("DEPRECATION")
     fun exportLogFile(path: String): Boolean {
         val source = File(path).canonicalFile
@@ -129,6 +140,7 @@ class MainActivity : SDLActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CrashLog.install(this)
         // Extract before super.onCreate(), which starts the native thread.
         extractGameData()
         val touchPractice = intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)

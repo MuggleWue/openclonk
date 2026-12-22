@@ -27,6 +27,8 @@ private:
 	C4GUI::Label *pParticipantsLbl;
 	C4GUI::Button *pStartButton;
 	bool fFirstShown;
+	bool fCompactLayout{false};
+	C4Rect rcLogo;
 
 protected:
 

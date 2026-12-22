@@ -342,7 +342,8 @@ void C4StartupModsListEntry::UpdateInstalledState(const C4StartupModsLocalModDis
 int32_t C4StartupModsListEntry::GetDesiredHeight() const
 {
 	const int32_t iLineHgt = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight();
-	return (isInfoEntry && !sInfoText.empty()) ? 2 * iLineHgt + 12 : iLineHgt + 12;
+	const int32_t iHeight = (isInfoEntry && !sInfoText.empty()) ? 2 * iLineHgt + 12 : iLineHgt + 12;
+	return C4GUI::MenuDesign::IsCompact() ? std::max<int32_t>(iHeight, C4GUI::MenuDesign::TouchTargetHeight()) : iHeight;
 }
 
 void C4StartupModsListEntry::UpdateOwnPos()
@@ -378,22 +379,23 @@ void C4StartupModsListEntry::LayoutLabels()
 	int32_t title_right = right;
 	if (fModRow)
 	{
+		const bool fCompactRow = C4GUI::MenuDesign::IsCompact() && rcBounds.Wdt < 520;
 		// columns from the right: date, two icon slots (multiplayer, compatibility), state
 		int32_t date_wdt = 0, h = 0;
 		font.GetTextExtent("0000-00-00", date_wdt, h, false);
 		const int32_t date_x = right - date_wdt;
 		pDateLbl->SetBounds(C4Rect(date_x, y_mid, date_wdt, iLineHgt));
-		pDateLbl->SetText(GetDate(modXMLData->updatedAt).c_str(), false);
+		pDateLbl->SetText(fCompactRow ? "" : GetDate(modXMLData->updatedAt).c_str(), false);
 		const int32_t icon_size = iLineHgt;
 		const int32_t compat_x = date_x - 12 - icon_size, mp_x = compat_x - 4 - icon_size;
 		const int32_t icon_y = (rcBounds.Hgt - icon_size) / 2;
 		pMultiplayerIcon->SetBounds(C4Rect(mp_x, icon_y, icon_size, icon_size));
-		pMultiplayerIcon->SetIcon(HasTag("multiplayer") ? C4GUI::Ico_Team : C4GUI::Ico_None);
+		pMultiplayerIcon->SetIcon(!fCompactRow && HasTag("multiplayer") ? C4GUI::Ico_Team : C4GUI::Ico_None);
 		pMultiplayerIcon->SetToolTip(HasTag("multiplayer") ? LoadResStr("IDS_MODS_TAGS_MULTIPLAYER") : nullptr);
 		pCompatIcon->SetBounds(C4Rect(compat_x, icon_y, icon_size, icon_size));
-		pCompatIcon->SetIcon(IsIncompatible() ? C4GUI::Ico_Error : C4GUI::Ico_None);
+		pCompatIcon->SetIcon(!fCompactRow && IsIncompatible() ? C4GUI::Ico_Error : C4GUI::Ico_None);
 		pCompatIcon->SetToolTip(IsIncompatible() ? FormatString(LoadResStr("IDS_MODS_TAG_INCOMPATIBLE"), static_cast<int>(C4XVER1)).c_str() : nullptr);
-		int32_t state_right = mp_x - 10;
+		int32_t state_right = fCompactRow ? right : mp_x - 10;
 		if (state == State::UpdateAvailable)
 			state_text = ColorText(LoadResStr("IDS_MODS_UPDATEAVAILABLE"), ModsUpdateClr);
 		else if (state == State::Installed && !IsLoadedFromLocal()) // all entries on the installed tab are installed
@@ -1277,20 +1279,26 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 
 	// screen calculations
 	UpdateSize();
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	const C4Rect rcButtonArea = caMain.GetFromBottom(caMain.GetHeight()/7);
-	const int32_t iMarginX = std::max<int32_t>(C4GUI_DefDlgIndent, caMain.GetWidth()/20);
+	const C4Rect rcClient = GetClientRect();
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	const bool fCompactLandscape = fCompact && rcClient.Wdt > rcClient.Hgt;
+	C4GUI::ComponentAligner caMain(rcClient, 0,0, true);
+	const C4Rect rcButtonArea = caMain.GetFromBottom(fCompact ? 64 : caMain.GetHeight()/7);
+	const int32_t iMarginX = fCompact ? 12 : std::max<int32_t>(C4GUI_DefDlgIndent, caMain.GetWidth()/20);
 	C4Rect rcContent = caMain.GetAll();
 	rcContent.x += iMarginX; rcContent.Wdt -= 2 * iMarginX;
-	const int32_t iPanelGap = 16, iPad = 12;
+	const int32_t iPanelGap = fCompact ? 8 : 16, iPad = fCompact ? 8 : 12;
+	const int32_t iFieldHgt = fCompact ? 48 : C4GUI_FormFieldHgt;
+	const bool fStackPanels = fCompact && !fCompactLandscape && rcContent.Wdt < 700;
 
 	// tabs
-	const int32_t iTabHgt = iLineHgt + 12;
+	const int32_t iTabHgt = fCompact ? 52 : iLineHgt + 12;
 	int32_t iTabWdt = 0, iTabInstalledWdt = 0, h = 0;
 	const char *szTabOnline = LoadResStr("IDS_MODS_TAB_ONLINE");
 	font.GetTextExtent(szTabOnline, iTabWdt, h, false);
 	font.GetTextExtent(FormatString(LoadResStr("IDS_MODS_TAB_INSTALLED"), 999).c_str(), iTabInstalledWdt, h, false);
 	iTabWdt += 2 * 18; iTabInstalledWdt += 2 * 18;
+	if (fCompact) iTabWdt = iTabInstalledWdt = (rcContent.Wdt-4)/2;
 	C4Rect rcTab(rcContent.x, rcContent.y, iTabWdt, iTabHgt);
 	pTabOnline = new C4GUI::CallbackButton<C4StartupModsDlg, TabButton>(szTabOnline, rcTab, &C4StartupModsDlg::OnTabOnline);
 	pTabOnline->SetToolTip(LoadResStr("IDS_MODS_TAB_ONLINE_DESC"));
@@ -1300,9 +1308,19 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 
 	// panels: list on the left, details of the selected mod on the right
 	const int32_t iPanelTop = rcContent.y + iTabHgt, iPanelHgt = rcContent.y + rcContent.Hgt - iPanelTop;
-	const int32_t iListPanelWdt = rcContent.Wdt * 55 / 100;
-	C4Rect rcListPanel(rcContent.x, iPanelTop, iListPanelWdt, iPanelHgt);
-	C4Rect rcDetailPanel(rcContent.x + iListPanelWdt + iPanelGap, iPanelTop, rcContent.Wdt - iListPanelWdt - iPanelGap, iPanelHgt);
+	C4Rect rcListPanel, rcDetailPanel;
+	if (fStackPanels)
+	{
+		const int32_t iListH = std::max(0, (iPanelHgt-iPanelGap)*48/100);
+		rcListPanel = C4Rect(rcContent.x, iPanelTop, rcContent.Wdt, iListH);
+		rcDetailPanel = C4Rect(rcContent.x, iPanelTop+iListH+iPanelGap, rcContent.Wdt, std::max(0, iPanelHgt-iListH-iPanelGap));
+	}
+	else
+	{
+		const int32_t iListPanelWdt = rcContent.Wdt * (fCompact ? 50 : 55) / 100;
+		rcListPanel = C4Rect(rcContent.x, iPanelTop, iListPanelWdt, iPanelHgt);
+		rcDetailPanel = C4Rect(rcContent.x + iListPanelWdt + iPanelGap, iPanelTop, rcContent.Wdt - iListPanelWdt - iPanelGap, iPanelHgt);
+	}
 	pListPanel = new Panel(rcListPanel);
 	AddElement(pListPanel);
 	AddElement(new Panel(rcDetailPanel));
@@ -1326,51 +1344,98 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 			maxSortLabelWidth = std::max(maxSortLabelWidth, iSortWdt);
 		}
 	}
-	const int32_t iSortWdt = maxSortLabelWidth + 2 * C4GUI_FormFieldPadding + 20;
+	int32_t iSortWdt = maxSortLabelWidth + 2 * C4GUI_FormFieldPadding + 20;
 	const int32_t iInnerX = rcListPanel.x + iPad, iInnerWdt = rcListPanel.Wdt - 2 * iPad;
+	const bool fStackSearch = fCompact && !fCompactLandscape && rcListPanel.Wdt < 520;
+	if (fStackSearch) iSortWdt = iInnerWdt;
 	int32_t y = rcListPanel.y + iPad;
 	const char *szSearchTip = LoadResStr("IDS_MODS_SEARCH_DESC");
 	pSearchFieldEdt = new C4GUI::CallbackEdit<C4StartupModsDlg>(C4Rect(0,0,10,10), this, &C4StartupModsDlg::OnSearchFieldEnter);
-	C4GUI::AddFormFieldRow(this, C4Rect(iInnerX, y, iInnerWdt - iSortWdt - C4GUI_FormLabelSpacing, C4GUI_FormFieldHgt), LoadResStr("IDS_NET_MSSEARCH"), szSearchTip, pSearchFieldEdt, C4GUI::FormVariant::Panel);
-	pSortComboBox = new C4GUI::ComboBox(C4Rect(iInnerX + iInnerWdt - iSortWdt, y, iSortWdt, C4GUI_FormFieldHgt));
+	C4Rect rcSearch, rcSort;
+	if (fStackSearch)
+	{
+		rcSearch = C4Rect(iInnerX, y, iInnerWdt, iFieldHgt);
+		rcSort = C4Rect(iInnerX, y+iFieldHgt+C4GUI_FormRowSpacing, iInnerWdt, iFieldHgt);
+	}
+	else
+	{
+		rcSearch = C4Rect(iInnerX, y, iInnerWdt-iSortWdt-C4GUI_FormLabelSpacing, iFieldHgt);
+		rcSort = C4Rect(iInnerX+iInnerWdt-iSortWdt, y, iSortWdt, iFieldHgt);
+	}
+	C4GUI::AddFormFieldRow(this, rcSearch, LoadResStr("IDS_NET_MSSEARCH"), szSearchTip, pSearchFieldEdt, C4GUI::FormVariant::Panel);
+	pSortComboBox = new C4GUI::ComboBox(rcSort);
 	pSortComboBox->SetFont(&font);
 	pSortComboBox->SetFormStyle(C4GUI::FormVariant::Panel);
 	pSortComboBox->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupModsDlg>(this, &C4StartupModsDlg::OnSortComboFill, &C4StartupModsDlg::OnSortComboSelChange));
 	pSortComboBox->SetText(LoadResStr("IDS_MODS_SORT"));
 	AddElement(pSortComboBox);
-	y += C4GUI_FormFieldHgt + C4GUI_FormRowSpacing;
+	y += iFieldHgt + C4GUI_FormRowSpacing;
+	if (fStackSearch) y += iFieldHgt + C4GUI_FormRowSpacing;
 	const int32_t iFilterRowY = y;
 
 	// second row: filters and the search button (online tab only)
 	{
 		int32_t x = iInnerX;
-		auto addCheckbox = [&](C4GUI::CheckBox **checkbox, const char *szText, const char *szTooltip)
+		if (fCompact)
 		{
-			int32_t w = 0, h = 0;
-			font.GetTextExtent(szText, w, h, true);
-			w += C4GUI_FormCheckSize + C4GUI_FormFieldPadding + 4;
-			*checkbox = new C4GUI::CheckBox(C4Rect(x, y, w, C4GUI_FormFieldHgt), szText, true);
-			(*checkbox)->SetFont(&font, C4GUI_FormPanelLabelClr, 0x80ffebc8);
-			(*checkbox)->SetFormStyle(C4GUI::FormVariant::Panel);
-			(*checkbox)->SetToolTip(szTooltip);
-			AddElement(*checkbox);
-			x += w + 18;
-		};
-		addCheckbox(&filters.showCompatible, LoadResStr("IDS_MODS_FILTER_COMPATIBLE"), LoadResStr("IDS_MODS_FILTER_COMPATIBLE_DESC"));
-		addCheckbox(&filters.showPlayable, LoadResStr("IDS_MODS_FILTER_PLAYABLE"), LoadResStr("IDS_MODS_FILTER_PLAYABLE_DESC"));
-		const char *szSearchOnline = LoadResStr("IDS_MODS_SEARCH_ONLINE");
-		const int32_t iBtnWdt = FormButton::GetWidth(szSearchOnline);
-		C4Rect rcBtn(iInnerX + iInnerWdt - iBtnWdt, y, iBtnWdt, C4GUI_FormFieldHgt);
-		btnSearchOnline = new C4GUI::CallbackButton<C4StartupModsDlg, FormButton>(szSearchOnline, rcBtn, &C4StartupModsDlg::OnSearchOnlineBtn);
-		btnSearchOnline->SetToolTip(LoadResStr("IDS_MODS_SEARCH_ONLINE_DESC"));
-		AddElement(btnSearchOnline);
+			const int32_t iCheckW = (iInnerWdt-8)/2;
+			auto addCheckbox = [&](C4GUI::CheckBox **checkbox, const char *szText, const char *szTooltip)
+			{
+				*checkbox = new C4GUI::CheckBox(C4Rect(x, y, iCheckW, iFieldHgt), szText, true);
+				(*checkbox)->SetFont(&font, C4GUI_FormPanelLabelClr, 0x80ffebc8);
+				(*checkbox)->SetFormStyle(C4GUI::FormVariant::Panel);
+				(*checkbox)->SetToolTip(szTooltip);
+				AddElement(*checkbox);
+				x += iCheckW+8;
+			};
+			addCheckbox(&filters.showCompatible, LoadResStr("IDS_MODS_FILTER_COMPATIBLE"), LoadResStr("IDS_MODS_FILTER_COMPATIBLE_DESC"));
+			addCheckbox(&filters.showPlayable, LoadResStr("IDS_MODS_FILTER_PLAYABLE"), LoadResStr("IDS_MODS_FILTER_PLAYABLE_DESC"));
+			const char *szSearchOnline = LoadResStr("IDS_MODS_SEARCH_ONLINE");
+			C4Rect rcBtn;
+			if (fCompactLandscape)
+			{
+				const int32_t iActionW = (rcContent.Wdt-16)/3;
+				rcBtn = C4Rect(rcContent.x+iActionW+8, rcButtonArea.y+(rcButtonArea.Hgt-52)/2, iActionW, 52);
+			}
+			else
+			{
+				rcBtn = C4Rect(iInnerX, y+iFieldHgt+8, iInnerWdt, iFieldHgt);
+				y += iFieldHgt+8;
+			}
+			btnSearchOnline = new C4GUI::CallbackButton<C4StartupModsDlg, FormButton>(szSearchOnline, rcBtn, &C4StartupModsDlg::OnSearchOnlineBtn);
+			btnSearchOnline->SetToolTip(LoadResStr("IDS_MODS_SEARCH_ONLINE_DESC"));
+			AddElement(btnSearchOnline);
+		}
+		else
+		{
+			auto addCheckbox = [&](C4GUI::CheckBox **checkbox, const char *szText, const char *szTooltip)
+			{
+				int32_t w = 0, h = 0;
+				font.GetTextExtent(szText, w, h, true);
+				w += C4GUI_FormCheckSize + C4GUI_FormFieldPadding + 4;
+				*checkbox = new C4GUI::CheckBox(C4Rect(x, y, w, iFieldHgt), szText, true);
+				(*checkbox)->SetFont(&font, C4GUI_FormPanelLabelClr, 0x80ffebc8);
+				(*checkbox)->SetFormStyle(C4GUI::FormVariant::Panel);
+				(*checkbox)->SetToolTip(szTooltip);
+				AddElement(*checkbox);
+				x += w + 18;
+			};
+			addCheckbox(&filters.showCompatible, LoadResStr("IDS_MODS_FILTER_COMPATIBLE"), LoadResStr("IDS_MODS_FILTER_COMPATIBLE_DESC"));
+			addCheckbox(&filters.showPlayable, LoadResStr("IDS_MODS_FILTER_PLAYABLE"), LoadResStr("IDS_MODS_FILTER_PLAYABLE_DESC"));
+			const char *szSearchOnline = LoadResStr("IDS_MODS_SEARCH_ONLINE");
+			const int32_t iBtnWdt = FormButton::GetWidth(szSearchOnline);
+			C4Rect rcBtn(iInnerX + iInnerWdt - iBtnWdt, y, iBtnWdt, iFieldHgt);
+			btnSearchOnline = new C4GUI::CallbackButton<C4StartupModsDlg, FormButton>(szSearchOnline, rcBtn, &C4StartupModsDlg::OnSearchOnlineBtn);
+			btnSearchOnline->SetToolTip(LoadResStr("IDS_MODS_SEARCH_ONLINE_DESC"));
+			AddElement(btnSearchOnline);
+		}
 	}
-	y += C4GUI_FormFieldHgt + C4GUI_FormRowSpacing;
+	y += iFieldHgt + C4GUI_FormRowSpacing;
 
 	// the list, below a line; on the installed tab it moves up into the place of the filter row
 	const int32_t iListBottom = rcListPanel.y + rcListPanel.Hgt - 4;
-	rcListOnline.Set(rcListPanel.x + 4, y, rcListPanel.Wdt - 8, iListBottom - y);
-	rcListInstalled.Set(rcListPanel.x + 4, iFilterRowY, rcListPanel.Wdt - 8, iListBottom - iFilterRowY);
+	rcListOnline.Set(rcListPanel.x + 4, y, rcListPanel.Wdt - 8, std::max(0, iListBottom - y));
+	rcListInstalled.Set(rcListPanel.x + 4, iFilterRowY, rcListPanel.Wdt - 8, std::max(0, iListBottom - iFilterRowY));
 	pListRule = new C4GUI::HorizontalLine(rcListOnline, C4GUI_FormPanelRuleClr, 0);
 	pListRule->SetBounds(C4Rect(iInnerX, y - 1, iInnerWdt, 1));
 	AddElement(pListRule);
@@ -1383,8 +1448,16 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 
 	// details panel: icon, title and author at the top, the description below, buttons at the bottom
 	{
-		const int32_t iDetailPad = 16;
-		C4GUI::ComponentAligner caDetail(rcDetailPanel, iDetailPad, iDetailPad);
+		const int32_t iDetailPad = fCompact ? 8 : 16;
+		C4GUI::ComponentAligner caDetail(rcDetailPanel, fCompact ? 0 : iDetailPad, fCompact ? 0 : iDetailPad);
+		if (fCompact)
+		{
+			C4Rect rcInner = caDetail.GetAll();
+			rcInner.x += iDetailPad; rcInner.y += iDetailPad;
+			rcInner.Wdt = std::max(0, rcInner.Wdt-2*iDetailPad);
+			rcInner.Hgt = std::max(0, rcInner.Hgt-2*iDetailPad);
+			caDetail = C4GUI::ComponentAligner(rcInner, 0, 0);
+		}
 		CStdFont &titleFont = C4Application::Instance().GraphicsResource.CaptionFont;
 		const int32_t iTitleHgt = titleFont.GetLineHeight();
 		const int32_t iHeaderHgt = std::max<int32_t>(iTitleHgt + iLineHgt, C4GUI_IconExWdt * 3 / 4);
@@ -1398,22 +1471,26 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		AddElement(details.title);
 		details.author = new C4GUI::Label("", C4Rect(iTextX, iTextY + iTitleHgt, rcHeader.x + rcHeader.Wdt - iTextX, iLineHgt), ALeft, ModsMutedClr, &font, false, false, false);
 		AddElement(details.author);
-		details.rcButtons = caDetail.GetFromBottom(C4GUI_FormFieldHgt + 4);
+		details.rcButtons = caDetail.GetFromBottom(iFieldHgt + 4);
 		// hint on the installed tab, above the buttons
 		const char *szHint = LoadResStr("IDS_MODS_SHOWINSTALLED_HINT");
 		const auto [sHintBroken, iHintHgt] = font.BreakMessage(szHint, caDetail.GetWidth(), true);
-		C4Rect rcHint = caDetail.GetFromBottom(iHintHgt + C4GUI_FormRowSpacing);
-		rcHint.Hgt -= C4GUI_FormRowSpacing;
+		C4Rect rcHint = caDetail.GetFromBottom(fCompactLandscape ? 0 : iHintHgt + C4GUI_FormRowSpacing);
+		if (!fCompactLandscape) rcHint.Hgt -= C4GUI_FormRowSpacing;
 		details.hint = new C4GUI::Label(sHintBroken.c_str(), rcHint, ALeft, ModsMutedClr, &font, false, false, true);
 		AddElement(details.hint);
 		C4Rect rcText = caDetail.GetAll();
-		// the text window has its own margins
-		rcText.x -= 10; rcText.Wdt += 10;
-		rcText.y -= 4; rcText.Hgt += 4;
+		if (!fCompact)
+		{
+			// the text window has its own margins
+			rcText.x -= 10; rcText.Wdt += 10;
+			rcText.y -= 4; rcText.Hgt += 4;
+		}
+		rcText.Hgt = std::max(0, rcText.Hgt);
 		// without the hint (online tab), the text goes down to the buttons
 		details.rcTextInstalled = rcText;
 		details.rcTextOnline = rcText;
-		details.rcTextOnline.Hgt = rcHint.y + rcHint.Hgt - rcText.y;
+		details.rcTextOnline.Hgt = std::max(0, rcHint.y + rcHint.Hgt - rcText.y);
 		details.text = new DetailText(rcText);
 		AddElement(details.text);
 		// rows of facts and tags below the text; placed when a mod is selected
@@ -1434,10 +1511,11 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 	{
 		int32_t iButtonWidth, iCaptionFontHgt;
 		C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
-		iButtonWidth = std::min<int32_t>(iButtonWidth * 3, rcContent.Wdt / 4);
-		const int32_t iButtonY = rcButtonArea.y + (rcButtonArea.Hgt - C4GUI_ButtonHgt) / 2;
-		C4Rect rcBack(rcContent.x, iButtonY, iButtonWidth, C4GUI_ButtonHgt);
-		C4Rect rcUpdateAll(rcContent.x + rcContent.Wdt - iButtonWidth, iButtonY, iButtonWidth, C4GUI_ButtonHgt);
+		const int32_t iButtonH = fCompact ? 52 : C4GUI_ButtonHgt;
+		iButtonWidth = fCompactLandscape ? (rcContent.Wdt-16)/3 : (fCompact ? (rcContent.Wdt-8)/2 : std::min<int32_t>(iButtonWidth * 3, rcContent.Wdt / 4));
+		const int32_t iButtonY = rcButtonArea.y + (rcButtonArea.Hgt - iButtonH) / 2;
+		C4Rect rcBack(rcContent.x, iButtonY, iButtonWidth, iButtonH);
+		C4Rect rcUpdateAll(rcContent.x + rcContent.Wdt - iButtonWidth, iButtonY, iButtonWidth, iButtonH);
 		C4GUI::CallbackButton<C4StartupModsDlg> *btn;
 		AddElement(btn = new C4GUI::CallbackButton<C4StartupModsDlg>(LoadResStr("IDS_BTN_BACK"), rcBack, &C4StartupModsDlg::OnBackBtn));
 		btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));

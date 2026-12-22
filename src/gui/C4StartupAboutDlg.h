@@ -39,10 +39,14 @@ protected:
 #endif
 
 private:
-	void DrawPersonList(int title, struct PersonList&, C4Rect& rect);
+	int32_t DrawPersonList(int title, struct PersonList&, C4Rect& rect);
 	bool SaveCredits();
 
 	std::unique_ptr<C4KeyBinding> keySaveCredits;
+	C4GUI::Window *pCreditsParent{nullptr};
+	C4GUI::ListBox *pCreditsScroll{nullptr};
+	C4GUI::Window *pCreditsContent{nullptr};
+	bool fCompactLayout{false};
 public:
 
 	void DoBack(); // back to main menu

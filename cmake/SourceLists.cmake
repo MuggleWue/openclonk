@@ -25,6 +25,7 @@ set(OC_LICENSE_LIST
 	TRADEMARK "Clonk Trademark"
 	COPYING "OpenClonk Engine Engine License"
 	planet/COPYING "OpenClonk Game Content License"
+	planet/Graphics.ocg/Inter-LICENSE.txt "Inter Font SIL OFL 1.1"
 	licenses/xiph.txt "OGG Library"
 	licenses/getopt.txt "Getopt Library"
 	licenses/apache.txt "Various Libraries"
@@ -43,7 +44,7 @@ add_custom_command(
 	COMMENT "Generating OCLicenses.cpp"
 	COMMAND ${native_oc-licenses-into-code} ${OC_LICENSES} ${OC_LICENSE_LIST}
 	WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-	DEPENDS COPYING TRADEMARK planet/COPYING ${native_oc-licenses-into-code}
+	DEPENDS COPYING TRADEMARK planet/COPYING planet/Graphics.ocg/Inter-LICENSE.txt ${native_oc-licenses-into-code}
 )
 
 ############################################################################

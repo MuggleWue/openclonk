@@ -605,28 +605,80 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 
 	// screen calculations
 	UpdateSize();
-	int32_t iIconSize = C4GUI_IconExWdt;
-	int32_t iButtonWidth,iCaptionFontHgt, iSideSize = std::max<int32_t>(GetBounds().Wdt/6, iIconSize);
-	int32_t iButtonHeight = C4GUI_ButtonHgt, iButtonIndent = GetBounds().Wdt/40;
+	const C4Rect rcClient = GetClientRect();
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	const bool fCompactLandscape = fCompact && rcClient.Wdt > rcClient.Hgt;
+	int32_t iIconSize = fCompact ? 48 : C4GUI_IconExWdt;
+	int32_t iButtonWidth,iCaptionFontHgt;
+	int32_t iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
+	int32_t iButtonIndent = fCompact ? 0 : GetBounds().Wdt/40;
 	C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
 	iButtonWidth *= 3;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight()/7),0,0);
-	int32_t iButtonAreaWdt = caButtonArea.GetWidth()*7/8;
-	iButtonWidth = std::min<int32_t>(iButtonWidth, (iButtonAreaWdt - 8 * iButtonIndent)/4);
-	iButtonIndent = (iButtonAreaWdt - 4 * iButtonWidth) / 8;
-	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(iButtonAreaWdt, iButtonHeight),iButtonIndent,0);
-	C4GUI::ComponentAligner caLeftBtnArea(caMain.GetFromLeft(iSideSize), std::min<int32_t>(caMain.GetWidth()/20, (iSideSize-C4GUI_IconExWdt)/2), caMain.GetHeight()/40);
-	C4GUI::ComponentAligner caConfigArea(caMain.GetFromRight(iSideSize), std::min<int32_t>(caMain.GetWidth()/20, (iSideSize-C4GUI_IconExWdt)/2), caMain.GetHeight()/40);
+	C4GUI::ComponentAligner caMain(rcClient, 0,0, true);
+	const int32_t iCompactButtonAreaH = fCompactLandscape ? iButtonHeight+12 : 2*iButtonHeight+8;
+	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : caMain.GetHeight()/7),0,0);
+	C4Rect rcBottomArea;
+	if (fCompact)
+	{
+		rcBottomArea = caButtonArea.GetAll();
+		iButtonWidth = (rcBottomArea.Wdt-8)/2;
+	}
+	else
+	{
+		int32_t iButtonAreaWdt = caButtonArea.GetWidth()*7/8;
+		iButtonWidth = std::min<int32_t>(iButtonWidth, (iButtonAreaWdt - 8 * iButtonIndent)/4);
+		iButtonIndent = (iButtonAreaWdt - 4 * iButtonWidth) / 8;
+	}
+	C4GUI::ComponentAligner caButtons(fCompact ? rcBottomArea : caButtonArea.GetCentered(caButtonArea.GetWidth()*7/8, iButtonHeight),iButtonIndent,0);
+	C4Rect rcLeftArea, rcConfigArea;
+	int32_t iSideSize = 0;
+	if (fCompact)
+	{
+		C4GUI::ComponentAligner caToolbar(caMain.GetFromTop(56), 0, 0, true);
+		C4Rect rcToolbar = caToolbar.GetAll();
+		const int32_t iLeftW = rcToolbar.Wdt/2;
+		rcLeftArea = C4Rect(rcToolbar.x, rcToolbar.y, iLeftW, rcToolbar.Hgt);
+		rcConfigArea = C4Rect(rcToolbar.x+iLeftW, rcToolbar.y, rcToolbar.Wdt-iLeftW, rcToolbar.Hgt);
+	}
+	else
+	{
+		iSideSize = std::max<int32_t>(GetBounds().Wdt/6, iIconSize);
+		rcLeftArea = caMain.GetFromLeft(iSideSize);
+		rcConfigArea = caMain.GetFromRight(iSideSize);
+	}
+	C4GUI::ComponentAligner caLeftBtnArea(rcLeftArea, fCompact ? 4 : std::min<int32_t>(caMain.GetWidth()/20, (iSideSize-C4GUI_IconExWdt)/2), fCompact ? 0 : caMain.GetHeight()/40);
+	C4GUI::ComponentAligner caConfigArea(rcConfigArea, fCompact ? 4 : std::min<int32_t>(caMain.GetWidth()/20, (iSideSize-C4GUI_IconExWdt)/2), fCompact ? 0 : caMain.GetHeight()/40);
+	auto leftButtonRect = [&]() -> C4Rect &
+	{
+		return fCompact ? caLeftBtnArea.GetFromLeft(iIconSize, iIconSize) : caLeftBtnArea.GetFromTop(iIconSize, iIconSize);
+	};
+	auto configButtonRect = [&]() -> C4Rect &
+	{
+		return fCompact ? caConfigArea.GetFromLeft(iIconSize, iIconSize) : caConfigArea.GetFromTop(iIconSize, iIconSize);
+	};
+	C4Rect rcBottomNext;
+	int32_t iBottomButtonIndex = 0;
+	auto bottomButtonRect = [&]() -> C4Rect &
+	{
+		if (!fCompact) return caButtons.GetFromLeft(iButtonWidth);
+		const int32_t iIndex = iBottomButtonIndex++;
+		const int32_t iColumns = fCompactLandscape ? 4 : 2;
+		const int32_t iRow = iIndex/iColumns;
+		const int32_t iCol = iIndex%iColumns;
+		const int32_t iCellW = (rcBottomArea.Wdt-(iColumns-1)*8)/iColumns;
+		const int32_t iGridH = fCompactLandscape ? iButtonHeight : 2*iButtonHeight+8;
+		rcBottomNext = C4Rect(rcBottomArea.x+iCol*(iCellW+8), rcBottomArea.y+(rcBottomArea.Hgt-iGridH)/2+iRow*(iButtonHeight+8), iCellW, iButtonHeight);
+		return rcBottomNext;
+	};
 
 	// left button area: Switch between chat and game list
 	if (C4ChatDlg::IsChatEnabled())
 	{
-		btnGameList = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_GameList, caLeftBtnArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnGameList);
+		btnGameList = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_GameList, leftButtonRect(), '\0', &C4StartupNetDlg::OnBtnGameList);
 		btnGameList->SetToolTip(LoadResStr("IDS_DESC_SHOWSAVAILABLENETWORKGAME"));
 		btnGameList->SetText(LoadResStr("IDS_BTN_GAMES"));
 		AddElement(btnGameList);
-		btnChat = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, caLeftBtnArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnChat);
+		btnChat = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, leftButtonRect(), '\0', &C4StartupNetDlg::OnBtnChat);
 		btnChat->SetToolTip(LoadResStr("IDS_DESC_CONNECTSTOANIRCCHATSERVER"));
 		btnChat->SetText(LoadResStr("IDS_BTN_CHAT"));
 		AddElement(btnChat);
@@ -647,7 +699,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	// search field: plain label and a form field (panel variant)
 	const char *szSearchLblText = LoadResStr("IDS_NET_MSSEARCH");
 	const char *szSearchTip = LoadResStr("IDS_NET_MSSEARCH_DESC");
-	const int32_t iFieldRowHgt = C4GUI_FormFieldHgt + 2*C4GUI_DefDlgSmallIndent;
+	const int32_t iFieldRowHgt = (fCompact ? 48 : C4GUI_FormFieldHgt) + 2*C4GUI_DefDlgSmallIndent;
 	// rows above and below the list get the list's background, so they form one panel with it
 	auto add_row_background = [pSheetGameList](C4Rect rc)
 	{
@@ -657,21 +709,38 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	};
 	C4Rect rcSearchRow = caGameList.GetFromTop(iFieldRowHgt);
 	add_row_background(rcSearchRow);
-	C4GUI::ComponentAligner caSearch(rcSearchRow, C4GUI_DefDlgSmallIndent*2, C4GUI_DefDlgSmallIndent);
+	C4Rect rcSearchFieldRow = rcSearchRow, rcCompactIPRow;
+	if (fCompactLandscape)
+	{
+		const int32_t iSearchW = (rcSearchRow.Wdt-8)/2;
+		rcSearchFieldRow.Wdt = iSearchW;
+		rcCompactIPRow = C4Rect(rcSearchRow.x+iSearchW+8, rcSearchRow.y, rcSearchRow.Wdt-iSearchW-8, rcSearchRow.Hgt);
+	}
+	C4GUI::ComponentAligner caSearch(rcSearchFieldRow, C4GUI_DefDlgSmallIndent*2, C4GUI_DefDlgSmallIndent);
 	pSearchFieldEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>(C4Rect(0,0,10,10), this, &C4StartupNetDlg::OnSearchFieldEnter);
 	C4GUI::AddFormFieldRow(pSheetGameList, caSearch.GetAll(), szSearchLblText, szSearchTip, pSearchFieldEdt, C4GUI::FormVariant::Panel);
+	if (fCompactLandscape)
+	{
+		C4GUI::ComponentAligner caCompactIP(rcCompactIPRow, C4GUI_DefDlgSmallIndent*2, C4GUI_DefDlgSmallIndent);
+		pJoinAddressEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>(C4Rect(0,0,10,10), this, &C4StartupNetDlg::OnJoinAddressEnter);
+		C4GUI::AddFormFieldRow(pSheetGameList, caCompactIP.GetAll(), LoadResStr("IDS_NET_IP"), LoadResStr("IDS_NET_IP_DESC"), pJoinAddressEdt, C4GUI::FormVariant::Panel);
+	}
 	pSheetGameList->AddElement(pGameListLbl);
-	pGameSelList = new C4GUI::ListBox(caGameList.GetFromTop(caGameList.GetHeight() - iFieldRowHgt));
+	C4Rect rcListBounds = fCompactLandscape ? caGameList.GetAll() : caGameList.GetFromTop(caGameList.GetHeight() - iFieldRowHgt);
+	pGameSelList = new C4GUI::ListBox(rcListBounds);
 	pGameSelList->SetDecoration(true, nullptr, true, true);
 	pGameSelList->UpdateElementPositions();
 	pGameSelList->SetSelectionDblClickFn(new C4GUI::CallbackHandler<C4StartupNetDlg>(this, &C4StartupNetDlg::OnSelDblClick));
 	pGameSelList->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<C4StartupNetDlg>(this, &C4StartupNetDlg::OnSelChange));
 	pSheetGameList->AddElement(pGameSelList);
-	C4Rect rcIPRow = caGameList.GetAll();
-	add_row_background(rcIPRow);
-	C4GUI::ComponentAligner caIP(rcIPRow, C4GUI_DefDlgSmallIndent*2, C4GUI_DefDlgSmallIndent);
-	pJoinAddressEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>(C4Rect(0,0,10,10), this, &C4StartupNetDlg::OnJoinAddressEnter);
-	C4GUI::AddFormFieldRow(pSheetGameList, caIP.GetAll(), LoadResStr("IDS_NET_IP"), LoadResStr("IDS_NET_IP_DESC"), pJoinAddressEdt, C4GUI::FormVariant::Panel);
+	if (!fCompactLandscape)
+	{
+		C4Rect rcIPRow = caGameList.GetAll();
+		add_row_background(rcIPRow);
+		C4GUI::ComponentAligner caIP(rcIPRow, C4GUI_DefDlgSmallIndent*2, C4GUI_DefDlgSmallIndent);
+		pJoinAddressEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>(C4Rect(0,0,10,10), this, &C4StartupNetDlg::OnJoinAddressEnter);
+		C4GUI::AddFormFieldRow(pSheetGameList, caIP.GetAll(), LoadResStr("IDS_NET_IP"), LoadResStr("IDS_NET_IP_DESC"), pJoinAddressEdt, C4GUI::FormVariant::Panel);
+	}
 
 	// main area: chat sheet
 	if (C4ChatDlg::IsChatEnabled())
@@ -691,16 +760,16 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	}
 
 	// config area
-	btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnInternet);
+	btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnInternet);
 	btnInternet->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHINTERNETGAME"));
 	btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
 	AddElement(btnInternet);
-	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Game::Active().Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnRecord);
+	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Game::Active().Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnRecord);
 	btnRecord->SetToolTip(LoadResStr("IDS_DLGTIP_RECORD"));
 	btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
 	AddElement(btnRecord);
 #ifdef WITH_AUTOMATIC_UPDATE
-	btnUpdate = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Update, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnUpdate);
+	btnUpdate = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Update, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnUpdate);
 	btnUpdate->SetVisibility(false); // update only available if masterserver notifies it
 	btnUpdate->SetToolTip(LoadResStr("IDS_DLGTIP_UPDATE"));
 	btnUpdate->SetText(LoadResStr("IDS_CTL_UPDATE"));
@@ -709,13 +778,13 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 
 	// button area
 	C4GUI::CallbackButton<C4StartupNetDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_BACK"), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnBackBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_BACK"), bottomButtonRect(), &C4StartupNetDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
-	AddElement(btnRefresh = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_RELOAD"), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnRefreshBtn));
+	AddElement(btnRefresh = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_RELOAD"), bottomButtonRect(), &C4StartupNetDlg::OnRefreshBtn));
 	btnRefresh->SetToolTip(LoadResStr("IDS_NET_RELOAD_DESC"));
-	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_JOINGAME_BTN"), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnJoinGameBtn));
+	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_JOINGAME_BTN"), bottomButtonRect(), &C4StartupNetDlg::OnJoinGameBtn));
 	btnJoin->SetToolTip(LoadResStr("IDS_NET_JOINGAME_DESC"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateGameBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateGameBtn));
 	btn->SetToolTip(LoadResStr("IDS_NET_NEWGAME_DESC"));
 
 	// initial dlg mode

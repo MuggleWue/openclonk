@@ -16,3 +16,6 @@ Loader1.jpg             - Nachtfalter
 
 ControllerIcons.png     - Nicolae Berbece (http://opengameart.org/content/free-keyboard-and-controllers-prompts-pack)
                           License: CC0
+
+Inter.ttf, Inter-Bold.ttf - The Inter Project Authors (https://github.com/rsms/inter)
+                          License: SIL Open Font License 1.1; see Inter-LICENSE.txt

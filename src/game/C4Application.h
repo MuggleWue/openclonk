@@ -142,7 +142,7 @@ public:
 	float GetHUDScale() const { return HUDScale; }
 	// Resolution the shared game fonts are rendered at: sharp for both menus and HUD
 	float GetFontScale() const { return std::max(UIScale, HUDScale); }
-	static float CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor);
+	static float CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
 	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor);
 	void OnKeyboardLayoutChanged() override;
 	bool SetGameFont(const char *szFontFace, int32_t iFontSize);

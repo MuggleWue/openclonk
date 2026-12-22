@@ -85,6 +85,33 @@ bool OpenURL(char const*) {return 0;}
 bool CopyFile(const char *szSource, const char *szTarget, bool FailIfExists);
 #endif
 
+void SetActiveLogFilePath(const char *szPath)
+{
+#ifdef OC_PLATFORM_ANDROID
+	if (!szPath) return;
+	JNIEnv *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+	if (!env) return;
+	jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+	if (!activity) return;
+	jclass clazz = env->GetObjectClass(activity);
+	jmethodID method = clazz ? env->GetMethodID(clazz, "setActiveLogPath", "(Ljava/lang/String;)V") : nullptr;
+	if (method)
+	{
+		jstring path = env->NewStringUTF(szPath);
+		if (path)
+		{
+			env->CallVoidMethod(activity, method, path);
+			env->DeleteLocalRef(path);
+		}
+	}
+	if (env->ExceptionCheck()) env->ExceptionClear();
+	if (clazz) env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+#else
+	(void)szPath;
+#endif
+}
+
 bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 {
 	if (!szSourcePath) return false;

@@ -3,6 +3,7 @@ package org.openclonk.app
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.transition.Fade
 import android.view.Gravity
@@ -23,13 +24,16 @@ class StartActivity : Activity() {
         private const val RELEASE_NOTES_VERSION = "seen-version-code"
     }
 
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
         window.enterTransition = Fade().setDuration(TouchTheme.motionDuration(this, 250))
         window.exitTransition = Fade().setDuration(TouchTheme.motionDuration(this, 200))
         window.navigationBarColor = TouchTheme.BackgroundBottom
 
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -44,15 +48,36 @@ class StartActivity : Activity() {
                 TouchTheme.dp(this@StartActivity, 8f)
             )
         }
-        val card = TouchTheme.panel(this)
+        val card = TouchTheme.panel(this).apply {
+            setPadding(
+                TouchTheme.dp(this@StartActivity, 16f),
+                TouchTheme.dp(this@StartActivity, 20f),
+                TouchTheme.dp(this@StartActivity, 16f),
+                TouchTheme.dp(this@StartActivity, 20f)
+            )
+        }
         val cardWidth = min(
             resources.displayMetrics.widthPixels - TouchTheme.dp(this, 24f),
-            TouchTheme.dp(this, 840f)
+            TouchTheme.dp(this, if (isLandscape) 840f else 560f)
         )
         card.layoutParams = LinearLayout.LayoutParams(
             cardWidth,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        scroll.setOnApplyWindowInsetsListener { _, insets ->
+            val horizontalInsets = insets.systemWindowInsetLeft + insets.systemWindowInsetRight
+            outer.setPadding(
+                TouchTheme.dp(this@StartActivity, 12f) + insets.systemWindowInsetLeft,
+                TouchTheme.dp(this@StartActivity, 8f) + insets.systemWindowInsetTop,
+                TouchTheme.dp(this@StartActivity, 12f) + insets.systemWindowInsetRight,
+                TouchTheme.dp(this@StartActivity, 8f) + insets.systemWindowInsetBottom
+            )
+            val availableWidth = (resources.displayMetrics.widthPixels - horizontalInsets - TouchTheme.dp(this@StartActivity, 24f)).coerceAtLeast(0)
+            val layoutParams = card.layoutParams as LinearLayout.LayoutParams
+            layoutParams.width = min(availableWidth, TouchTheme.dp(this@StartActivity, if (isLandscape) 840f else 560f))
+            card.layoutParams = layoutParams
+            insets
+        }
 
         val logo = ImageView(this).apply {
             setImageBitmap(GameGraphics.load(this@StartActivity, "start-logo.png"))
@@ -61,34 +86,38 @@ class StartActivity : Activity() {
             contentDescription = getString(R.string.start_title)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                TouchTheme.dp(this@StartActivity, 64f)
+                TouchTheme.dp(this@StartActivity, if (isLandscape) 64f else 88f)
             ).apply {
                 bottomMargin = TouchTheme.dp(this@StartActivity, 2f)
             }
         }
         card.addView(logo)
         addText(card, R.string.start_subtitle, 16f, TouchTheme.Accent, false, 8f)
+        addButton(card, R.string.start_play) { launchEngine("scen") }
+        card.addView(TouchTheme.space(this, 4f))
 
-        val buttonGrid = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        val primaryRow = buttonRow()
+        addGridButton(primaryRow, R.string.start_network) { launchEngine("net") }
+        addGridButton(primaryRow, R.string.start_tutorial) { launchTutorial() }
+        card.addView(primaryRow)
+        card.addView(TouchTheme.space(this, 8f))
+
+        val firstActionRow = buttonRow()
+        addGridButton(firstActionRow, R.string.start_options) { launchEngine("options") }
+        addGridButton(firstActionRow, R.string.start_players) { launchEngine("plrsel") }
+        if (isLandscape) {
+            addGridButton(firstActionRow, R.string.start_mods) { launchEngine("mods") }
+            addGridButton(firstActionRow, R.string.start_about) { launchEngine("about") }
+            card.addView(firstActionRow)
+        } else {
+            card.addView(firstActionRow)
+            val secondActionRow = buttonRow()
+            addGridButton(secondActionRow, R.string.start_mods) { launchEngine("mods") }
+            addGridButton(secondActionRow, R.string.start_about) { launchEngine("about") }
+            card.addView(secondActionRow)
         }
-        val firstColumn = buttonColumn()
-        val secondColumn = buttonColumn()
-        val thirdColumn = buttonColumn()
-        buttonGrid.addView(firstColumn)
-        buttonGrid.addView(secondColumn)
-        buttonGrid.addView(thirdColumn)
-        card.addView(buttonGrid)
-
-        addButton(firstColumn, R.string.start_play) { launchEngine("scen") }
-        addButton(firstColumn, R.string.start_network) { launchEngine("net") }
-        addButton(firstColumn, R.string.start_tutorial) { launchTutorial() }
-        addButton(secondColumn, R.string.start_options) { launchEngine("options") }
-        addButton(secondColumn, R.string.start_players, true) { launchEngine("plrsel") }
-        addButton(secondColumn, R.string.start_mods, true) { launchEngine("mods") }
-        addButton(thirdColumn, R.string.start_about, true) { launchEngine("about") }
-        addButton(thirdColumn, R.string.start_exit, true) { finishAffinity() }
+        card.addView(TouchTheme.space(this, 8f))
+        addButton(card, R.string.start_exit, true) { finishAffinity() }
 
         outer.addView(card)
         scroll.addView(
@@ -139,21 +168,31 @@ class StartActivity : Activity() {
         return view
     }
 
-    private fun buttonColumn(): LinearLayout =
+    private fun buttonRow(): LinearLayout =
         LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            baselineAligned = false
             layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            ).apply {
-                leftMargin = TouchTheme.dp(this@StartActivity, 4f)
-                rightMargin = TouchTheme.dp(this@StartActivity, 4f)
-            }
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
     private fun addButton(parent: LinearLayout, label: Int, secondary: Boolean = false, action: () -> Unit) {
         parent.addView(TouchTheme.button(this, getString(label), secondary, action))
+    }
+
+    private fun addGridButton(parent: LinearLayout, label: Int, action: () -> Unit) {
+        val button = TouchTheme.button(this, getString(label), true, action)
+        button.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ).apply {
+            leftMargin = TouchTheme.dp(this@StartActivity, 4f)
+            rightMargin = TouchTheme.dp(this@StartActivity, 4f)
+        }
+        parent.addView(button)
     }
 
     private fun launchEngine(screen: String) {

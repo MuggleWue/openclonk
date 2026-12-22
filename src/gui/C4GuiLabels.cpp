@@ -34,7 +34,7 @@ namespace C4GUI
 	{
 		// print out
 		C4Application::Instance().pDraw->TextOut(sText.c_str()
-, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, MenuDesign::TextColor(dwFgClr), iAlign, fMarkup);
+, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, MenuDesign::TextColor(dwFgClr, this), iAlign, fMarkup);
 	}
 
 	Label::Label(const char *szLblText, int32_t iX0, int32_t iTop, int32_t iAlign, uint32_t dwFClr, CStdFont *pFont, bool fMakeReadableOnBlack, bool fMarkup)
@@ -139,7 +139,7 @@ namespace C4GUI
 	void WoodenLabel::DrawElement(C4TargetFacet &cgo)
 	{
 		// draw wood
-		if (MenuDesign::IsEnabled())
+		if (MenuDesign::IsEnabled(this))
 			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
 			                      MenuDesign::ButtonSecondary, MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
 		else
@@ -178,7 +178,7 @@ namespace C4GUI
 		C4Application::Instance().pDraw->StorePrimaryClipper();
 		C4Application::Instance().pDraw->SetPrimaryClipperZoomed(rcBounds.x + GetLeftIndent() + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.x+rcBounds.Wdt - GetRightIndent() + cgo.TargetX, rcBounds.y+rcBounds.Hgt + cgo.TargetY);
 		C4Application::Instance().pDraw->TextOut(sText.c_str()
-, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt-pFont->GetFontHeight())/2-1, MenuDesign::TextColor(dwFgClr), iAlign);
+, *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt-pFont->GetFontHeight())/2-1, MenuDesign::TextColor(dwFgClr, this), iAlign);
 		C4Application::Instance().pDraw->RestorePrimaryClipper();
 	}
 
@@ -236,7 +236,7 @@ namespace C4GUI
 			if (iY >= iClipY-iFontLineHeight)
 			{
 				// draw line
-				C4Application::Instance().pDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, dwLineClr, ALeft, fMarkup);
+				C4Application::Instance().pDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, MenuDesign::TextColor(dwLineClr, this), ALeft, fMarkup);
 			}
 			// advance line
 			iY += iFontLineHeight;
@@ -274,7 +274,6 @@ namespace C4GUI
 	{
 		// make color readable
 		if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwClr);
-		dwClr = MenuDesign::TextColor(dwClr);
 		// forward to line buffer
 		if (szLine) Lines.AppendLines(szLine, pFont, dwClr, pCaptionFont);
 		// adjust height
@@ -299,8 +298,9 @@ namespace C4GUI
 		// draw horizontal line
 		int32_t iX1 = rcBounds.x + cgo.TargetX, iX2 = iX1 + rcBounds.Wdt,
 		              iY = rcBounds.y + cgo.TargetY;
-		C4Application::Instance().pDraw->DrawLineDw(cgo.Surface, (float)(iX1+1), (float)(iY+1), (float)(iX2-1), (float)(iY+1), dwShadowClr);
-		C4Application::Instance().pDraw->DrawLineDw(cgo.Surface, (float)iX1, (float)iY, (float)(iX2-2), (float)iY, dwClr);
+		const bool fModern = MenuDesign::IsEnabled(this);
+		C4Application::Instance().pDraw->DrawLineDw(cgo.Surface, (float)(iX1+1), (float)(iY+1), (float)(iX2-1), (float)(iY+1), fModern ? MenuDesign::SpecularSoft : dwShadowClr);
+		C4Application::Instance().pDraw->DrawLineDw(cgo.Surface, (float)iX1, (float)iY, (float)(iX2-2), (float)iY, fModern ? MenuDesign::Stroke : dwClr);
 	}
 
 
@@ -312,16 +312,26 @@ namespace C4GUI
 		// do not draw in negative progress
 		if (iProgress<0) return;
 		CStdFont &rFont = C4Application::Instance().GraphicsResource.TextFont;
-		// draw border
-		Draw3DFrame(cgo);
-		// calc progress width
-		int32_t iProgressWdt = (rcBounds.Wdt-4) * iProgress / iMax;
-		// draw progress
-		C4Application::Instance().GraphicsResource.fctProgressBar.DrawX(cgo.Surface, cgo.TargetX+rcBounds.x+2, cgo.TargetY+rcBounds.y+2, iProgressWdt, rcBounds.Hgt-2);
+		const bool fModern = MenuDesign::IsEnabled(this);
+		const int32_t iProgressWdt = (rcBounds.Wdt-4) * iProgress / iMax;
+		if (fModern)
+		{
+			const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::ButtonSecondary, MenuDesign::Stroke, std::min(8.0f, rcBounds.Hgt / 3.0f));
+			if (iProgressWdt > 0)
+				MenuDesign::DrawPanel(cgo.Surface, x0 + 2, y0 + 2, iProgressWdt, rcBounds.Hgt - 4,
+				                      0x664f46e5, 0x00000000, std::min(5.0f, (rcBounds.Hgt - 4) / 3.0f));
+		}
+		else
+		{
+			Draw3DFrame(cgo);
+			C4Application::Instance().GraphicsResource.fctProgressBar.DrawX(cgo.Surface, cgo.TargetX+rcBounds.x+2, cgo.TargetY+rcBounds.y+2, iProgressWdt, rcBounds.Hgt-2);
+		}
 		// print out progress text
 		std::string szPrg = FormatString("%i%%", 100 * iProgress / iMax);
 		C4Application::Instance().pDraw->TextOut(szPrg.c_str(),
- rFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt-rFont.GetFontHeight())/2-1, C4GUI_ProgressBarFontClr, ACenter);
+ rFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt-rFont.GetFontHeight())/2-1, MenuDesign::TextColor(C4GUI_ProgressBarFontClr, this), ACenter);
 	}
 
 
@@ -534,7 +544,7 @@ namespace C4GUI
 	void TextWindow::DrawElement(C4TargetFacet &cgo)
 	{
 		// draw background
-		if (MenuDesign::IsEnabled())
+		if (MenuDesign::IsEnabled(this))
 		{
 			if (fDrawBackground || fDrawFrame)
 				MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,

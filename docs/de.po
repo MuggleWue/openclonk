@@ -22258,8 +22258,8 @@ msgid "Open Settings &gt; Log to view game messages, errors and crash informatio
 msgstr "Unter „Einstellungen > Protokoll“ kannst du Spielmeldungen, Fehler und Absturzinformationen ansehen. Das Protokoll wird über mehrere Starts hinweg fortgeschrieben, sodass Absturzdetails nach einem Neustart erhalten bleiben. Mit „Aktualisieren“ wird die Ansicht neu geladen und mit „Protokoll exportieren“ die vollständige Datei gespeichert. Unter Android öffnet der Export den System-Speichern-Dialog; auf anderen Plattformen wird die Kopie als OpenClonk-export.log im Benutzerverzeichnis abgelegt."
 
 #: sdk/console.xml:35(text)
-msgid "Release notes for the current version are available through Settings &gt; News and are shown once on the first start of a new version."
-msgstr "Die Versionshinweise sind unter „Einstellungen > Neuigkeiten“ verfügbar und erscheinen beim ersten Start einer neuen Version einmalig."
+msgid "Release notes for the current version are available through Settings &gt; News and are shown once on the first start of a new version. The notes also cover the shared Liquid Glass-inspired menu design; text-heavy menus use the Regular, higher-contrast glass variant."
+msgstr "Die Versionshinweise sind unter „Einstellungen > Neuigkeiten“ verfügbar und erscheinen beim ersten Start einer neuen Version einmalig. Sie beschreiben auch das gemeinsame, von Liquid Glass inspirierte Menüdesign; textlastige Menüs verwenden die Regular-Variante mit höherem Kontrast."
 
 #~ msgid "Search the documentation"
 #~ msgstr "Suche in der Dokumentation"

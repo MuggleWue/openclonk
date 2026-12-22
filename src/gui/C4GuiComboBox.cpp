@@ -153,11 +153,11 @@ namespace C4GUI
 		{
 			const bool fHighlight = !fReadOnly && (HasDrawFocus() || iOpenMenu || fMouseOver);
 			if (fHighlight)
-				C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, x0, y0, x0+rcBounds.Wdt-1, y0+rcBounds.Hgt-1, MenuDesign::IsEnabled() ? 0x33263747 : C4GUI_FormRowHoverClr);
-			const uint32_t line_clr = MenuDesign::IsEnabled() ? MenuDesign::Stroke : C4GUI_FormRowLineClr;
+				C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, x0, y0, x0+rcBounds.Wdt-1, y0+rcBounds.Hgt-1, MenuDesign::IsEnabled(this) ? 0x33263747 : C4GUI_FormRowHoverClr);
+			const uint32_t line_clr = MenuDesign::IsEnabled(this) ? MenuDesign::Stroke : C4GUI_FormRowLineClr;
 			C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0 + rcBounds.Hgt - 1, rcBounds.Wdt, 1, line_clr, line_clr, line_clr, line_clr, nullptr);
 			const int32_t iTextY = y0 + (rcBounds.Hgt - pUseFont->GetFontHeight()) / 2;
-			C4Application::Instance().pDraw->TextOut(sRowLabel.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + C4GUI_FormRowPadding, iTextY, MenuDesign::TextColor(C4GUI_FormPanelLabelClr), ALeft);
+			C4Application::Instance().pDraw->TextOut(sRowLabel.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + C4GUI_FormRowPadding, iTextY, MenuDesign::TextColor(C4GUI_FormPanelLabelClr, this), ALeft);
 			int32_t iValueRight = x0 + rcBounds.Wdt - C4GUI_FormRowPadding;
 			if (!fReadOnly)
 			{
@@ -166,7 +166,7 @@ namespace C4GUI
 				iValueRight -= 2*iArrowHalfWdt + C4GUI_FormFieldPadding;
 			}
 			if (!Text.empty())
-				C4Application::Instance().pDraw->TextOut(Text.c_str(), *pUseFont, 1.0f, cgo.Surface, iValueRight, iTextY, fReadOnly ? MenuDesign::TextColor(C4GUI_FormReadOnlyValueClr) : pForm->text, ARight);
+				C4Application::Instance().pDraw->TextOut(Text.c_str(), *pUseFont, 1.0f, cgo.Surface, iValueRight, iTextY, fReadOnly ? MenuDesign::TextColor(C4GUI_FormReadOnlyValueClr, this) : pForm->text, ARight);
 			return;
 		}
 		if (pForm)
@@ -190,7 +190,7 @@ namespace C4GUI
 			}
 			return;
 		}
-		if (MenuDesign::IsEnabled())
+		if (MenuDesign::IsEnabled(this))
 		{
 			const bool fHighlight = !fReadOnly && (HasDrawFocus() || iOpenMenu || fMouseOver);
 			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary,
@@ -202,7 +202,7 @@ namespace C4GUI
 			}
 			if (!Text.empty())
 				C4Application::Instance().pDraw->TextOut(Text.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + C4GUI_FormFieldPadding,
-				                                        y0 + (rcBounds.Hgt - pUseFont->GetFontHeight()) / 2, MenuDesign::TextColor(dwFontClr), ALeft);
+				                                        y0 + (rcBounds.Hgt - pUseFont->GetFontHeight()) / 2, MenuDesign::TextColor(dwFontClr, this), ALeft);
 			return;
 		}
 		int32_t iRightTextEnd = x0 + rcBounds.Wdt - C4Application::Instance().GraphicsResource.fctContext.Wdt - 1;

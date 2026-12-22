@@ -1989,12 +1989,26 @@ bool C4ScriptGuiWindow::Draw(C4TargetFacet &cgo, int32_t player, C4Rect *current
 	C4Facet cgoOut(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt);
 
 	const int32_t &backgroundColor = props[C4ScriptGuiWindowPropertyName::backgroundColor].GetInt();
-	if (backgroundColor)
+	C4GUI::FrameDecoration *frameDecoration = props[C4ScriptGuiWindowPropertyName::frameDecoration].GetFrameDecoration();
+	const bool modern = C4GUI::MenuDesign::IsEnabled(this);
+	const bool keyboardFocused = C4Game::Active().ScriptGuiRoot && C4Game::Active().ScriptGuiRoot->GetFocusedSubwindow(player) == this;
+	const bool highlighted = keyboardFocused || HasMouseFocus(player);
+	const bool interactive = props[C4ScriptGuiWindowPropertyName::onClickAction].GetAction()
+		|| props[C4ScriptGuiWindowPropertyName::onMouseInAction].GetAction()
+		|| props[C4ScriptGuiWindowPropertyName::onMouseOutAction].GetAction();
+	const bool glass = modern && outDrawWdt > 8 && outDrawHgt > 8
+		&& (isMainWindow || backgroundColor || frameDecoration || interactive);
+	if (glass)
+	{
+		const uint32_t background = backgroundColor ? static_cast<uint32_t>(backgroundColor)
+			: (isMainWindow ? C4GUI::MenuDesign::PanelStrong : C4GUI::MenuDesign::ButtonSecondary);
+		C4GUI::MenuDesign::DrawPanel(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, background,
+			highlighted ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke, std::min(12.0f * uiZoom, outDrawHgt / 3.0f));
+	}
+	else if (backgroundColor)
 		C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, outDrawX, outDrawY, outDrawRight - 1.0f, outDrawBottom - 1.0f, backgroundColor);
 
-	C4GUI::FrameDecoration *frameDecoration = props[C4ScriptGuiWindowPropertyName::frameDecoration].GetFrameDecoration();
-
-	if (frameDecoration)
+	if (frameDecoration && !glass)
 	{
 		// draw the decoration graphics scaled with the GUI zoom: in zoomed coordinates without target offset
 		ZoomDataStackItem zoom(0.0f, 0.0f, uiZoom);
@@ -2079,12 +2093,20 @@ bool C4ScriptGuiWindow::Draw(C4TargetFacet &cgo, int32_t player, C4Rect *current
 		//Application.pDraw->TextOut(buf2.getData(), Application.GraphicsResource.FontCaption, 1.0, cgo.Surface, cgo.X + outDrawX + rcBounds.Wdt / 2, cgo.Y + outDrawY + +rcBounds.Hgt / 2, 0xff00ffff, ACenter);
 	}
 
-	if (C4Game::Active().ScriptGuiRoot && C4Game::Active().ScriptGuiRoot->GetFocusedSubwindow(player) == this)
+	if (keyboardFocused)
 	{
-		const DWORD focusColor = C4RGB(255, 220, 80);
-		C4Application::Instance().pDraw->DrawFrameDw(cgo.Surface, outDrawX, outDrawY, outDrawRight - 1, outDrawBottom - 1, focusColor);
-		if (outDrawWdt > 4 && outDrawHgt > 4)
-			C4Application::Instance().pDraw->DrawFrameDw(cgo.Surface, outDrawX + 1, outDrawY + 1, outDrawRight - 2, outDrawBottom - 2, focusColor);
+		if (modern)
+		{
+			if (!glass)
+				C4GUI::MenuDesign::DrawPanel(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, 0x00000000, C4GUI::MenuDesign::Accent, std::min(12.0f * uiZoom, outDrawHgt / 3.0f));
+		}
+		else
+		{
+			const DWORD focusColor = C4RGB(255, 220, 80);
+			C4Application::Instance().pDraw->DrawFrameDw(cgo.Surface, outDrawX, outDrawY, outDrawRight - 1, outDrawBottom - 1, focusColor);
+			if (outDrawWdt > 4 && outDrawHgt > 4)
+				C4Application::Instance().pDraw->DrawFrameDw(cgo.Surface, outDrawX + 1, outDrawY + 1, outDrawRight - 2, outDrawBottom - 2, focusColor);
+		}
 	}
 
 	DrawChildren(cgo, player, -1, currentClippingRect);

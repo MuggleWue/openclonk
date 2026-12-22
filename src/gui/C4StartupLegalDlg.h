@@ -30,7 +30,7 @@ public:
 protected:
 	bool OnEnter() override { DoBack(); return true; }
 	bool OnEscape() override { DoBack(); return true; }
-    void DrawElement(C4TargetFacet &) override {}
+	void DrawElement(C4TargetFacet &cgo) override;
 	bool KeyBack() { DoBack(); return true; }
     void OnBackBtn(C4GUI::Control *) { DoBack(); }
 

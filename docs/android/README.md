@@ -3,8 +3,9 @@
 Status: **debug APK builds successfully and starts on an Android device**
 (validated end-to-end with Android SDK + NDK r26: dependency cross-build,
 engine compile and link for `arm64-v8a` and `x86_64`, APK packaging, and an
-on-device launch). The native start screen and tutorial are usable; the
-modern redesign of the engine dialogs and in-game HUD is still in progress.
+on-device launch). The native start screen and tutorial are usable. The
+shared Liquid Glass-inspired design now covers engine menus and dialogs;
+modernization of the persistent in-game HUD is still in progress.
 This document describes the architecture, the validated build workflow, and
 the remaining work.
 
@@ -178,8 +179,10 @@ outdated control set. The overlay's main-menu button returns to `StartActivity`
 and releases all held keys.
 
 Native screens and engine dialogs opened in native-menu mode follow the shared
-[Android menu design guidelines](menu-design.md). The vector launcher icon uses
-the same palette and a simplified Clonk face.
+[menu design guidelines](../menu-design.md) and the
+[Android integration notes](menu-design.md). The same Liquid Glass-inspired
+rules now apply to desktop and ingame engine menus as well. The vector launcher
+icon uses the same palette and a simplified Clonk face.
 Strings are provided in English and German. These screens use only Android
 framework APIs and add no library dependencies. Engine screens launched from
 the native menu receive `--android-native-menu`; navigating back to the classic
@@ -213,10 +216,12 @@ again instead of showing the old menu.
   1. Native start screen with original game graphics and tutorial cards plus
      practice (current).
   2. Modern settings, mods, network, player-selection and scenario-selection
-     menus with reliable navigation back to the native main menu.
+     menus with reliable navigation back to the native main menu (implemented
+     with the shared menu design).
   3. Full, direct gesture control for selection, camera and actions, with the
      tutorial linked from the main menu.
-  4. Density-independent game HUD scaling and a modern translucent design.
+  4. Density-independent game HUD scaling and a modern translucent design
+     (the persistent HUD remains separate from the menu glass layer).
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
   asset extraction, and the conservative GLES code paths (software transform,
@@ -244,4 +249,7 @@ Not started. Both reuse the same approach (engine stays C++, SDL platform
 layer): iOS via SDL3's iOS backend (Objective-C app shell instead of
 Kotlin), SailfishOS via its Qt/Silica shell. The touch gesture layer is
 platform-independent and can be enabled there with the same
-`C4TouchGestures` mechanism.
+`C4TouchGestures` mechanism. The shared engine menu design is already
+platform-independent; future native shells must follow `docs/menu-design.md`
+and use native Liquid Glass materials where available instead of creating a
+separate visual language.

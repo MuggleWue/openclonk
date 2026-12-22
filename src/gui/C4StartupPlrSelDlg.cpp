@@ -1419,7 +1419,7 @@ C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerL
 
 void C4StartupPlrPropertiesDlg::DrawElement(C4TargetFacet &cgo)
 {
-	if (C4GUI::MenuDesign::IsEnabled())
+	if (C4GUI::MenuDesign::IsEnabled(this))
 		C4GUI::MenuDesign::DrawPanel(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt,
 		                             C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, 16.0f);
 	else

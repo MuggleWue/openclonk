@@ -488,7 +488,7 @@ namespace C4GUI
 
 	void Dialog::DrawElement(C4TargetFacet &cgo)
 	{
-		if (MenuDesign::IsEnabled() && !pFrameDeco)
+		if (MenuDesign::IsEnabled(this))
 		{
 			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
 			                      MenuDesign::PanelStrong, MenuDesign::Stroke, 16.0f);
@@ -829,7 +829,7 @@ namespace C4GUI
 
 	void FullscreenDialog::DrawElement(C4TargetFacet &cgo)
 	{
-		if (MenuDesign::IsEnabled())
+		if (MenuDesign::IsEnabled(this))
 		{
 			const uint32_t shade = 0x33070b12;
 			C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, cgo.TargetX, cgo.TargetY, cgo.Wdt, cgo.Hgt, shade, shade, shade, shade, nullptr);

@@ -124,10 +124,16 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 {
 	// get target pos
 	C4Facet cgoOut(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt);
+	const uint32_t text_color = C4GUI::MenuDesign::TextColor(C4Draw::DEFAULT_MESSAGE_COLOR, this);
 	// Select mark
 	if (iStyle!=C4MN_Style_Info)
 		if (fSelected && TextDisplayProgress)
-			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.X + cgoOut.Wdt - 1, cgoOut.Y + cgoOut.Hgt - 1, C4RGB(0xca, 0, 0));
+		{
+			if (C4GUI::MenuDesign::IsEnabled(this))
+				C4GUI::MenuDesign::DrawPanel(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.Wdt, cgoOut.Hgt, 0x664f46e5, 0x00000000, 6.0f);
+			else
+				C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.X + cgoOut.Wdt - 1, cgoOut.Y + cgoOut.Hgt - 1, C4RGB(0xca, 0, 0));
+		}
 	// Symbol/text areas
 	C4Facet cgoItemSymbol,cgoItemText;
 	cgoItemSymbol=cgoItemText=cgoOut;
@@ -160,12 +166,12 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 	switch (iStyle)
 	{
 	case C4MN_Style_Context:
-		C4Application::Instance().pDraw->TextOut(Caption.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,C4Draw::DEFAULT_MESSAGE_COLOR,ALeft);
+		C4Application::Instance().pDraw->TextOut(Caption.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,text_color,ALeft);
 		break;
 	case C4MN_Style_Info:
 	{
 		std::string sText = std::get<0>(C4Application::Instance().GraphicsResource.FontRegular.BreakMessage(InfoCaption.c_str(), cgoItemText.Wdt, true));
-		C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,text_color,ALeft);
 		break;
 	}
 	case C4MN_Style_Dialog:
@@ -176,7 +182,7 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 			sShown.resize(std::min<size_t>(TextDisplayProgress, sShown.size()));
 		// display broken text
 		std::string sText = std::get<0>(C4Application::Instance().GraphicsResource.FontRegular.BreakMessage(sShown.c_str(), cgoItemText.Wdt, true));
-		C4Application::Instance().pDraw->TextOut(sText.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,text_color,ALeft);
 		break;
 	}
 	}
@@ -185,7 +191,7 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 	if (Count!=C4MN_Item_NoCount)
 	{
 		std::string szCount = FormatString("%ix",Count);
-		C4Application::Instance().pDraw->TextOut(szCount.c_str(), C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X+cgoItemText.Wdt-1, cgoItemText.Y+cgoItemText.Hgt-1-C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight(), C4Draw::DEFAULT_MESSAGE_COLOR, ARight);
+		C4Application::Instance().pDraw->TextOut(szCount.c_str(), C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X+cgoItemText.Wdt-1, cgoItemText.Y+cgoItemText.Hgt-1-C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight(), text_color, ARight);
 	}
 }
 
@@ -849,7 +855,10 @@ void C4Menu::DrawElement(C4TargetFacet &cgo)
 
 void C4Menu::DrawFrame(C4Surface * sfcSurface, int32_t iX, int32_t iY, int32_t iWdt, int32_t iHgt)
 {
-	C4Application::Instance().pDraw->DrawFrameDw(sfcSurface, iX+1, iY+1, iX+iWdt-1,iY+iHgt-1, C4RGB(0x44, 0, 0));
+	if (C4GUI::MenuDesign::IsEnabled(this))
+		C4GUI::MenuDesign::DrawPanel(sfcSurface, iX, iY, iWdt, iHgt, 0x00000000, C4GUI::MenuDesign::Stroke, 4.0f);
+	else
+		C4Application::Instance().pDraw->DrawFrameDw(sfcSurface, iX+1, iY+1, iX+iWdt-1,iY+iHgt-1, C4RGB(0x44, 0, 0));
 }
 
 void C4Menu::SetAlignment(int32_t iAlignment)

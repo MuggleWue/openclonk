@@ -352,6 +352,11 @@ public:
 	void UpdateLayoutGrid();
 	void UpdateLayoutTightGrid();
 	void UpdateLayoutVertical();
+	bool IsMenu() override
+	{
+		return isMainWindow && !(props[C4ScriptGuiWindowPropertyName::style].GetInt() & C4ScriptGuiWindowStyleFlag::Multiple);
+	}
+
 	// the window will be drawn in the context of a viewport BY the viewport
 	// so just do nothing when TheScreen wants to draw the window
 	void Draw(C4TargetFacet &cgo) override {}

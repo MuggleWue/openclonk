@@ -269,8 +269,12 @@ namespace C4GUI
 		constexpr uint32_t Accent = 0xff8ab4ff;
 		constexpr uint32_t TextPrimary = 0xfff4f7fb;
 		constexpr uint32_t TextSecondary = 0xffb8c4d4;
+		constexpr uint32_t Specular = 0x66ffffff;
+		constexpr uint32_t SpecularSoft = 0x2fffffff;
+		constexpr uint32_t Shadow = 0x38070b12;
 		bool IsEnabled();
-		uint32_t TextColor(uint32_t clr);
+		bool IsEnabled(class Element *element);
+		uint32_t TextColor(uint32_t clr, class Element *element = nullptr);
 		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background = Panel, uint32_t border = Stroke, float radius = 10.0f);
 	}
 
@@ -466,13 +470,13 @@ namespace C4GUI
 
 		virtual bool IsOwnPtrElement() { return false; } // if true is returned, item will not be deleted when container is cleared
 		virtual bool IsExternalDrawDialog() { return false; }
-		virtual bool IsMenu() { return false; }
 		virtual class DialogWindow* GetDialogWindow() { return nullptr; } // return DialogWindow if this element is a dialog
 
 		// for listbox-selection by character input
 		virtual bool CheckNameHotkey(const char *) { return false; }
 
 	public:
+		virtual bool IsMenu() { return false; }
 		virtual Container *GetContainer() { return pParent; } // returns parent for elements; this for containers
 
 		virtual void MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam); // input: mouse movement or buttons

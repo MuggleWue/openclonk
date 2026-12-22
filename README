@@ -79,3 +79,14 @@ crash details remain available after a restart. Open Settings > Log to view or
 reload the current log and to export the complete file. Desktop exports are
 written to OpenClonk-export.log in the user data directory. On Android, the
 system save dialog lets the user choose the download location.
+
+Menu design
+-----------
+All startup, dialog, context and ingame menus use a shared Liquid
+Glass-inspired design with translucent Regular/Strong surfaces, rounded
+floating shapes, specular edges and clear focus states. The persistent HUD
+remains a separate content layer. See docs/menu-design.md for the cross-platform
+rules, accessibility requirements and Apple research sources; Android-specific
+integration is documented in docs/android/menu-design.md. Release notes are
+available through Settings > News and appear once on the first start of each
+new version.

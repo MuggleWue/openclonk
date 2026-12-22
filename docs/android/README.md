@@ -68,6 +68,21 @@ The engine parses these in `C4Application::DoInit` into
 `<user-data-path>/tmp/`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
+## Logging and release notes
+
+The shared engine settings dialog contains **Log** and **News** actions. The
+log viewer reads the active `OpenClonk.log`, including fatal errors and native
+crash signals, and can reload it while the game is running. Log files are
+opened in append mode so a restart does not erase the previous crash details.
+The viewer limits only its displayed text to the latest 512 KiB; exports always
+contain the complete file.
+
+On Android, **Export log** opens the system `ACTION_CREATE_DOCUMENT` dialog.
+The app copies the selected log to the user-chosen destination without requiring
+storage permissions. Other platforms write `OpenClonk-export.log` to the user
+data directory. The native Android start screen shows the release notes once
+per app version; they remain available through **Settings > News**.
+
 ## Building in Android Studio (zero configuration)
 
 1. **Open** the `android/` directory in Android Studio (standard Gradle

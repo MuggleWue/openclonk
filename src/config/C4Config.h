@@ -200,6 +200,7 @@ public:
 	int32_t HideMsgIRCDangerous;
 	int32_t AlphabeticalSorting; // if set, Folder.txt-sorting is ignored in scenario selection
 	int32_t LastPortraitFolderIdx;
+	std::string LastReleaseNotesVersion;
 	void CompileFunc(StdCompiler *compiler);
 };
 

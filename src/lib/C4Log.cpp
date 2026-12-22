@@ -57,12 +57,12 @@ bool OpenLog()
 	// open
 	sLogFileName = C4CFN_Log; int iLog = 2;
 #ifdef _WIN32
-	while (!(C4LogFile = _fsopen(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), "wt", _SH_DENYWR)))
+	while (!(C4LogFile = _fsopen(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), "at", _SH_DENYWR)))
 #elif defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
 	int fd = 0;
-	while (!(fd = open(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), O_WRONLY | O_CREAT, 0644)) || flock(fd, LOCK_EX|LOCK_NB))
+	while (!(fd = open(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), O_WRONLY | O_CREAT | O_APPEND, 0644)) || flock(fd, LOCK_EX|LOCK_NB))
 #else
-	while (!(C4LogFile = fopen(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), "wb")))
+	while (!(C4LogFile = fopen(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), "ab")))
 #endif
 	{
 		// Already locked by another instance?
@@ -79,8 +79,7 @@ bool OpenLog()
 		sLogFileName = FormatString(C4CFN_LogEx, iLog++);
 	}
 #if !defined(_WIN32) && defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
-	if (ftruncate(fd, 0) != 0) {}
-	C4LogFile = fdopen(fd, "wb");
+	C4LogFile = fdopen(fd, "ab");
 #endif
 	// save start time
 	time(&C4LogStartTime);
@@ -300,17 +299,28 @@ bool DebugLogF(const char *strMessage ...)
 	return DebugLog(message.c_str());
 }
 
+std::string GetLogFilePath()
+{
+	return C4Config::Active().AtUserDataPath(sLogFileName.c_str());
+}
+
+std::optional<std::string> GetLogContents()
+{
+	if (C4LogFile) fflush(C4LogFile);
+	return LoadFileToString(GetLogFilePath().c_str());
+}
+
 size_t GetLogPos()
 {
 	// get current log position
-	return FileSize(sLogFileName.c_str());
+	return FileSize(GetLogFilePath().c_str());
 }
 
 std::optional<std::string> GetLogSection(size_t iStart, size_t iLength)
 {
 	if (!iLength) return std::string();
 	// read section from log file
-	std::optional<std::string> BufOrig = LoadFileToString(sLogFileName.c_str());
+	std::optional<std::string> BufOrig = GetLogContents();
 	if (!BufOrig) return std::nullopt;
 	char *szBuf = BufOrig->data();
 	size_t iSize = BufOrig->size();

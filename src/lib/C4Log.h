@@ -38,6 +38,8 @@ const char *GetFatalError();          // return message that was set as fatal er
 
 size_t GetLogPos(); // get current log position;
 std::optional<std::string> GetLogSection(size_t iStart, size_t iLength); // re-read log data from file
+std::optional<std::string> GetLogContents();
+std::string GetLogFilePath();
 
 // Used to print a backtrace after a crash
 int GetLogFD();

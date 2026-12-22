@@ -18,6 +18,11 @@
 #include "config/C4Config.h"
 #include "game/C4Application.h"
 
+#ifdef OC_PLATFORM_ANDROID
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+#endif
+
 #ifdef _WIN32
 #include "platform/C4windowswrapper.h"
 #include <shellapi.h>
@@ -75,6 +80,44 @@ bool OpenURL(char const*) {return 0;}
 
 #endif
 
+#ifdef _WIN32
+#undef CopyFile
+bool CopyFile(const char *szSource, const char *szTarget, bool FailIfExists);
+#endif
+
+bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
+{
+	if (!szSourcePath) return false;
+#ifdef OC_PLATFORM_ANDROID
+	if (szTargetPath) szTargetPath->clear();
+	JNIEnv *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+	jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+	if (!env || !activity) return false;
+	bool result = false;
+	jclass clazz = env->GetObjectClass(activity);
+	jmethodID method = clazz ? env->GetMethodID(clazz, "exportLogFile", "(Ljava/lang/String;)Z") : nullptr;
+	if (method)
+	{
+		jstring path = env->NewStringUTF(szSourcePath);
+		result = env->CallBooleanMethod(activity, method, path);
+		env->DeleteLocalRef(path);
+	}
+	if (env->ExceptionCheck())
+	{
+		env->ExceptionClear();
+		result = false;
+	}
+	if (clazz) env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+	return result;
+#else
+	if (!szTargetPath) return false;
+	std::string target_path = C4Config::Active().AtUserDataPath("OpenClonk-export.log");
+	if (!CopyFile(szSourcePath, target_path.c_str(), false)) return false;
+	*szTargetPath = target_path;
+	return true;
+#endif
+}
 
 bool RestartApplication(std::vector<const char *> parameters)
 {

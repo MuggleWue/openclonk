@@ -50,4 +50,9 @@
     <string name="touch_control_jump">Jump</string>
     <string name="touch_control_dig">Dig</string>
     <string name="touch_control_next">Next</string>
+
+    <string name="log_export_success">Log saved.</string>
+    <string name="log_export_error">The log could not be saved.</string>
+    <string name="release_notes_title">What is new in %1$s</string>
+    <string name="release_notes_text">• View game logs, errors and crash details in Settings &gt; Log.\n• Logs now remain available across restarts.\n• Export the complete log from the log viewer and choose a download location.</string>
 </resources>

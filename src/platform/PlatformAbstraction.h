@@ -20,6 +20,7 @@
 #ifndef INC_PLATFORMABSTRACTION
 #define INC_PLATFORMABSTRACTION
 
+#include <string>
 #include <vector>
 
 #ifdef HAVE_CONFIG_H
@@ -158,6 +159,8 @@ bool IsGermanSystem();
 
 // open a weblink in an external browser
 bool OpenURL(const char* szURL);
+
+bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath);
 
 // reopen the engine with given parameters
 bool RestartApplication(std::vector<const char *> parameters);

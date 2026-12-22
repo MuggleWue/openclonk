@@ -22,6 +22,7 @@
 #include "C4ForbidLibraryCompilation.h"
 #include "gui/C4Startup.h"
 
+#include "C4Version.h"
 #include "c4group/C4Components.h"
 #include "c4group/C4PackCache.h"
 #include "config/C4Reloc.h"
@@ -288,6 +289,23 @@ void C4Startup::DoStartup()
 
 	// show error dlg if restart
 	ShowPendingError();
+	ShowReleaseNotesIfNeeded();
+}
+
+void C4Startup::ShowReleaseNotes(C4GUI::Screen *pScreen)
+{
+	if (!pScreen) return;
+	pScreen->ShowRemoveDlg(new C4GUI::InfoDialog(LoadResStr("IDS_DLG_RELEASENOTES"), 12, LoadResStr("IDS_MSG_RELEASENOTES")));
+}
+
+void C4Startup::ShowReleaseNotesIfNeeded()
+{
+	if (C4Application::Instance().fNativeMenu) return;
+	C4Config &config = C4Config::Active();
+	if (config.Startup.LastReleaseNotesVersion == C4VERSION) return;
+	config.Startup.LastReleaseNotesVersion = C4VERSION;
+	config.Save();
+	ShowReleaseNotes(C4Application::Instance().pGUI);
 }
 
 void C4Startup::ShowPendingError()

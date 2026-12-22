@@ -886,6 +886,7 @@ void C4ConfigStartup::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(HideMsgIRCDangerous,         "HideMsgIRCDangerous",        0));
 	compiler->Value(mkNamingAdapt(AlphabeticalSorting,         "AlphabeticalSorting",        0));
 	compiler->Value(mkNamingAdapt(LastPortraitFolderIdx,       "LastPortraitFolderIdx",      0));
+	compiler->Value(mkNamingAdapt(LastReleaseNotesVersion,     "LastReleaseNotesVersion",    ""));
 }
 
 void C4Config::CompileFunc(StdCompiler *compiler)

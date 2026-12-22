@@ -42,6 +42,8 @@ protected:
 	{ if (fOK) SaveConfig(false, true); }
 
 	void OnBackBtn(C4GUI::Control *btn) { DoBack(); }
+	void OnLogBtn(C4GUI::Control *btn);
+	void OnReleaseNotesBtn(C4GUI::Control *btn);
 
 	bool SaveConfig(bool fForce, bool fKeepOpen); // save any config fields that are not stored directly; return whether all values are OK
 

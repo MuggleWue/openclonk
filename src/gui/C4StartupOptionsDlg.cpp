@@ -28,8 +28,10 @@
 #include "gui/C4MouseControl.h"
 #include "gui/C4KeyboardInput.h"
 #include "gui/C4StartupMainDlg.h"
+#include "lib/C4Log.h"
 #include "network/C4Network2.h"
 #include "platform/C4GamePadCon.h"
+#include "platform/PlatformAbstraction.h"
 
 #include "graphics/C4DrawGL.h"
 
@@ -131,6 +133,98 @@ namespace
 		pFont->GetTextExtent(szCaption, w, h, true);
 		return C4GUI_FormCheckSize + C4GUI_FormFieldPadding + w + 4;
 	}
+
+	class LogDialog : public C4GUI::FullscreenDialog
+	{
+	private:
+		C4GUI::TextWindow *pLogText;
+		std::unique_ptr<C4KeyBinding> pKeyBack;
+
+		void ReloadLog()
+		{
+			pLogText->ClearText(false);
+			std::optional<std::string> log = GetLogContents();
+			if (!log || log->empty())
+			{
+				pLogText->AddTextLine(LoadResStr("IDS_MSG_LOGEMPTY"), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
+			}
+			else
+			{
+				constexpr size_t max_display_size = 512 * 1024;
+				size_t start = 0;
+				if (log->size() > max_display_size)
+				{
+					start = log->size() - max_display_size;
+					size_t next_line = log->find('\n', start);
+					if (next_line != std::string::npos) start = next_line + 1;
+					else
+					{
+						while (start < log->size() && (static_cast<unsigned char>((*log)[start]) & 0xc0) == 0x80) ++start;
+					}
+					pLogText->AddTextLine(LoadResStr("IDS_MSG_LOGTRUNCATED"), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
+				}
+				size_t line_start = start;
+				while (line_start < log->size())
+				{
+					size_t line_end = log->find_first_of("\r\n", line_start);
+					std::string line = line_end == std::string::npos ? log->substr(line_start) : log->substr(line_start, line_end - line_start);
+					pLogText->AddTextLine(line.empty() ? " " : line.c_str(), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
+					if (line_end == std::string::npos) break;
+					line_start = line_end + 1;
+					if ((*log)[line_end] == '\r' && line_start < log->size() && (*log)[line_start] == '\n') ++line_start;
+				}
+			}
+			pLogText->UpdateHeight();
+			pLogText->ScrollToBottom();
+		}
+
+	public:
+		LogDialog() : C4GUI::FullscreenDialog(LoadResStrNoAmp("IDS_DLG_LOG"), nullptr)
+		{
+			C4CustomKey::CodeList keys;
+			keys.emplace_back(K_BACK); keys.emplace_back(K_LEFT);
+			pKeyBack = std::make_unique<C4KeyBinding>(keys, "StartupLogBack", KEYSCOPE_Gui,
+				new C4GUI::DlgKeyCB<LogDialog>(*this, &LogDialog::KeyBack), C4CustomKey::PRIO_Dlg);
+
+			C4GUI::ComponentAligner caMain(GetContainedClientRect(), 0, 0, true);
+			C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()/8), 0, 0, false);
+			int32_t button_width = caButtons.GetInnerWidth()/3;
+			auto *back = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_BACK"), caButtons.GetGridCell(0, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnBackBtn);
+			back->SetToolTip(LoadResStr("IDS_DLGTIP_LOGBACK"));
+			auto *reload = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_RELOAD"), caButtons.GetGridCell(1, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnReloadBtn);
+			reload->SetToolTip(LoadResStr("IDS_DLGTIP_LOGRELOAD"));
+			auto *export_button = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_LOGEXPORT"), caButtons.GetGridCell(2, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnExportBtn);
+			export_button->SetToolTip(LoadResStr("IDS_DLGTIP_LOGEXPORT"));
+
+			pLogText = EmplaceElement<C4GUI::TextWindow>(caMain.GetAll(), 0, 0, 0, 10000, 1024*1024, "", false, nullptr, 0, false);
+			pLogText->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
+			ReloadLog();
+		}
+
+		bool KeyBack() { Close(false); return true; }
+		void OnBackBtn(C4GUI::Control *btn) { Close(false); }
+		void OnReloadBtn(C4GUI::Control *btn) { ReloadLog(); }
+		void OnExportBtn(C4GUI::Control *btn)
+		{
+			std::string source = GetLogFilePath();
+			std::string target;
+			if (!ExportLogFile(source.c_str(), &target))
+			{
+				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGEXPORTERROR"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
+				return;
+			}
+			if (!target.empty())
+			{
+				std::string message = FormatString(LoadResStr("IDS_MSG_LOGEXPORTSUCCESS"), target.c_str());
+				GetScreen()->ShowMessageModal(message.c_str(), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Notify);
+			}
+		}
+
+	protected:
+		bool OnEnter() override { return false; }
+		bool OnEscape() override { Close(false); return true; }
+		const char *GetID() override { return "LogDialog"; }
+	};
 }
 
 // ------------------------------------------------
@@ -807,6 +901,10 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	C4GUI::CallbackButton<C4StartupOptionsDlg> *btn;
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_BACK"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_LOG"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnLogBtn));
+	btn->SetToolTip(LoadResStr("IDS_DLGTIP_LOG"));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_RELEASENOTES"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnReleaseNotesBtn));
+	btn->SetToolTip(LoadResStr("IDS_DLGTIP_RELEASENOTES"));
 
 	// main config area tabular
 	pOptionsTabular = new C4GUI::Tabular(caConfigArea.GetAll(), C4GUI::Tabular::tbLeft);
@@ -1040,6 +1138,16 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 
 	// initial focus is on tab selection
 	SetFocus(pOptionsTabular, false);
+}
+
+void C4StartupOptionsDlg::OnLogBtn(C4GUI::Control *btn)
+{
+	GetScreen()->ShowRemoveDlg(new LogDialog());
+}
+
+void C4StartupOptionsDlg::OnReleaseNotesBtn(C4GUI::Control *btn)
+{
+	C4Startup::ShowReleaseNotes(GetScreen());
 }
 
 void C4StartupOptionsDlg::OnClosed(bool fOK)

@@ -2,6 +2,7 @@ package org.openclonk.app
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.transition.Fade
@@ -18,6 +19,11 @@ import org.openclonk.app.ui.TouchTheme
 import kotlin.math.min
 
 class StartActivity : Activity() {
+    companion object {
+        private const val RELEASE_NOTES_PREFS = "release-notes"
+        private const val RELEASE_NOTES_VERSION = "seen-version-code"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
@@ -98,6 +104,20 @@ class StartActivity : Activity() {
         card.alpha = 0f
         card.translationY = TouchTheme.dp(this, 24f).toFloat()
         card.animate().alpha(1f).translationY(0f).setDuration(350).start()
+        showReleaseNotesIfNeeded()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showReleaseNotesIfNeeded() {
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        val preferences = getSharedPreferences(RELEASE_NOTES_PREFS, MODE_PRIVATE)
+        if (preferences.getInt(RELEASE_NOTES_VERSION, 0) == packageInfo.versionCode) return
+        preferences.edit().putInt(RELEASE_NOTES_VERSION, packageInfo.versionCode).apply()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.release_notes_title, packageInfo.versionName))
+            .setMessage(R.string.release_notes_text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun addText(

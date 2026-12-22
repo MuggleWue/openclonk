@@ -144,6 +144,8 @@ public:
 	static void InitStartup();
 	static void ResumeStartup(); // return directly to startup menu without unloading/reloading
 	static void CloseStartup();
+	static void ShowReleaseNotes(C4GUI::Screen *pScreen);
+	static void ShowReleaseNotesIfNeeded();
 	static bool IsOpen() { return pInstance && pInstance->fInStartup; }
 	static bool SetStartScreen(const char *szScreen, const char *szSubDialog=nullptr); // set screen that is shown first by case insensitive identifier
 	static void SetLastPlayedScenario(const std::string &filename) { sLastPlayedScenario = filename; }

@@ -138,19 +138,21 @@ tools/android/build_dependencies.sh
 
 ## Native touch start screen
 
-The app now opens a native, portrait `StartActivity` with the original
+The app opens a native, landscape `StartActivity` with the original
 `Loader1.jpg` menu background and `StartupLogo.png`, large touch targets,
-translucent panels, ripple feedback and fade/slide transitions. Its buttons
-open the existing engine screens directly through the `--startup` argument
-(scenario selection, network, options, players, mods and about), so the
-established game logic remains in C++. The game itself stays in landscape
-`MainActivity`. Original graphics are copied from `planet/` into Android
-assets by `tools/android/pack_game_data.py`.
+translucent panels, ripple feedback and fade/slide transitions. Button columns
+keep the actions accessible at landscape display heights. Its buttons open the
+existing engine screens directly through the `--startup` argument (scenario
+selection, network, options, players, mods and about), so the established game
+logic remains in C++. All native menus and the game in `MainActivity` use
+landscape orientation consistently. Original graphics are copied from
+`planet/` into Android assets by `tools/android/pack_game_data.py`.
 
-`TutorialActivity` provides swipeable gesture cards with original game icons
-and large navigation buttons, including a persistent main-menu button.
-`PracticeActivity` then lets the user try tap, long press, drag, two-finger
-pan and pinch directly on an interactive area; every step can also be skipped.
+`TutorialActivity` provides swipeable horizontal gesture cards with original
+game icons and large navigation buttons, including a persistent main-menu
+button. `PracticeActivity` then lets the user try tap, long press, drag,
+two-finger pan and pinch directly on an interactive area with compact
+landscape navigation; every step can also be skipped.
 Strings are provided in English and German. These screens use only Android
 framework APIs and add no library dependencies. Engine screens launched from
 the native menu receive `--android-native-menu`; navigating back to the classic

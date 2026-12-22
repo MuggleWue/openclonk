@@ -26,13 +26,13 @@ class PracticeActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(
-                TouchTheme.dp(this@PracticeActivity, 20f),
-                TouchTheme.dp(this@PracticeActivity, 20f),
-                TouchTheme.dp(this@PracticeActivity, 20f),
-                TouchTheme.dp(this@PracticeActivity, 20f)
+                TouchTheme.dp(this@PracticeActivity, 12f),
+                TouchTheme.dp(this@PracticeActivity, 12f),
+                TouchTheme.dp(this@PracticeActivity, 12f),
+                TouchTheme.dp(this@PracticeActivity, 12f)
             )
         }
-        val title = TouchTheme.text(this, getString(R.string.practice_title), 28f, bold = true)
+        val title = TouchTheme.text(this, getString(R.string.practice_title), 24f, bold = true)
         title.gravity = Gravity.CENTER
         root.addView(title)
 
@@ -42,8 +42,8 @@ class PracticeActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = TouchTheme.dp(this@PracticeActivity, 8f)
-            bottomMargin = TouchTheme.dp(this@PracticeActivity, 12f)
+            topMargin = TouchTheme.dp(this@PracticeActivity, 4f)
+            bottomMargin = TouchTheme.dp(this@PracticeActivity, 8f)
         }
         root.addView(progressView)
 
@@ -55,7 +55,7 @@ class PracticeActivity : Activity() {
                 0,
                 1f
             ).apply {
-                bottomMargin = TouchTheme.dp(this@PracticeActivity, 16f)
+                bottomMargin = TouchTheme.dp(this@PracticeActivity, 8f)
             }
         )
 
@@ -66,7 +66,13 @@ class PracticeActivity : Activity() {
         val mainMenuButton = TouchTheme.button(this, getString(R.string.tutorial_main_menu), true) {
             AppNavigation.returnToStart(this@PracticeActivity)
         }
-        root.addView(mainMenuButton)
+        mainMenuButton.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ).apply {
+            rightMargin = TouchTheme.dp(this@PracticeActivity, 4f)
+        }
         skipButton = TouchTheme.button(this, getString(R.string.practice_skip)) {
             practiceView.skip()
         }
@@ -75,6 +81,7 @@ class PracticeActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         ).apply {
+            leftMargin = TouchTheme.dp(this@PracticeActivity, 4f)
             rightMargin = TouchTheme.dp(this@PracticeActivity, 4f)
         }
         val cardsButton = TouchTheme.button(this, getString(R.string.practice_cards), true) {
@@ -87,6 +94,7 @@ class PracticeActivity : Activity() {
         ).apply {
             leftMargin = TouchTheme.dp(this@PracticeActivity, 4f)
         }
+        navigation.addView(mainMenuButton)
         navigation.addView(skipButton)
         navigation.addView(cardsButton)
         root.addView(navigation)

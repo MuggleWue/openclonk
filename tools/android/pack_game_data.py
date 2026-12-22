@@ -5,7 +5,7 @@ Uses the host c4group with the same packing and validation as the Web port
 
   android/app/src/main/assets/game-data.zip      packed game groups
   android/app/src/main/assets/game-data.version  content stamp
-  android/app/src/main/assets/menu/              original menu graphics
+  android/app/src/main/assets/menu/              original menu graphics and fonts
 
 The Kotlin shell (MainActivity) extracts the zip to the app-private game
 directory on first start and whenever the stamp changes; the engine is
@@ -25,9 +25,11 @@ from pack_assets import GROUPS, MUSIC_GROUP, MUSIC_ENTRIES, pack_group
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
-MENU_GRAPHICS = {
+MENU_ASSETS = {
     "start-background.jpg": "Graphics.ocg/Loader1.jpg",
     "start-logo.png": "Graphics.ocg/StartupLogo.png",
+    "Inter.ttf": "Graphics.ocg/Inter.ttf",
+    "Inter-Bold.ttf": "Graphics.ocg/Inter-Bold.ttf",
 }
 
 
@@ -52,9 +54,9 @@ def main():
     missing = groups.keys() - source_groups.keys()
     if missing:
         raise ValueError(f"Missing case-exact groups in {planet}: {', '.join(sorted(missing))}")
-    missing_menu = [source for source in MENU_GRAPHICS.values() if not (planet / source).is_file()]
+    missing_menu = [source for source in MENU_ASSETS.values() if not (planet / source).is_file()]
     if missing_menu:
-        raise ValueError(f"Missing menu graphics in {planet}: {', '.join(missing_menu)}")
+        raise ValueError(f"Missing menu assets in {planet}: {', '.join(missing_menu)}")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".android-stage-") as work:
@@ -73,12 +75,12 @@ def main():
     menu_output = args.menu_output.resolve()
     menu_output.mkdir(parents=True, exist_ok=True)
     for old_file in menu_output.iterdir():
-        if old_file.is_file() and old_file.name not in MENU_GRAPHICS:
+        if old_file.is_file() and old_file.name not in MENU_ASSETS:
             old_file.unlink()
-    for target, source in MENU_GRAPHICS.items():
+    for target, source in MENU_ASSETS.items():
         shutil.copyfile(planet / source, menu_output / target)
     print(f"Packed {len(groups)} groups -> {output} (version {version[:12]})")
-    print(f"Copied {len(MENU_GRAPHICS)} original menu graphics -> {menu_output}")
+    print(f"Copied {len(MENU_ASSETS)} original menu assets -> {menu_output}")
 
 
 if __name__ == "__main__":

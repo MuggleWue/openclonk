@@ -1319,6 +1319,7 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	bool fEnabled = pScenListEntry->CanOpen(sIgnore, bIgnore) && !pScenListEntry->IsGrayed();
 	// calc height
 	int32_t iHeight = rUseFont.GetLineHeight() + 2 * IconLabelSpacing;
+	if (C4GUI::MenuDesign::IsCompact()) iHeight = std::max<int32_t>(iHeight, C4GUI::MenuDesign::TouchTargetHeight());
 	// create subcomponents
 	pIcon = new C4GUI::Picture(C4Rect(0, 0, iHeight, iHeight), true);
 	pIcon->SetFacet(pScenListEntry->GetIconFacet());
@@ -1424,14 +1425,25 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 
 	// screen calculations
 	UpdateSize();
+	const C4Rect rcClient = GetClientRect();
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	const bool fCompactLandscape = fCompact && rcClient.Wdt > rcClient.Hgt;
+	const int32_t iOptionCount = fNetwork ? 6 : 2;
+	const int32_t iCompactAreaW = std::max(0, rcClient.Wdt-16);
+	const int32_t iCompactNavW = std::max(80, std::min(128, iCompactAreaW/6));
+	const int32_t iCompactCenterW = iCompactAreaW-2*iCompactNavW-16;
+	const int32_t iOptionsRowW = iOptionCount*48+(iOptionCount-1)*8;
+	const bool fFullOptionsFit = iCompactAreaW >= iOptionsRowW;
+	const bool fCenterOptionsFit = iCompactCenterW >= iOptionsRowW;
+	const int32_t iCompactButtonAreaH = fCompactLandscape ? (fCenterOptionsFit ? 64 : (fFullOptionsFit ? 120 : 180)) : (fFullOptionsFit ? 128 : 180);
 	int32_t iButtonWidth,iCaptionFontHgt;
-	int iButtonHeight = C4GUI_ButtonHgt;
-	int iBookPageWidth;
-	int iExtraHPadding = rcBounds.Wdt >= 700 ? rcBounds.Wdt/50 : 0;
+	int iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
+	int iBookPageWidth = 0;
+	int iExtraHPadding = !fCompact && rcBounds.Wdt >= 700 ? rcBounds.Wdt/50 : 0;
 	C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
 	iButtonWidth *= 3;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight()/8),rcBounds.Wdt/(rcBounds.Wdt >= 700 ? 128 : 256),0);
+	C4GUI::ComponentAligner caMain(rcClient, 0,0, true);
+	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : caMain.GetHeight()/8),fCompact ? 8 : rcBounds.Wdt/(rcBounds.Wdt >= 700 ? 128 : 256),0);
 	C4Rect rcMap = caMain.GetCentered(caMain.GetWidth(), caMain.GetHeight());
 
 	// tabular for different scenario selection designs
@@ -1444,8 +1456,29 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	/* C4GUI::Tabular::Sheet *pSheetMap = */ pScenSelStyleTabular->AddSheet(nullptr);
 
 	// scenario selection list
-	C4GUI::ComponentAligner caBook(pSheetBook->GetClientRect(), caMain.GetWidth()/20, caMain.GetHeight()/20, true);
-	C4GUI::ComponentAligner caBookLeft(caBook.GetFromLeft(iBookPageWidth=caBook.GetWidth()*4/9+4-iExtraHPadding*2), 0,5);
+	C4GUI::ComponentAligner caBook(pSheetBook->GetClientRect(), fCompact ? 8 : caMain.GetWidth()/20, fCompact ? 8 : caMain.GetHeight()/20, true);
+	C4Rect rcBookArea = caBook.GetAll();
+	C4Rect rcBookLeft, bounds;
+	if (fCompactLandscape)
+	{
+		const int32_t iListW = (rcBookArea.Wdt-8)*52/100;
+		rcBookLeft = C4Rect(rcBookArea.x, rcBookArea.y, iListW, rcBookArea.Hgt);
+		bounds = C4Rect(rcBookArea.x+iListW+8, rcBookArea.y, std::max(0, rcBookArea.Wdt-iListW-8), rcBookArea.Hgt);
+	}
+	else if (fCompact)
+	{
+		const int32_t iGap = 8;
+		const int32_t iListH = rcBookArea.Hgt*52/100;
+		rcBookLeft = C4Rect(rcBookArea.x, rcBookArea.y, rcBookArea.Wdt, iListH);
+		bounds = C4Rect(rcBookArea.x, rcBookArea.y+iListH+iGap, rcBookArea.Wdt, std::max(0, rcBookArea.Hgt-iListH-iGap));
+	}
+	else
+	{
+		C4GUI::ComponentAligner caBookPages(rcBookArea, 0, 0, true);
+		rcBookLeft = caBookPages.GetFromLeft(iBookPageWidth=caBookPages.GetWidth()*4/9+4-iExtraHPadding*2);
+		bounds = caBookPages.GetFromRight(iBookPageWidth);
+	}
+	C4GUI::ComponentAligner caBookLeft(rcBookLeft, 0,5);
 
 	CStdFont &rScenSelCaptionFont = C4Startup::Get()->Graphics.BookFontTitle;
 	pScenSelCaption = new C4GUI::Label("", caBookLeft.GetFromTop(rScenSelCaptionFont.GetLineHeight()), ACenter, ClrScenarioItem, &rScenSelCaptionFont, false);
@@ -1458,7 +1491,7 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	int32_t height;
 	C4Application::Instance().GraphicsResource.TextFont.GetTextExtent(labelText, width, height, true);
 	// as high as the form fields; the wooden label is drawn zoomed to that height
-	C4GUI::ComponentAligner caSearchBar(caBookLeft.GetFromBottom(C4GUI_FormFieldHgt), 0, 0);
+	C4GUI::ComponentAligner caSearchBar(caBookLeft.GetFromBottom(fCompact ? 48 : C4GUI_FormFieldHgt), 0, 0);
 	auto *searchLabel = new C4GUI::WoodenLabel(labelText, caSearchBar.GetFromLeft(width + 24), C4GUI_Caption2FontClr, &C4Application::Instance().GraphicsResource.TextFont);
 	searchLabel->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHLIST"));
 	pSheetBook->AddElement(searchLabel);
@@ -1482,7 +1515,6 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	pSheetBook->AddElement(pScenSelProgressInfoLabel);
 
 	// right side of book: Displaying current selection
-	C4Rect bounds = caBook.GetFromRight(iBookPageWidth);
 	const int32_t AvailWidth = bounds.Wdt;
 	const int32_t AvailHeight = 2 * bounds.Hgt / 5;
 	int32_t PictureWidth, PictureHeight;
@@ -1508,18 +1540,38 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	pSelectionOptions->SetVisibility(false);
 	pSheetBook->AddElement(pSelectionOptions);
 
-	// back button
+	C4Rect rcBack, rcOpen, rcOptions;
+	if (fCompactLandscape && fCenterOptionsFit)
+	{
+		C4Rect rcArea = caButtonArea.GetAll();
+		const int32_t iNavW = std::max(80, std::min(128, rcArea.Wdt/6));
+		const int32_t iY = rcArea.y+(rcArea.Hgt-iButtonHeight)/2;
+		rcBack = C4Rect(rcArea.x, iY, iNavW, iButtonHeight);
+		rcOptions = C4Rect(rcArea.x+iNavW+8, iY, std::max(0, rcArea.Wdt-2*iNavW-16), 48);
+		rcOpen = C4Rect(rcArea.x+rcArea.Wdt-iNavW, iY, iNavW, iButtonHeight);
+	}
+	else if (fCompact)
+	{
+		C4Rect rcArea = caButtonArea.GetAll();
+		const int32_t iHalfW = (rcArea.Wdt-8)/2;
+		rcBack = C4Rect(rcArea.x, rcArea.y, iHalfW, iButtonHeight);
+		rcOpen = C4Rect(rcArea.x+iHalfW+8, rcArea.y, iHalfW, iButtonHeight);
+		rcOptions = C4Rect(rcArea.x, rcArea.y+iButtonHeight+8, rcArea.Wdt, std::max(48, rcArea.Hgt-iButtonHeight-8));
+	}
+	else
+	{
+		rcBack = caButtonArea.GetFromLeft(iButtonWidth, iButtonHeight);
+		rcOpen = caButtonArea.GetFromRight(iButtonWidth, iButtonHeight);
+		rcOptions = caButtonArea.GetAll();
+	}
 	C4GUI::CallbackButton<C4StartupScenSelDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr("IDS_BTN_BACK"), caButtonArea.GetFromLeft(iButtonWidth, iButtonHeight), &C4StartupScenSelDlg::OnBackBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr("IDS_BTN_BACK"), rcBack, &C4StartupScenSelDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
 	AddElement(btn);
-	// next button
-	pOpenBtn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr("IDS_BTN_OPEN"), caButtonArea.GetFromRight(iButtonWidth, iButtonHeight), &C4StartupScenSelDlg::OnNextBtn);
+	pOpenBtn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr("IDS_BTN_OPEN"), rcOpen, &C4StartupScenSelDlg::OnNextBtn);
 	pOpenBtn->SetToolTip(LoadResStr("IDS_DLGTIP_SCENSELNEXT"));
-	// game options boxes
-	pGameOptionButtons = new C4GameOptionButtons(caButtonArea.GetAll(), fNetwork, true, false);
+	pGameOptionButtons = new C4GameOptionButtons(rcOptions, fNetwork, true, false);
 	AddElement(pGameOptionButtons);
-	// next button adding
 	AddElement(pOpenBtn);
 
 	// dlg starts with focus on listbox

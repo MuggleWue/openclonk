@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -37,6 +38,21 @@ object TouchTheme {
     const val PanelCornerDp = 24f
     const val ButtonCornerDp = 16f
     const val TouchTargetDp = 52f
+
+    private var regularTypeface: Typeface? = null
+    private var boldTypeface: Typeface? = null
+
+    fun uiTypeface(context: Context, bold: Boolean = false): Typeface {
+        val cached = if (bold) boldTypeface else regularTypeface
+        if (cached != null) return cached
+        val loaded = try {
+            Typeface.createFromAsset(context.assets, if (bold) "menu/Inter-Bold.ttf" else "menu/Inter.ttf")
+        } catch (_: Exception) {
+            if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+        if (bold) boldTypeface = loaded else regularTypeface = loaded
+        return loaded
+    }
 
     fun dp(context: Context, value: Float): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
@@ -83,7 +99,7 @@ object TouchTheme {
             text = value
             setTextColor(color)
             textSize = sizeSp
-            setTypeface(typeface, if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            setTypeface(uiTypeface(context, bold))
             setLineSpacing(dp(context, 4f).toFloat(), 1f)
         }
 
@@ -105,6 +121,7 @@ object TouchTheme {
             text = value
             setTextColor(TextPrimary)
             textSize = if (secondary) 16f else 18f
+            setTypeface(uiTypeface(context, !secondary))
             gravity = Gravity.CENTER
             minHeight = dp(context, if (secondary) TouchTargetDp else 60f)
             setPadding(dp(context, 18f), dp(context, 10f), dp(context, 18f), dp(context, 10f))

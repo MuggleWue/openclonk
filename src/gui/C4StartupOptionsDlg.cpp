@@ -53,15 +53,16 @@ namespace
 		CStdFont *pFont;
 		int32_t x, y, wdt, label_wdt;
 		bool fFirst = true;
+		bool fStackLabels;
 	public:
-		FormLayout(C4GUI::Window *pPage, CStdFont *pFont, int32_t x, int32_t y, int32_t wdt, int32_t label_wdt, bool fContinued = false)
-			: pPage(pPage), pFont(pFont), x(x), y(y), wdt(wdt), label_wdt(label_wdt), fFirst(!fContinued) {}
+		FormLayout(C4GUI::Window *pPage, CStdFont *pFont, int32_t x, int32_t y, int32_t wdt, int32_t label_wdt, bool fContinued = false, bool fStackLabels = false)
+			: pPage(pPage), pFont(pFont), x(x), y(y), wdt(wdt), label_wdt(label_wdt), fFirst(!fContinued), fStackLabels(fStackLabels && label_wdt > 0) {}
 
 		int32_t GetY() const { return y; }
 		void SetY(int32_t new_y) { y = new_y; }
 		int32_t GetX() const { return x; }
 		int32_t GetWidth() const { return wdt; }
-		int32_t GetLabelWidth() const { return label_wdt; }
+		int32_t GetLabelWidth() const { return fStackLabels ? 0 : label_wdt; }
 		void Gap(int32_t hgt) { y += hgt; }
 
 		// width of a label column that fits all given label texts
@@ -91,17 +92,21 @@ namespace
 		}
 
 		// row with a label on the left; returns the area of the control
-		C4Rect Row(const char *szLabel, const char *szToolTip = nullptr, int32_t control_wdt = -1, int32_t hgt = C4GUI_FormFieldHgt)
+		C4Rect Row(const char *szLabel, const char *szToolTip = nullptr, int32_t control_wdt = -1, int32_t hgt = 0)
 		{
+			if (hgt <= 0) hgt = C4GUI::MenuDesign::FormFieldHeight();
 			if (szLabel)
 			{
 				const int32_t font_hgt = pFont->GetFontHeight();
-				auto *pLabel = new C4GUI::Label(FormLabelText(szLabel).c_str(), C4Rect(x, y + (hgt - font_hgt)/2, label_wdt, font_hgt), ALeft, C4StartupFontClr, pFont, false, false);
+				const int32_t label_y = fStackLabels ? y : y + (hgt - font_hgt)/2;
+				auto *pLabel = new C4GUI::Label(FormLabelText(szLabel).c_str(), C4Rect(x, label_y, fStackLabels ? wdt : label_wdt, font_hgt), ALeft, C4StartupFontClr, pFont, false, false);
 				if (szToolTip) pLabel->SetToolTip(szToolTip);
 				pPage->AddElement(pLabel);
+				if (fStackLabels) y += font_hgt + 2;
 			}
-			const int32_t avail_wdt = wdt - label_wdt;
-			C4Rect rc(x + label_wdt, y, control_wdt < 0 ? avail_wdt : std::min(control_wdt, avail_wdt), hgt);
+			const int32_t control_label_wdt = fStackLabels ? 0 : label_wdt;
+			const int32_t avail_wdt = wdt - control_label_wdt;
+			C4Rect rc(x + control_label_wdt, y, control_wdt < 0 ? avail_wdt : std::min(control_wdt, avail_wdt), hgt);
 			y += hgt + C4GUI_FormRowSpacing;
 			fFirst = false;
 			return rc;
@@ -110,11 +115,42 @@ namespace
 		// row for a checkbox; indented to the control column if fIndent
 		C4Rect CheckRow(bool fIndent)
 		{
-			const int32_t indent = fIndent ? label_wdt : 0;
-			C4Rect rc(x + indent, y, wdt - indent, std::max<int32_t>(C4GUI_FormCheckSize + 4, pFont->GetFontHeight()));
+			const int32_t indent = fIndent && !fStackLabels ? label_wdt : 0;
+			C4Rect rc(x + indent, y, wdt - indent, std::max<int32_t>(C4GUI::MenuDesign::FormFieldHeight(), std::max<int32_t>(C4GUI_FormCheckSize + 4, pFont->GetFontHeight())));
 			y += rc.Hgt + C4GUI_FormRowSpacing;
 			fFirst = false;
 			return rc;
+		}
+
+		C4Rect CustomRow(int32_t hgt)
+		{
+			C4Rect rc(x, y, wdt, hgt);
+			y += hgt + C4GUI_FormRowSpacing;
+			fFirst = false;
+			return rc;
+		}
+	};
+
+	class OptionsPage
+	{
+		C4GUI::Window *pPage;
+		C4GUI::ScrollWindow *pScroll;
+	public:
+		OptionsPage(C4GUI::Window *pParent, bool fCompact) : pPage(pParent), pScroll(nullptr)
+		{
+			if (!fCompact) return;
+			const C4Rect rc = pParent->GetContainedClientRect();
+			pScroll = new C4GUI::ScrollWindow(pParent);
+			pScroll->SetDecoration(nullptr, true);
+			pScroll->SetClientHeight(rc.Hgt);
+			pPage = pScroll;
+		}
+
+		C4GUI::Window *Get() const { return pPage; }
+		C4Rect GetClientRect() const { return pPage->GetContainedClientRect(); }
+		void Finish(int32_t iContentHeight)
+		{
+			if (pScroll) pScroll->SetClientHeight(std::max(pScroll->GetBounds().Hgt, iContentHeight));
 		}
 	};
 
@@ -186,14 +222,16 @@ namespace
 			pKeyBack = std::make_unique<C4KeyBinding>(keys, "StartupLogBack", KEYSCOPE_Gui,
 				new C4GUI::DlgKeyCB<LogDialog>(*this, &LogDialog::KeyBack), C4CustomKey::PRIO_Dlg);
 
+			const bool fCompact = C4GUI::MenuDesign::IsCompact();
 			C4GUI::ComponentAligner caMain(GetContainedClientRect(), 0, 0, true);
-			C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()/8), 0, 0, false);
+			C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(fCompact ? 64 : caMain.GetHeight()/8), 0, 0, false);
 			int32_t button_width = caButtons.GetInnerWidth()/3;
-			auto *back = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_BACK"), caButtons.GetGridCell(0, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnBackBtn);
+			const int32_t button_height = C4GUI::MenuDesign::TouchTargetHeight();
+			auto *back = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_BACK"), caButtons.GetGridCell(0, 3, 0, 1, button_width, button_height, true), &LogDialog::OnBackBtn);
 			back->SetToolTip(LoadResStr("IDS_DLGTIP_LOGBACK"));
-			auto *reload = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_RELOAD"), caButtons.GetGridCell(1, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnReloadBtn);
+			auto *reload = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_RELOAD"), caButtons.GetGridCell(1, 3, 0, 1, button_width, button_height, true), &LogDialog::OnReloadBtn);
 			reload->SetToolTip(LoadResStr("IDS_DLGTIP_LOGRELOAD"));
-			auto *export_button = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_LOGEXPORT"), caButtons.GetGridCell(2, 3, 0, 1, button_width, C4GUI_ButtonHgt, true), &LogDialog::OnExportBtn);
+			auto *export_button = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_LOGEXPORT"), caButtons.GetGridCell(2, 3, 0, 1, button_width, button_height, true), &LogDialog::OnExportBtn);
 			export_button->SetToolTip(LoadResStr("IDS_DLGTIP_LOGEXPORT"));
 
 			pLogText = EmplaceElement<C4GUI::TextWindow>(caMain.GetAll(), 0, 0, 0, 10000, 1024*1024, "", false, nullptr, 0, false);
@@ -244,7 +282,7 @@ void C4StartupOptionsDlg::SmallButton::DrawElement(C4TargetFacet &cgo)
 
 int32_t C4StartupOptionsDlg::SmallButton::GetDefaultButtonHeight()
 {
-	return C4GUI_FormFieldHgt;
+	return C4GUI::MenuDesign::FormFieldHeight();
 }
 
 
@@ -489,6 +527,7 @@ C4StartupOptionsDlg::ControlConfigListBox::ListItem::ListItem(ControlConfigListB
 	int32_t margin = 2;
 	// adding to listbox will size the element horizontally and move to proper position
 	int32_t height = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight() + 2 * margin;
+	if (C4GUI::MenuDesign::IsCompact()) height = std::max<int32_t>(height, 48);
 	SetBounds(C4Rect(0,0,42,height));
 	parent_list->InsertElement(this, nullptr);
 	int32_t name_col_width = GetBounds().Wdt * 2/3;
@@ -620,6 +659,7 @@ C4StartupOptionsDlg::ControlConfigArea::ControlConfigArea(const C4Rect &rcArea, 
 	int32_t iCtrlSetHMargin = 5, iCtrlSetVMargin = 5;
 	int32_t iCtrlSetBtnWdt = Clamp<int32_t>((iCtrlSetWdt - iMaxControlSets*iCtrlSetHMargin*2) / iMaxControlSets, 5, fctCtrlDefPic.Wdt);
 	int32_t iCtrlSetBtnHgt = fctCtrlDefPic.GetHeightByWidth(iCtrlSetBtnWdt);
+	if (C4GUI::MenuDesign::IsCompact()) iCtrlSetBtnHgt = std::max<int32_t>(iCtrlSetBtnHgt, 48);
 	iCtrlSetHMargin = (iCtrlSetWdt - iCtrlSetBtnWdt*iMaxControlSets) / (iMaxControlSets*2);
 	C4GUI::ComponentAligner caKeyboardSetSel(caArea.GetFromTop(2*iCtrlSetVMargin+iCtrlSetBtnHgt), iCtrlSetHMargin, iCtrlSetVMargin);
 	const char *szCtrlSetHotkeys = "1234567890"; /* 2do */
@@ -763,14 +803,26 @@ C4StartupOptionsDlg::NetworkServerAddressConfig::NetworkServerAddressConfig(cons
 	// ctor
 	CStdFont *pUseFont = &(C4Startup::Get()->Graphics.BookFont);
 	SetBounds(rcBounds);
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	pEnableCheck = new C4GUI::CheckBox(caMain.GetFromLeft(iTabWidth), szName, !!*piConfigEnableValue);
+	const int32_t iFieldHgt = C4GUI::MenuDesign::FormFieldHeight();
+	const bool fStack = C4GUI::MenuDesign::IsCompact() && rcBounds.Wdt < 600 && rcBounds.Hgt >= 2*iFieldHgt+4;
+	C4Rect rcCheck, rcAddress;
+	if (fStack)
+	{
+		rcCheck = C4Rect(0, 0, rcBounds.Wdt, iFieldHgt);
+		rcAddress = C4Rect(0, iFieldHgt+4, rcBounds.Wdt, std::max(0, rcBounds.Hgt-iFieldHgt-4));
+	}
+	else
+	{
+		const int32_t iCheckW = std::max(0, std::min(iTabWidth, rcBounds.Wdt));
+		rcCheck = C4Rect(0, 0, iCheckW, rcBounds.Hgt);
+		rcAddress = C4Rect(iCheckW+C4GUI_FormFieldPadding, 0, std::max(0, rcBounds.Wdt-iCheckW-C4GUI_FormFieldPadding), rcBounds.Hgt);
+	}
+	pEnableCheck = new C4GUI::CheckBox(rcCheck, szName, !!*piConfigEnableValue);
 	pEnableCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 	pEnableCheck->SetFormStyle();
 	pEnableCheck->SetOnChecked(new C4GUI::CallbackHandler<C4StartupOptionsDlg::NetworkServerAddressConfig>(this, &C4StartupOptionsDlg::NetworkServerAddressConfig::OnEnabledCheckChange));
 	AddElement(pEnableCheck);
-	caMain.ExpandLeft(-C4GUI_FormFieldPadding);
-	pAddressEdit = new C4GUI::Edit(caMain.GetAll(), true);
+	pAddressEdit = new C4GUI::Edit(rcAddress, true);
 	pAddressEdit->SetFont(pUseFont);
 	pAddressEdit->SetFormStyle();
 	pAddressEdit->InsertText(szConfigAddressValue->c_str(), false);
@@ -874,7 +926,8 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 {
 	// ctor
 	UpdateSize();
-	bool fSmall = (GetClientRect().Wdt < 750);
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	bool fSmall = fCompact || (GetClientRect().Wdt < 750);
 	CStdFont *pUseFont = &(C4Startup::Get()->Graphics.BookFont);
 
 	// key bindings
@@ -889,13 +942,14 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 
 	// screen calculations
 	int32_t iButtonWidth,iCaptionFontHgt;
-	int32_t iButtonHeight = C4GUI_ButtonHgt;
+	int32_t iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
 	C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
 	iButtonWidth *= 3;
 	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight()/(fSmall ? 20 : 7)),0,0);
-	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(caMain.GetWidth()*7/8, iButtonHeight),0,0);
-	C4GUI::ComponentAligner caConfigArea(caMain.GetAll(), fSmall ? 0 : (caMain.GetWidth()*69/1730), fSmall ? 0 : (caMain.GetHeight()/200));
+	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? 64 : caMain.GetHeight()/(fSmall ? 20 : 7)),0,0);
+	if (fCompact) iButtonWidth = (caButtonArea.GetWidth() - 16) / 3;
+	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(fCompact ? caButtonArea.GetWidth() : caMain.GetWidth()*7/8, iButtonHeight),fCompact ? 8 : 0,0);
+	C4GUI::ComponentAligner caConfigArea(caMain.GetAll(), fCompact ? 8 : (fSmall ? 0 : (caMain.GetWidth()*69/1730)), fCompact ? 8 : (fSmall ? 0 : (caMain.GetHeight()/200)));
 
 	// back button
 	C4GUI::CallbackButton<C4StartupOptionsDlg> *btn;
@@ -907,7 +961,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_RELEASENOTES"));
 
 	// main config area tabular
-	pOptionsTabular = new C4GUI::Tabular(caConfigArea.GetAll(), C4GUI::Tabular::tbLeft);
+	pOptionsTabular = new C4GUI::Tabular(caConfigArea.GetAll(), fCompact ? C4GUI::Tabular::tbTop : C4GUI::Tabular::tbLeft);
 	if (!C4GUI::MenuDesign::IsEnabled(this))
 		pOptionsTabular->SetGfx(&C4Startup::Get()->Graphics.fctDlgPaper, &C4Startup::Get()->Graphics.fctOptionsTabClip, &C4Startup::Get()->Graphics.fctOptionsIcons, &C4Startup::Get()->Graphics.BookSmallFont, true);
 	AddElement(pOptionsTabular);
@@ -917,32 +971,35 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	C4GUI::Tabular::Sheet *pSheetControls= pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_CONTROLS"), 3);
 	C4GUI::Tabular::Sheet *pSheetNetwork  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_NETWORK") , 5);
 
+	OptionsPage pageGeneral(pSheetGeneral, fCompact), pageGraphics(pSheetGraphics, fCompact), pageSound(pSheetSound, fCompact), pageNetwork(pSheetNetwork, fCompact);
+	C4GUI::Window *pGeneralPage = pageGeneral.Get(), *pGraphicsPage = pageGraphics.Get(), *pSoundPage = pageSound.Get(), *pNetworkPage = pageNetwork.Get();
 	C4GUI::CheckBox *pCheck;
 
 	// Pages are laid out as forms (see FormLayout): section headings, labels in a left column
-	const C4Rect &rcPage = pSheetGeneral->GetClientRect();
-	const int32_t iFormX = std::max<int32_t>(C4GUI_DefDlgIndent, rcPage.Wdt / 16), iFormY = std::max<int32_t>(C4GUI_DefDlgIndent, rcPage.Hgt / 14);
-	const int32_t iFormWdt = std::min<int32_t>(560, rcPage.Wdt - 2*iFormX);
-	const int32_t iFieldHgt = C4GUI_FormFieldHgt;
+	const C4Rect rcPage = pageGeneral.GetClientRect();
+	const bool fStackForm = fCompact && rcPage.Wdt < 600;
+	const int32_t iFormX = fCompact ? 12 : std::max<int32_t>(C4GUI_DefDlgIndent, rcPage.Wdt / 16), iFormY = fCompact ? 8 : std::max<int32_t>(C4GUI_DefDlgIndent, rcPage.Hgt / 14);
+	const int32_t iFormWdt = fCompact ? std::max<int32_t>(40, rcPage.Wdt - 2*iFormX) : std::min<int32_t>(560, rcPage.Wdt - 2*iFormX);
+	const int32_t iFieldHgt = fCompact ? 48 : C4GUI_FormFieldHgt;
 	int32_t w, q;
 
 	// --- page program
 	{
 		const char *szLangTip = LoadResStr("IDS_MSG_SELECTLANG");
 		const char *szFontTip = LoadResStr("IDS_DESC_SELECTFONT");
-		FormLayout form(pSheetGeneral, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_LANGUAGE"), LoadResStr("IDS_CTL_FONT")}));
+		FormLayout form(pGeneralPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_LANGUAGE"), LoadResStr("IDS_CTL_FONT")}), false, fStackForm);
 		// language
 		pUseFont->GetTextExtent("XX: Top Secret Language", w,q,true);
 		pLangCombo = NewFormCombo(form.Row(LoadResStr("IDS_CTL_LANGUAGE"), szLangTip, w + 3*C4GUI_FormFieldPadding + 10), pUseFont);
 		pLangCombo->SetToolTip(szLangTip);
 		pLangCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnLangComboFill, &C4StartupOptionsDlg::OnLangComboSelChange));
-		pSheetGeneral->AddElement(pLangCombo);
+		pGeneralPage->AddElement(pLangCombo);
 		// language description below the combo box
 		const int32_t iInfoHgt = pUseFont->GetLineHeight()*2;
 		C4Rect rcInfo(form.GetX() + form.GetLabelWidth(), form.GetY() - C4GUI_FormRowSpacing/2, form.GetWidth() - form.GetLabelWidth(), iInfoHgt);
 		pLangInfoLabel = new C4GUI::Label(nullptr, rcInfo, ALeft, C4StartupFontClr, pUseFont, false);
 		pLangInfoLabel->SetToolTip(szLangTip);
-		pSheetGeneral->AddElement(pLangInfoLabel);
+		pGeneralPage->AddElement(pLangInfoLabel);
 		form.Gap(iInfoHgt);
 		UpdateLanguage();
 		// font face and size
@@ -952,19 +1009,19 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pFontFaceCombo = NewFormCombo(C4Rect(rcFont.x, rcFont.y, iFaceWdt, rcFont.Hgt), pUseFont);
 		pFontFaceCombo->SetToolTip(szFontTip);
 		pFontFaceCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnFontFaceComboFill, &C4StartupOptionsDlg::OnFontComboSelChange));
-		pSheetGeneral->AddElement(pFontFaceCombo);
+		pGeneralPage->AddElement(pFontFaceCombo);
 		pUseFont->GetTextExtent("00", w,q,true);
 		pFontSizeCombo = NewFormCombo(C4Rect(rcFont.x + iFaceWdt + C4GUI_FormFieldPadding, rcFont.y, std::min<int32_t>(w + 3*C4GUI_FormFieldPadding + 10, rcFont.Wdt - iFaceWdt - C4GUI_FormFieldPadding), rcFont.Hgt), pUseFont);
 		pFontSizeCombo->SetToolTip(LoadResStr("IDS_DESC_FONTSIZE"));
 		pFontSizeCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnFontSizeComboFill, &C4StartupOptionsDlg::OnFontComboSelChange));
-		pSheetGeneral->AddElement(pFontSizeCombo);
+		pGeneralPage->AddElement(pFontSizeCombo);
 		UpdateFontControls();
 		// MM timer
 		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_CTL_MMTIMER"), nullptr, &C4Config::Active().General.MMTimer, true, &C4Config::Active().Startup.HideMsgMMTimerChange);
 		pCheck->SetToolTip(LoadResStr("IDS_MSG_MMTIMER_DESC"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetGeneral->AddElement(pCheck);
+		pGeneralPage->AddElement(pCheck);
 		// reset configuration
 		form.Gap(2*C4GUI_FormRowSpacing);
 		const char *szBtnText = LoadResStr("IDS_BTN_RESETCONFIG");
@@ -972,13 +1029,14 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		C4GUI::CallbackButton<C4StartupOptionsDlg, SmallButton> *pSmallBtn;
 		C4Rect rcResetBtn = form.Row(nullptr, nullptr, w + 4*C4GUI_FormFieldPadding, SmallButton::GetDefaultButtonHeight());
 		pSmallBtn = new C4GUI::CallbackButton<C4StartupOptionsDlg, SmallButton>(szBtnText, rcResetBtn, &C4StartupOptionsDlg::OnResetConfigBtn, this);
-		pSheetGeneral->AddElement(pSmallBtn);
+		pGeneralPage->AddElement(pSmallBtn);
 		pSmallBtn->SetToolTip(LoadResStr("IDS_DESC_RESETCONFIG"));
+		pageGeneral.Finish(form.GetY() + 8);
 	}
 
 	// --- page graphics
 	{
-		FormLayout form(pSheetGraphics, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_RESOLUTION"), LoadResStr("IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_CTL_ANTIALIASING")}));
+		FormLayout form(pGraphicsPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_RESOLUTION"), LoadResStr("IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_CTL_ANTIALIASING")}), false, fStackForm);
 		form.Section(LoadResStrNoAmp("IDS_CTL_DISPLAY"));
 		// resolution
 		pUseFont->GetTextExtent("1600 x 1200 (60 Hz)", w,q,true);
@@ -986,7 +1044,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pGfxResCombo->SetToolTip(LoadResStr("IDS_MSG_RESOLUTION_DESC"));
 		pGfxResCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnGfxResComboFill, &C4StartupOptionsDlg::OnGfxResComboSelChange));
 		pGfxResCombo->SetText(GetGfxResString(C4Config::Active().Graphics.ResX, C4Config::Active().Graphics.ResY).c_str());
-		pSheetGraphics->AddElement(pGfxResCombo);
+		pGraphicsPage->AddElement(pGfxResCombo);
 		// window mode: wide enough for the longest mode name
 		int32_t wmax = 0;
 		for (int i = 0; i < 3; ++i)
@@ -998,7 +1056,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnWindowedModeComboFill, &C4StartupOptionsDlg::OnWindowedModeComboSelChange));
 		pCombo->SetToolTip(LoadResStr("IDS_MSG_FULLSCREEN_DESC"));
 		pCombo->SetText(GetWindowedName());
-		pSheetGraphics->AddElement(pCombo);
+		pGraphicsPage->AddElement(pCombo);
 		form.Section(LoadResStrNoAmp("IDS_DLG_OPTIONS"));
 		// multisampling
 		pUseFont->GetTextExtent("Off", w, q, true);
@@ -1014,47 +1072,48 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		std::vector<int> multisamples;
 		C4Application::Instance().pWindow->EnumerateMultiSamples(multisamples);
 		pGfxMSCombo->SetReadOnly(multisamples.empty());
-		pSheetGraphics->AddElement(pGfxMSCombo);
+		pGraphicsPage->AddElement(pGfxMSCombo);
 		// automatic gfx frame skip
 		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_MSG_AUTOFRAMESKIP"), nullptr, &C4Config::Active().Graphics.AutoFrameSkip);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_AUTOFRAMESKIP"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetGraphics->AddElement(pCheck);
+		pGraphicsPage->AddElement(pCheck);
+		pageGraphics.Finish(form.GetY() + 8);
 	}
 
 	// --- page sound
 	{
-		// menu and game sound side by side
-		const int32_t iColWdt = (iFormWdt - 3*C4GUI_FormFieldPadding) / 2;
-		FormLayout menu(pSheetSound, pUseFont, iFormX, iFormY, iColWdt, 0);
-		FormLayout game(pSheetSound, pUseFont, iFormX + iFormWdt - iColWdt, iFormY, iColWdt, 0);
+		const bool fStackSound = fCompact && rcPage.Wdt < 600;
+		const int32_t iColWdt = fStackSound ? iFormWdt : (iFormWdt - 3*C4GUI_FormFieldPadding) / 2;
+		FormLayout menu(pSoundPage, pUseFont, iFormX, iFormY, iColWdt, 0);
 		menu.Section(LoadResStrNoAmp("IDS_CTL_FRONTEND"));
 		pCheck = pFEMusicCheck = new C4GUI::CheckBox(menu.CheckRow(false), LoadResStr("IDS_CTL_MUSIC"), !!C4Config::Active().Sound.FEMusic);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_MENUMUSIC"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pCheck->SetOnChecked(new C4GUI::CallbackHandler<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnFEMusicCheck));
-		pSheetSound->AddElement(pCheck);
+		pSoundPage->AddElement(pCheck);
 		pCheck = pFESoundCheck = new BoolConfig(menu.CheckRow(false), LoadResStr("IDS_CTL_SOUNDFX"), nullptr, &C4Config::Active().Sound.FESamples);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_MENUSOUND"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetSound->AddElement(pCheck);
+		pSoundPage->AddElement(pCheck);
+		FormLayout game(pSoundPage, pUseFont, fStackSound ? iFormX : iFormX + iFormWdt - iColWdt, fStackSound ? menu.GetY() + C4GUI_FormRowSpacing : iFormY, iColWdt, 0);
 		game.Section(LoadResStrNoAmp("IDS_CTL_GAME"));
 		pCheck = new BoolConfig(game.CheckRow(false), LoadResStr("IDS_CTL_MUSIC"), nullptr, &C4Config::Active().Sound.RXMusic);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_GAMEMUSIC"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetSound->AddElement(pCheck);
+		pSoundPage->AddElement(pCheck);
 		pCheck = new C4GUI::CheckBox(game.CheckRow(false), LoadResStr("IDS_CTL_SOUNDFX"), !!C4Config::Active().Sound.RXSound);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_GAMESOUND"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pCheck->SetOnChecked(new C4GUI::CallbackHandler<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnRXSoundCheck));
-		pSheetSound->AddElement(pCheck);
+		pSoundPage->AddElement(pCheck);
 		// volume sliders
-		FormLayout volume(pSheetSound, pUseFont, iFormX, std::max(menu.GetY(), game.GetY()), iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_MUSIC"), LoadResStr("IDS_CTL_SOUNDFX")}), true);
+		FormLayout volume(pSoundPage, pUseFont, iFormX, std::max(menu.GetY(), game.GetY()), iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_MUSIC"), LoadResStr("IDS_CTL_SOUNDFX")}), true, fStackForm);
 		volume.Section(LoadResStrNoAmp("IDS_CTL_VOLUME"));
 		for (int32_t i=0; i<2; ++i)
 		{
@@ -1064,8 +1123,8 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 			int32_t iQuietWdt = 0, iLoudWdt = 0;
 			pUseFont->GetTextExtent(LoadResStr("IDS_CTL_SILENT"), iQuietWdt, q, true);
 			pUseFont->GetTextExtent(LoadResStr("IDS_CTL_LOUD"), iLoudWdt, q, true);
-			pSheetSound->AddElement(new C4GUI::Label(LoadResStr("IDS_CTL_SILENT"), C4Rect(rcSlider.x, label_y, iQuietWdt, font_hgt), ALeft, C4GUI_FormMutedTextClr, pUseFont, false, false));
-			pSheetSound->AddElement(new C4GUI::Label(LoadResStr("IDS_CTL_LOUD"), C4Rect(rcSlider.x + rcSlider.Wdt - iLoudWdt, label_y, iLoudWdt, font_hgt), ALeft, C4GUI_FormMutedTextClr, pUseFont, false, false));
+			pSoundPage->AddElement(new C4GUI::Label(LoadResStr("IDS_CTL_SILENT"), C4Rect(rcSlider.x, label_y, iQuietWdt, font_hgt), ALeft, C4GUI_FormMutedTextClr, pUseFont, false, false));
+			pSoundPage->AddElement(new C4GUI::Label(LoadResStr("IDS_CTL_LOUD"), C4Rect(rcSlider.x + rcSlider.Wdt - iLoudWdt, label_y, iLoudWdt, font_hgt), ALeft, C4GUI_FormMutedTextClr, pUseFont, false, false));
 			auto *pCB = new C4GUI::ParCallbackHandler<C4StartupOptionsDlg, int32_t>(this, i ? &C4StartupOptionsDlg::OnSoundVolumeSliderChange : &C4StartupOptionsDlg::OnMusicVolumeSliderChange);
 			// the visible track starts after the (invisible) arrow area and half a thumb; let those overlap the labels
 			const int32_t iTrackInset = C4GUI_ScrollArrowWdt + C4GUI_ScrollThumbWdt/2 - C4GUI_FormFieldPadding;
@@ -1076,23 +1135,24 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 			pSlider->SetFormSlider();
 			pSlider->SetToolTip(szTip);
 			pSlider->SetScrollPos(i ? C4Config::Active().Sound.SoundVolume : C4Config::Active().Sound.MusicVolume);
-			pSheetSound->AddElement(pSlider);
+			pSoundPage->AddElement(pSlider);
 		}
+		pageSound.Finish(volume.GetY() + 8);
 	}
 
 	// --- page controls
-	pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), caMain.GetWidth()/20, caMain.GetHeight()/40, false, this));
+	pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), fCompact ? 8 : caMain.GetWidth()/20, fCompact ? 8 : caMain.GetHeight()/40, false, this));
 
 	// --- page network
 	{
 		const char *szNick = LoadResStr("IDS_NET_USERNAME");
-		FormLayout form(pSheetNetwork, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_NET_PORT_TCP"), LoadResStr("IDS_NET_PORT_UDP"), LoadResStr("IDS_NET_PORT_REFERENCE"), LoadResStr("IDS_NET_PORT_DISCOVERY"), szNick}));
+		FormLayout form(pNetworkPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_NET_PORT_TCP"), LoadResStr("IDS_NET_PORT_UDP"), LoadResStr("IDS_NET_PORT_REFERENCE"), LoadResStr("IDS_NET_PORT_DISCOVERY"), szNick}), false, fStackForm);
 		form.Section(LoadResStrNoAmp("IDS_CTL_PORTS"));
 		auto port_row = [&](const char *szName, const char *szTip, int32_t *piConfig, int32_t iDefault)
 		{
 			auto *pCfg = new NetworkPortConfig(form.Row(szName, szTip), szName, piConfig, iDefault);
 			pCfg->SetToolTip(szTip);
-			pSheetNetwork->AddElement(pCfg);
+			pNetworkPage->AddElement(pCfg);
 			return pCfg;
 		};
 		pPortCfgTCP = port_row(LoadResStr("IDS_NET_PORT_TCP"), LoadResStr("IDS_NET_PORT_TCP_DESC"), &(C4Config::Active().Network.PortTCP), C4NetStdPortTCP);
@@ -1104,14 +1164,22 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		std::string sServerText = LoadResStr("IDS_CTL_USEOTHERSERVER");
 		const char *szModServerText = LoadResStr("IDS_CTL_USEOTHERMODSDATABASESERVER");
 		const int32_t iServerTabWdt = std::max(FormCheckWidth(pUseFont, sServerText.c_str()), FormCheckWidth(pUseFont, szModServerText)) + C4GUI_FormFieldPadding;
-		C4Rect rcServer = form.CheckRow(false); rcServer.Hgt = iFieldHgt; form.Gap(iFieldHgt - (C4GUI_FormCheckSize + 4));
+		auto server_row = [&]() -> C4Rect
+		{
+			if (fCompact) return form.CustomRow(fStackForm ? 2*iFieldHgt+4 : iFieldHgt);
+			C4Rect rc = form.CheckRow(false);
+			rc.Hgt = iFieldHgt;
+			form.Gap(iFieldHgt - (C4GUI_FormCheckSize + 4));
+			return rc;
+		};
+		C4Rect rcServer = server_row();
 		pLeagueServerCfg = new NetworkServerAddressConfig(rcServer, sServerText.c_str(), &(C4Config::Active().Network.UseAlternateServer), &C4Config::Active().Network.AlternateServerAddress, iServerTabWdt);
 		pLeagueServerCfg->SetToolTip(LoadResStr("IDS_NET_MASTERSRV_DESC"));
-		pSheetNetwork->AddElement(pLeagueServerCfg);
-		rcServer = form.CheckRow(false); rcServer.Hgt = iFieldHgt; form.Gap(iFieldHgt - (C4GUI_FormCheckSize + 4));
+		pNetworkPage->AddElement(pLeagueServerCfg);
+		rcServer = server_row();
 		pModDatabaseServerCfg = new NetworkModDatabaseServerAddressConfig(rcServer, szModServerText, &(C4Config::Active().Network.UseAlternateModDatabaseServer), &C4Config::Active().Network.AlternateModDatabaseServerAddress, iServerTabWdt);
 		pModDatabaseServerCfg->SetToolTip(LoadResStr("IDS_NET_USEOTHERMODSDATABASESERVER_DESC"));
-		pSheetNetwork->AddElement(pModDatabaseServerCfg);
+		pNetworkPage->AddElement(pModDatabaseServerCfg);
 		// connection
 		form.Section(LoadResStrNoAmp("IDS_CTL_CONNECTION"));
 #ifdef WITH_AUTOMATIC_UPDATE
@@ -1119,22 +1187,23 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_AUTOMATICUPDATES"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetNetwork->AddElement(pCheck);
+		pNetworkPage->AddElement(pCheck);
 #endif
 		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_PACKETLOGGING"), nullptr, &C4Config::Active().Network.PacketLogging, false);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_PACKETLOGGING"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
-		pSheetNetwork->AddElement(pCheck);
+		pNetworkPage->AddElement(pCheck);
 		// chat name: the label is in the label column, so the edit gets no label of its own
 		form.Gap(C4GUI_FormRowSpacing);
 		pNetworkNickEdit = new EditConfig(form.Row(szNick, LoadResStr("IDS_NET_USERNAME_DESC"), 260), "", &C4Config::Active().Network.Nick, nullptr, false);
 		pNetworkNickEdit->SetToolTip(LoadResStr("IDS_NET_USERNAME_DESC"));
-		pSheetNetwork->AddElement(pNetworkNickEdit);
+		pNetworkPage->AddElement(pNetworkNickEdit);
 
 		std::string NickBuf(C4Config::Active().Network.Nick);
 		if (NickBuf.empty()) NickBuf = C4Config::Active().GetRegistrationData("Nick");
 		pNetworkNickEdit->GetEdit()->SetText(NickBuf.c_str(), false);
+		pageNetwork.Finish(form.GetY() + 8);
 	}
 
 	// initial focus is on tab selection
@@ -1477,9 +1546,9 @@ void C4StartupOptionsDlg::UpdateFontControls()
 }
 
 #ifdef _WIN32
-const char *DefaultFonts[] = { "Arial Unicode MS", "Comic Sans MS", C4DEFAULT_FONT_NAME, "Verdana", nullptr };
+const char *DefaultFonts[] = { "Arial Unicode MS", "Comic Sans MS", C4DEFAULT_FONT_NAME, "Endeavour", "Verdana", nullptr };
 #else
-const char *DefaultFonts[] = { C4DEFAULT_FONT_NAME, nullptr };
+const char *DefaultFonts[] = { C4DEFAULT_FONT_NAME, "Endeavour", nullptr };
 #endif
 
 void C4StartupOptionsDlg::OnFontFaceComboFill(C4GUI::ComboBox_FillCB *pFiller)

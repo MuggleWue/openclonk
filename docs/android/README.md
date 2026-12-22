@@ -155,15 +155,27 @@ tools/android/build_dependencies.sh
 
 ## Native touch start screen
 
-The app opens a native, landscape `StartActivity` with the original
-`Loader1.jpg` menu background and `StartupLogo.png`, large touch targets,
-translucent panels, ripple feedback and fade/slide transitions. Button columns
-keep the actions accessible at landscape display heights. Its buttons open the
-existing engine screens directly through the `--startup` argument (scenario
-selection, network, options, players, mods and about), so the established game
-logic remains in C++. All native menus and the game in `MainActivity` use
-landscape orientation consistently. Original graphics are copied from
-`planet/` into Android assets by `tools/android/pack_game_data.py`.
+The app opens a native `StartActivity` in the current orientation with the
+original `Loader1.jpg` menu background and `StartupLogo.png`, large touch
+targets, translucent panels, ripple feedback and fade/slide transitions. The
+primary action uses the full card width; secondary actions use two columns in
+portrait and up to four in landscape. Window insets keep the card clear of system
+bars and display cutouts, and a scroll view keeps all actions reachable on short
+screens. Its buttons open the existing engine screens directly through the
+`--startup` argument (scenario selection, network, options, players, mods and
+about), so the established game logic remains in C++.
+
+`MainActivity`, the game and the engine menus currently remain in landscape.
+Startup dialogs are constructed for the current resolution, but state-preserving
+reconstruction after rotation is not yet implemented; the engine orientation is
+therefore not unlocked prematurely. The shared engine nevertheless uses
+compact, density-independent metrics and orientation-aware layouts for phone-sized
+screens. Original graphics and the unmodified Inter Regular/Bold fonts are copied
+from `planet/` into Android assets by `tools/android/pack_game_data.py`.
+`TouchTheme` uses the same SIL OFL-licensed font family as the engine, with a
+system-font fallback if an asset is unavailable. The engine uses Inter Regular
+with its existing synthetic bold weighting; the native shell uses the bundled
+Regular and Bold files directly.
 
 The touch tutorial button opens `Tutorials.ocf/TouchPractice.ocs` directly in
 the real engine; there are no abstract gesture cards. The scenario contains a
@@ -188,6 +200,14 @@ framework APIs and add no library dependencies. Engine screens launched from
 the native menu receive `--android-native-menu`; navigating back to the classic
 main dialog then closes only the engine activity and reveals `StartActivity`
 again instead of showing the old menu.
+
+`CrashLog.kt` installs an uncaught-exception handler in both activities, appends
+the thread, exception and stack trace to the active `OpenClonk.log` (or the
+numbered log selected by the engine), and chains to the previous handler. Writes
+are serialized and use append mode. Until the engine reports its active path, the
+handler falls back to `user/OpenClonk.log`. The existing Settings > Log viewer,
+reload and complete-file export therefore include Android runtime crashes as well
+as output from the native crash handlers; entries persist across restarts.
 
 ## Porting notes (engine changes for Android)
 

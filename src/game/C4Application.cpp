@@ -54,9 +54,11 @@
 #endif
 #include "gui/C4Startup.h"
 #include "landscape/C4Particles.h"
+#include "lib/C4Log.h"
 #include "network/C4Network2.h"
 #include "network/C4Network2IRC.h"
 #include "platform/C4GamePadCon.h"
+#include "platform/PlatformAbstraction.h"
 #include "script/C4AulExec.h"
 #include "C4Licenses.h"
 
@@ -189,6 +191,7 @@ bool C4Application::DoInit(int argc, char * argv[])
 	}
 	// Open log
 	OpenLog();
+	SetActiveLogFilePath(GetLogFilePath().c_str());
 
 	// Engine header message
 	Log(C4ENGINECAPTION);
@@ -1410,16 +1413,19 @@ uint32_t C4Application::GetGameTickDelay() const
 	return pGameTimer ? pGameTimer->GetGameTickDelay() : 26;
 }
 
-float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor)
+float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity)
 {
 	// Editor windows have their own size; their dialogs are not zoomed
 	if (fEditor) return 1.0f;
 	// Fixed scale set by the user
 	if (iConfigScale > 0) return Clamp<int32_t>(iConfigScale, 50, 400) / 100.0f;
+	if (iXRes <= 0 || iYRes <= 0) return 1.0f;
+	const float fDensity = fPixelDensity > 0.0f ? fPixelDensity : 1.0f;
+	const float fShortestSideDp = std::min(iXRes, iYRes) / fDensity;
+	if (fShortestSideDp < 720.0f)
+		return fDensity;
 	// Automatic: the UI covers as much of the screen as it does on a 1280x720 screen without
 	// scaling. Rounding down to quarter steps avoids odd factors that blur the GUI graphics.
-	// Small screens keep the unscaled UI, because the menus need at least about 800x600 UI pixels.
-	if (iXRes <= 0 || iYRes <= 0) return 1.0f;
 	const float fScale = std::min(iXRes / 1280.0f, iYRes / 720.0f);
 	return std::max(1.0f, std::floor(fScale * 4.0f + 0.25f) / 4.0f);
 }
@@ -1439,7 +1445,8 @@ float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iCo
 
 void C4Application::UpdateUIScale(unsigned int iXRes, unsigned int iYRes)
 {
-	UIScale = CalculateUIScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor);
+	const float fPixelDensity = pWindow ? pWindow->GetPixelDensity() : 1.0f;
+	UIScale = CalculateUIScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity);
 	HUDScale = CalculateHUDScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor);
 	// The fonts are rendered again for the new scale in C4GraphicsResource::ReloadResolutionDependantFiles
 }

@@ -21,7 +21,6 @@
 
         <activity
             android:name=".StartActivity"
-            android:screenOrientation="landscape"
             android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>

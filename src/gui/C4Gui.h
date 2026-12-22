@@ -274,6 +274,10 @@ namespace C4GUI
 		constexpr uint32_t Shadow = 0x38070b12;
 		bool IsEnabled();
 		bool IsEnabled(class Element *element);
+		bool IsCompact(const C4Rect &rc);
+		bool IsCompact();
+		int32_t TouchTargetHeight(int32_t iBaseHeight = C4GUI_ButtonHgt);
+		int32_t FormFieldHeight();
 		uint32_t TextColor(uint32_t clr, class Element *element = nullptr);
 		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background = Panel, uint32_t border = Stroke, float radius = 10.0f);
 	}
@@ -1797,7 +1801,7 @@ namespace C4GUI
 		Control *IsFocusElement() override { return eTabPos ? this : nullptr; }; // this control can gain focus only if tabs are enabled only
 		bool IsFocusOnClick() override { return false; } // but never get focus on single mouse click, because this would de-focus any contained controls!
 
-		int32_t GetTopSize() { return (eTabPos == tbTop) ? 20 : 0; } // vertical size of tab selection bar
+		int32_t GetTopSize() { return (eTabPos == tbTop) ? (MenuDesign::IsCompact() ? 48 : 20) : 0; } // vertical size of tab selection bar
 		int32_t GetLeftSize() { return (eTabPos == tbLeft) ? (HasGfx() ? GetLeftClipSize(pfctClip) : 20+iMaxTabWidth) : 0; } // horizontal size of tab selection bar
 		bool HasLargeCaptions() { return eTabPos == tbLeft; }
 
@@ -1869,6 +1873,8 @@ namespace C4GUI
 		{ if (pClientWindow) pClientWindow->ScrollRangeInView(iPos, 0); }
 		void UpdateHeight()
 		{ if (pLogBuffer) pLogBuffer->UpdateHeight(); }
+		int32_t GetTextHeight()
+		{ return pLogBuffer ? pLogBuffer->GetBounds().Hgt : 0; }
 		void SetDecoration(bool fDrawBG, bool fDrawFrame, ScrollBarFacets *pToGfx, bool fAutoScroll)
 		{ fDrawBackground=fDrawBG; this->fDrawFrame=fDrawFrame; if (pClientWindow) pClientWindow->SetDecoration(pToGfx, fAutoScroll); }
 		void SetPicture(const C4Facet &rNewPic);
@@ -2148,7 +2154,7 @@ namespace C4GUI
 		void SetDecoration(C4Facet *pFctSideArrow)
 		{ this->pFctSideArrow = pFctSideArrow; }
 		void SetFormStyle(FormVariant variant = FormVariant::Strong) { pForm = &GetFormColors(variant); } // drawn as a form field, opens a form style list
-		static int32_t GetFormHeight() { return C4GUI_FormFieldHgt; }
+		static int32_t GetFormHeight() { return MenuDesign::FormFieldHeight(); }
 		// row of a settings list on a dark panel: the label on the left, the value with an arrow on the right
 		// (no arrow and dimmed value if read-only); the whole row opens the list
 		void SetListRowStyle(const char *szLabel) { fListRow = true; sRowLabel = szLabel ? szLabel : ""; pForm = &GetFormColors(FormVariant::Panel); }

@@ -236,9 +236,66 @@ const std::vector<ContributorList::Entry> ContributorList::packageMaintainers = 
 
 C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"))
 {
-	// ctor
 	UpdateSize();
-
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	if (fCompact)
+	{
+		fCompactLayout = true;
+		CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
+		C4Rect rcClient = GetContainedClientRect();
+		C4GUI::ComponentAligner caMain(rcClient, 0, 0, true);
+#ifdef WITH_AUTOMATIC_UPDATE
+		const int32_t iButtonsH = 120;
+#else
+		const int32_t iButtonsH = 64;
+#endif
+		const int32_t iTrademarkH = rUseFont.GetLineHeight();
+		C4GUI::ComponentAligner caBottom(caMain.GetFromBottom(iButtonsH+iTrademarkH), 0, 0, false);
+		C4Rect rcButtons = caBottom.GetFromTop(iButtonsH);
+		C4Rect rcTrademark = caBottom.GetAll();
+		EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.", rcTrademark);
+		const int32_t iButtonW = (rcButtons.Wdt-8)/2;
+		const int32_t iButtonY = rcButtons.y + (iButtonsH == 64 ? (rcButtons.Hgt-52)/2 : 0);
+		C4Rect rcBack(rcButtons.x, iButtonY, iButtonW, 52);
+		C4Rect rcLegal(rcButtons.x+iButtonW+8, iButtonY, iButtonW, 52);
+		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_BACK"), rcBack, &C4StartupAboutDlg::OnBackBtn);
+		btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
+		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
+		btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
+#ifdef WITH_AUTOMATIC_UPDATE
+		C4Rect rcUpdate(rcButtons.x, rcButtons.y+60, rcButtons.Wdt, 52);
+		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), rcUpdate, &C4StartupAboutDlg::OnUpdateBtn);
+		btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
+#endif
+		C4Rect rcContent = caMain.GetAll();
+		pCreditsScroll = new C4GUI::ListBox(rcContent);
+		pCreditsScroll->SetDecoration(false, nullptr, false, false);
+		pCreditsScroll->SetSelectionDiabled(true);
+		AddElement(pCreditsScroll);
+		pCreditsContent = new C4GUI::Window();
+		pCreditsContent->SetBounds(C4Rect(0, 0, rcContent.Wdt, rcContent.Hgt));
+		pCreditsScroll->AddElement(pCreditsContent);
+		pCreditsParent = pCreditsContent;
+		const int32_t iContentW = pCreditsContent->GetClientRect().Wdt;
+		int32_t y = 0;
+		auto drawSection = [&](int title, PersonList &persons)
+		{
+			C4Rect rc(0, y, iContentW, std::max(80, 4*rUseFont.GetLineHeight()));
+			y += DrawPersonList(title, persons, rc)+12;
+		};
+		drawSection(C4StartupAboutEngineAndTools, engineAndTools);
+		drawSection(C4StartupAboutScriptingAndContent, scriptingAndContent);
+		drawSection(C4StartupAboutAdministration, administration);
+		drawSection(C4StartupAboutArtAndContent, artAndContent);
+		drawSection(C4StartupAboutMusicAndSound, musicAndSound);
+		drawSection(C4StartupAboutContributors, contributors);
+		C4Rect rcContentBounds = pCreditsContent->GetBounds();
+		rcContentBounds.Hgt = std::max(rcContent.Hgt, y);
+		pCreditsContent->SetBounds(rcContentBounds);
+		pCreditsScroll->UpdateElementPositions();
+	}
+	else
+	{
 	CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
 	C4Rect rcClient = GetContainedClientRect();
 
@@ -271,6 +328,7 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 
 	DrawPersonList(C4StartupAboutContributors, contributors, caContributors.GetFromTop(caContributors.GetHeight()));
 
+	}
 	keySaveCredits = std::make_unique<C4KeyBinding>(C4KeyCodeEx(K_S, KEYS_Control), "StartupAboutSaveCredits", KEYSCOPE_Gui,
 			new C4GUI::DlgKeyCB<C4StartupAboutDlg>(*this, &C4StartupAboutDlg::SaveCredits), C4CustomKey::PRIO_CtrlOverride);
 }
@@ -278,20 +336,28 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 C4StartupAboutDlg::~C4StartupAboutDlg() = default;
 
 
-void C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect& rect)
+int32_t C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect& rect)
 {
 	CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
 	auto image = C4Startup::Get()->Graphics.fctAboutTitles.GetPhase(0, title);
 	int height = 2*rUseFont.GetFontHeight(), width = std::min(image.GetWidthByHeight(height), rect.Wdt);
+	C4GUI::Window *pParent = pCreditsParent ? pCreditsParent : this;
 	auto picture = new C4GUI::Picture(C4Rect(rect.x, rect.y, width, height), true);
-	AddElement(picture);
+	pParent->AddElement(picture);
 	picture->SetFacet(image);
 	rect.y += height; rect.Hgt -= height;
 	auto textbox = new C4GUI::TextWindow(rect, 0, 0, 0, 100, 4096, "", true, nullptr, 0, true);
-	AddElement(textbox);
+	pParent->AddElement(textbox);
 	textbox->SetDecoration(false, false, nullptr, true);
 	persons.WriteTo(textbox, rUseFont);
 	textbox->UpdateHeight();
+	if (fCompactLayout)
+	{
+		C4Rect rcText = textbox->GetBounds();
+		rcText.Hgt = std::max(rcText.Hgt, textbox->GetTextHeight());
+		textbox->SetBounds(rcText);
+	}
+	return height+textbox->GetBounds().Hgt;
 }
 
 bool C4StartupAboutDlg::SaveCredits()

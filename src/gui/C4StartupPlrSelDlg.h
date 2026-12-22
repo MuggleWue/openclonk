@@ -172,6 +172,8 @@ private:
 
 private:
 	C4Rect rcBottomButtons; int32_t iBottomButtonWidth;
+	bool fCompactLayout{false};
+	bool fCompactLandscape{false};
 	class C4GUI::Button *btnActivatePlr, *btnCrew, *btnProperties, *btnDelete, *btnBack, *btnNew;
 
 	void UpdateBottomButtons(); // update command button texts and positions
@@ -201,7 +203,7 @@ protected:
 	friend class C4StartupPlrPropertiesDlg;
 
 protected:
-	int32_t GetMarginTop() override { return (rcBounds.Hgt/7); }
+	int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact(rcBounds) ? 56 : (rcBounds.Hgt/7); }
 	bool HasBackground() override { return false; }
 	void DrawElement(C4TargetFacet &cgo) override;
 

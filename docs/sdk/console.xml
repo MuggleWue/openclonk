@@ -31,8 +31,8 @@
     <text>Space: Cycle through editing modes</text>
     <text>Ctrl-W, Ctrl-M, Ctrl-T, Ctrl-I, +/- : Change settings in landscape drawing mode</text>
     <h id="GameLog">Game log:</h>
-    <text>Open Settings &gt; Log to view game messages, errors and crash information. The log is appended across launches, so crash details remain available after a restart. Use Reload to refresh the view and Export log to save the complete file. On Android, the export opens the system save dialog; on other platforms, the copy is written to OpenClonk-export.log in the user data directory.</text>
-    <text>Release notes for the current version are available through Settings &gt; News and are shown once on the first start of a new version. The notes also cover the shared Liquid Glass-inspired menu design; text-heavy menus use the Regular, higher-contrast glass variant.</text>
+    <text>Open Settings &gt; Log to view game messages, errors and crash information. The log is appended across launches, so crash details remain available after a restart. On Android, uncaught runtime exceptions and native crash handler output are written to the same active log. Use Reload to refresh the view and Export log to save the complete file. On Android, the export opens the system save dialog; on other platforms, the copy is written to OpenClonk-export.log in the user data directory.</text>
+    <text>Release notes for the current version are available through Settings &gt; News and are shown once on the first start of a new version. Smartphone menus use orientation-aware compact layouts, large touch targets and scrollable settings and credits. New configurations use the bundled Inter font (SIL Open Font License 1.1) for readable small-screen text; native Android screens also use Inter Bold. Endeavour and custom font choices remain available in Settings.</text>
   </part>
   <author>Sven2</author><date>2002-04</date>
   <author>matthes</author><date>2004-06</date>

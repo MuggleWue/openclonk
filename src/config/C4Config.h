@@ -24,7 +24,7 @@
 #include "lib/C4InputValidation.h"
 #include "control/C4PlayerControl.h"
 
-#define C4DEFAULT_FONT_NAME "Endeavour"
+#define C4DEFAULT_FONT_NAME "Inter"
 enum { CFG_MaxString  = 1024, CFG_MaxEditorMRU = 8 };
 
 

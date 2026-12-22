@@ -322,6 +322,27 @@ namespace C4GUI
 			return false;
 		}
 
+		bool IsCompact(const C4Rect &rc)
+		{
+			return rc.Wdt < 800 || rc.Hgt < 600 || rc.Hgt * 4 > rc.Wdt * 5;
+		}
+
+		bool IsCompact()
+		{
+			Screen *pScreen = Screen::GetScreenS();
+			return pScreen && IsCompact(pScreen->GetBounds());
+		}
+
+		int32_t TouchTargetHeight(int32_t iBaseHeight)
+		{
+			return IsCompact() ? std::max<int32_t>(iBaseHeight, 52) : iBaseHeight;
+		}
+
+		int32_t FormFieldHeight()
+		{
+			return IsCompact() ? 48 : C4GUI_FormFieldHgt;
+		}
+
 		uint32_t TextColor(uint32_t clr, Element *element)
 		{
 			if (!IsEnabled(element)) return clr;
@@ -539,7 +560,7 @@ namespace C4GUI
 		std::string sMeasure = sLabel; ExpandHotkeyMarkup(sMeasure, cHotkey);
 		int32_t iLblWdt = 0, iLblHgt = 0;
 		rFont.GetTextExtent(sMeasure.c_str(), iLblWdt, iLblHgt, true);
-		const int32_t iFieldHgt = std::min<int32_t>(C4GUI_FormFieldHgt, rcArea.Hgt);
+		const int32_t iFieldHgt = std::min<int32_t>(MenuDesign::FormFieldHeight(), rcArea.Hgt);
 		const int32_t iFieldY = rcArea.y + (rcArea.Hgt - iFieldHgt) / 2;
 		const int32_t iFontHgt = rFont.GetFontHeight();
 		auto *pLabel = new Label(sLabel.c_str(), C4Rect(rcArea.x, rcArea.y + (rcArea.Hgt - iFontHgt) / 2, iLblWdt, iFontHgt), ALeft, C4GUI_FormPanelLabelClr, &rFont, false, false);

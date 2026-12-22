@@ -572,7 +572,14 @@ namespace C4GUI
 			if (pActiveCtrl) return;
 		}
 		// set new
-		if ((pActiveCtrl = pCtrl)) pCtrl->OnGetFocus(fByMouse);
+		if ((pActiveCtrl = pCtrl))
+		{
+			pCtrl->OnGetFocus(fByMouse);
+			Element *pChild = pCtrl;
+			for (Element *pParent = pCtrl->GetParent(); pParent; pChild = pParent, pParent = pParent->GetParent())
+				if (auto *pScroll = dynamic_cast<ScrollWindow *>(pParent))
+					pScroll->ScrollRangeInView(pChild->GetBounds().y, pChild->GetBounds().Hgt);
+		}
 	}
 
 	void Dialog::AdvanceFocus(bool fBackwards)

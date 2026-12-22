@@ -47,7 +47,17 @@ Do not introduce additional accent hues for individual screens. Errors, warnings
 - Buttons and form fields use 16 dp native corner radius and 8–12 GUI units in the engine. Nested radii decrease concentrically instead of using unrelated curves.
 - Use a 1 dp or 1 GUI-unit border. Focus and selection use Accent; ordinary borders use Stroke. Add only a restrained top/inner specular line and a soft bottom shadow.
 - Keep 8 dp between related controls and 16–24 dp between independent groups. Lists use Strong panel, rounded selection markers and subtle separators.
-- Native screen titles are 24–28 sp bold, section titles 18–22 sp bold, body text and buttons 16–18 sp, and descriptions 14–16 sp in Secondary text. Engine fonts keep their family and scaling; legacy dark text is mapped to the light palette only inside menu contexts.
+- Native screen titles are 24–28 sp bold, section titles 18–22 sp bold, body text and buttons 16–18 sp, and descriptions 14–16 sp in Secondary text. Use the bundled **Inter 4.0 Regular/Bold** family for native screens and as the default engine UI font for new configurations. Inter's open apertures, distinct glyphs and sturdy strokes keep small labels readable; do not substitute light or condensed weights for compact layouts. Endeavour, existing user font choices and scenario-specific fonts remain available. Legacy dark text is mapped to the light palette only inside menu contexts.
+
+Inter is distributed under the SIL Open Font License 1.1. The unmodified font files and `Inter-LICENSE.txt` are bundled in `planet/Graphics.ocg`; the license is also included in the engine's legal notices. Android copies the same files into its generated menu assets. Native screens use Regular and Bold directly; the engine uses Inter Regular with its existing synthetic bold weighting.
+
+## Compact phone layouts
+
+- When the shortest screen side is below 720 dp, automatic engine UI scaling uses the display pixel density so GUI units remain density-independent. Editor scaling, explicit user scaling and the separate HUD scale remain unchanged.
+- The shared compact mode is determined from full-screen bounds, never from an individual button or panel rectangle. Phone layouts use at least 52 GUI units for primary touch targets and 48 for form fields; compact tabs and icon actions are at least 48.
+- Portrait layouts stack scenario/player lists and details and use two-column action grids. Landscape layouts keep lists and details side by side and use single-row action bars whenever the measured labels and icons fit. Actions wrap according to available width instead of being compressed below the touch-target minimum.
+- Settings and credits use scrollable content on compact screens. Keyboard, gamepad and touch focus must remain visible; focused controls are scrolled into view. Long form labels move above their controls on narrow pages.
+- Native shells apply safe-area insets and keep primary actions reachable through scrolling on short displays. Unlocking engine rotation additionally requires state-preserving dialog reconstruction after a resolution change; changing only the manifest orientation is not sufficient.
 
 ## Component rules
 
@@ -81,3 +91,4 @@ Android uses the system animator duration scale; a value of zero disables the no
 - [Apple Human Interface Guidelines: Layout](https://developer.apple.com/design/human-interface-guidelines/layout) — content edge-to-edge, hierarchy, grouping and adaptive layout.
 - [Apple: Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) — system components, custom backgrounds, accessibility and arbitrary window sizes.
 - [WWDC25: Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/) — lensing, specular behavior, rounded floating forms, adaptivity and motion.
+- [Inter font project](https://github.com/rsms/inter) and [SIL Open Font License 1.1](https://openfontlicense.org/) — bundled Regular/Bold font files, licensing and redistribution terms.

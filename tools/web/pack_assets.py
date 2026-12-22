@@ -15,7 +15,7 @@ MANIFEST_NAME = "asset-manifest.json"
 SHELL_FILES = ("index.html", "style.css", "shell.mjs", "assets.mjs", "profiles.mjs", "storage.mjs")
 GROUPS = {
     "System.ocg": ("Functions.c", "LanguageUS.txt", "PlayerControls.txt"),
-    "Graphics.ocg": ("Endeavour.ttf", "Clouds1.jpg", "Clouds2.jpg"),
+    "Graphics.ocg": ("Endeavour.ttf", "Inter.ttf", "Inter-Bold.ttf", "Inter-LICENSE.txt", "Clouds1.jpg", "Clouds2.jpg"),
     "Material.ocg": ("TEXMAP.TXT", "Earth.ocm"),
     "Objects.ocd": ("Clonk.ocd/DefCore.txt", "Clonk.ocd/Graphics.mesh"),
     "Decoration.ocd": ("System.ocg/Scorches.c",),

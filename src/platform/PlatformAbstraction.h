@@ -161,6 +161,7 @@ bool IsGermanSystem();
 bool OpenURL(const char* szURL);
 
 bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath);
+void SetActiveLogFilePath(const char *szPath);
 
 // reopen the engine with given parameters
 bool RestartApplication(std::vector<const char *> parameters);

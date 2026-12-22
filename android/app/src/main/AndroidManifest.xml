@@ -19,7 +19,7 @@
 
         <activity
             android:name=".StartActivity"
-            android:screenOrientation="portrait"
+            android:screenOrientation="landscape"
             android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
@@ -30,12 +30,12 @@
 
         <activity
             android:name=".TutorialActivity"
-            android:screenOrientation="portrait"
+            android:screenOrientation="landscape"
             android:exported="false" />
 
         <activity
             android:name=".PracticeActivity"
-            android:screenOrientation="portrait"
+            android:screenOrientation="landscape"
             android:exported="false" />
 
         <activity

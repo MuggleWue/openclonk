@@ -161,6 +161,7 @@ class GesturePracticeView @JvmOverloads constructor(
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
+        val compact = h < dp(280f)
         val radius = dp(24f).toFloat()
 
         shapePaint.style = Paint.Style.FILL
@@ -171,23 +172,39 @@ class GesturePracticeView @JvmOverloads constructor(
         shapePaint.color = if (pressed) TouchTheme.Accent else TouchTheme.Stroke
         canvas.drawRoundRect(0f, 0f, w, h, radius, radius, shapePaint)
 
-        drawTextBlock(canvas, instruction(), dp(20f).toFloat(), 20f, TouchTheme.TextPrimary, true)
+        drawTextBlock(
+            canvas,
+            instruction(),
+            dp(if (compact) 10f else 20f).toFloat(),
+            if (compact) 18f else 20f,
+            TouchTheme.TextPrimary,
+            true
+        )
         val secondary = if (step == Step.DONE) {
             context.getString(R.string.practice_done_text)
         } else {
             context.getString(R.string.practice_hint)
         }
-        drawTextBlock(canvas, secondary, h * 0.76f, 14f, TouchTheme.TextSecondary, false)
+        val secondaryTop = if (compact) h - dp(60f) else h * 0.76f
+        drawTextBlock(
+            canvas,
+            secondary,
+            secondaryTop,
+            if (compact) 13f else 14f,
+            TouchTheme.TextSecondary,
+            false
+        )
 
         val centerX = w / 2f
-        val centerY = h * 0.52f
+        val centerY = h * (if (compact) 0.43f else 0.52f)
+        val gestureRadius = dp(if (compact) 38f else 54f).toFloat()
         shapePaint.style = Paint.Style.FILL
         shapePaint.color = 0x334F46E5.toInt()
-        canvas.drawCircle(centerX, centerY, dp(54f).toFloat(), shapePaint)
+        canvas.drawCircle(centerX, centerY, gestureRadius, shapePaint)
         shapePaint.style = Paint.Style.STROKE
         shapePaint.strokeWidth = dp(2f).toFloat()
         shapePaint.color = TouchTheme.Accent
-        canvas.drawCircle(centerX, centerY, dp(54f).toFloat(), shapePaint)
+        canvas.drawCircle(centerX, centerY, gestureRadius, shapePaint)
 
         shapePaint.style = Paint.Style.FILL
         shapePaint.color = 0xAA8AB4FF.toInt()
@@ -203,13 +220,14 @@ class GesturePracticeView @JvmOverloads constructor(
         val dotRadius = dp(5f).toFloat()
         val spacing = dp(22f).toFloat()
         val startX = centerX - spacing * (Step.DONE.ordinal - 1) / 2f
+        val dotBottom = dp(if (compact) 14f else 24f).toFloat()
         for (index in 0 until Step.DONE.ordinal) {
             shapePaint.color = when {
                 index < step.ordinal -> TouchTheme.Accent
                 index == step.ordinal -> TouchTheme.TextPrimary
                 else -> 0xFF435166.toInt()
             }
-            canvas.drawCircle(startX + index * spacing, h - dp(24f), dotRadius, shapePaint)
+            canvas.drawCircle(startX + index * spacing, h - dotBottom, dotRadius, shapePaint)
         }
     }
 

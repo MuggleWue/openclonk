@@ -33,16 +33,16 @@ class StartActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(
-                TouchTheme.dp(this@StartActivity, 16f),
-                TouchTheme.dp(this@StartActivity, 24f),
-                TouchTheme.dp(this@StartActivity, 16f),
-                TouchTheme.dp(this@StartActivity, 24f)
+                TouchTheme.dp(this@StartActivity, 12f),
+                TouchTheme.dp(this@StartActivity, 8f),
+                TouchTheme.dp(this@StartActivity, 12f),
+                TouchTheme.dp(this@StartActivity, 8f)
             )
         }
         val card = TouchTheme.panel(this)
         val cardWidth = min(
-            resources.displayMetrics.widthPixels - TouchTheme.dp(this, 32f),
-            TouchTheme.dp(this, 420f)
+            resources.displayMetrics.widthPixels - TouchTheme.dp(this, 24f),
+            TouchTheme.dp(this, 840f)
         )
         card.layoutParams = LinearLayout.LayoutParams(
             cardWidth,
@@ -56,22 +56,34 @@ class StartActivity : Activity() {
             contentDescription = getString(R.string.start_title)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                TouchTheme.dp(this@StartActivity, 110f)
+                TouchTheme.dp(this@StartActivity, 64f)
             ).apply {
                 bottomMargin = TouchTheme.dp(this@StartActivity, 2f)
             }
         }
         card.addView(logo)
-        addText(card, R.string.start_subtitle, 16f, TouchTheme.Accent, false, 24f)
+        addText(card, R.string.start_subtitle, 16f, TouchTheme.Accent, false, 8f)
 
-        addButton(card, R.string.start_play) { launchEngine("scen") }
-        addButton(card, R.string.start_network) { launchEngine("net") }
-        addButton(card, R.string.start_tutorial) { launchTutorial() }
-        addButton(card, R.string.start_options) { launchEngine("options") }
-        addButton(card, R.string.start_players, true) { launchEngine("plrsel") }
-        addButton(card, R.string.start_mods, true) { launchEngine("mods") }
-        addButton(card, R.string.start_about, true) { launchEngine("about") }
-        addButton(card, R.string.start_exit, true) { finishAffinity() }
+        val buttonGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val firstColumn = buttonColumn()
+        val secondColumn = buttonColumn()
+        val thirdColumn = buttonColumn()
+        buttonGrid.addView(firstColumn)
+        buttonGrid.addView(secondColumn)
+        buttonGrid.addView(thirdColumn)
+        card.addView(buttonGrid)
+
+        addButton(firstColumn, R.string.start_play) { launchEngine("scen") }
+        addButton(firstColumn, R.string.start_network) { launchEngine("net") }
+        addButton(firstColumn, R.string.start_tutorial) { launchTutorial() }
+        addButton(secondColumn, R.string.start_options) { launchEngine("options") }
+        addButton(secondColumn, R.string.start_players, true) { launchEngine("plrsel") }
+        addButton(secondColumn, R.string.start_mods, true) { launchEngine("mods") }
+        addButton(thirdColumn, R.string.start_about, true) { launchEngine("about") }
+        addButton(thirdColumn, R.string.start_exit, true) { finishAffinity() }
 
         outer.addView(card)
         scroll.addView(
@@ -108,8 +120,21 @@ class StartActivity : Activity() {
         return view
     }
 
-    private fun addButton(card: LinearLayout, label: Int, secondary: Boolean = false, action: () -> Unit) {
-        card.addView(TouchTheme.button(this, getString(label), secondary, action))
+    private fun buttonColumn(): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                leftMargin = TouchTheme.dp(this@StartActivity, 4f)
+                rightMargin = TouchTheme.dp(this@StartActivity, 4f)
+            }
+        }
+
+    private fun addButton(parent: LinearLayout, label: Int, secondary: Boolean = false, action: () -> Unit) {
+        parent.addView(TouchTheme.button(this, getString(label), secondary, action))
     }
 
     private fun launchEngine(screen: String) {

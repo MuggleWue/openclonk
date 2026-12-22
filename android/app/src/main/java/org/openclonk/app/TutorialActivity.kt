@@ -48,19 +48,19 @@ class TutorialActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(
-                TouchTheme.dp(this@TutorialActivity, 20f),
-                TouchTheme.dp(this@TutorialActivity, 20f),
-                TouchTheme.dp(this@TutorialActivity, 20f),
-                TouchTheme.dp(this@TutorialActivity, 20f)
+                TouchTheme.dp(this@TutorialActivity, 12f),
+                TouchTheme.dp(this@TutorialActivity, 12f),
+                TouchTheme.dp(this@TutorialActivity, 12f),
+                TouchTheme.dp(this@TutorialActivity, 12f)
             )
         }
-        val title = TouchTheme.text(this, getString(R.string.tutorial_title), 28f, bold = true)
+        val title = TouchTheme.text(this, getString(R.string.tutorial_title), 24f, bold = true)
         title.gravity = Gravity.CENTER
         title.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            bottomMargin = TouchTheme.dp(this@TutorialActivity, 16f)
+            bottomMargin = TouchTheme.dp(this@TutorialActivity, 8f)
         }
         root.addView(title)
 
@@ -77,12 +77,18 @@ class TutorialActivity : Activity() {
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, TouchTheme.dp(this@TutorialActivity, 16f), 0, 0)
+            setPadding(0, TouchTheme.dp(this@TutorialActivity, 8f), 0, 0)
         }
         val mainMenuButton = TouchTheme.button(this, getString(R.string.tutorial_main_menu), true) {
             AppNavigation.returnToStart(this@TutorialActivity)
         }
-        root.addView(mainMenuButton)
+        mainMenuButton.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ).apply {
+            rightMargin = TouchTheme.dp(this@TutorialActivity, 4f)
+        }
         backButton = TouchTheme.button(this, getString(R.string.tutorial_back), true) {
             showCard(cardIndex - 1, -1)
         }
@@ -104,6 +110,7 @@ class TutorialActivity : Activity() {
         ).apply {
             leftMargin = TouchTheme.dp(this@TutorialActivity, 4f)
         }
+        navigation.addView(mainMenuButton)
         navigation.addView(backButton)
         navigation.addView(nextButton)
         root.addView(navigation)
@@ -167,8 +174,16 @@ class TutorialActivity : Activity() {
     }
 
     private fun renderCard(direction: Int) {
-        val card = TouchTheme.panel(this)
-        card.gravity = Gravity.CENTER
+        val card = TouchTheme.panel(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(
+                TouchTheme.dp(this@TutorialActivity, 16f),
+                TouchTheme.dp(this@TutorialActivity, 12f),
+                TouchTheme.dp(this@TutorialActivity, 16f),
+                TouchTheme.dp(this@TutorialActivity, 12f)
+            )
+        }
         card.layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
@@ -191,10 +206,21 @@ class TutorialActivity : Activity() {
                 TouchTheme.dp(this@TutorialActivity, 96f),
                 TouchTheme.dp(this@TutorialActivity, 96f)
             ).apply {
-                bottomMargin = TouchTheme.dp(this@TutorialActivity, 12f)
+                rightMargin = TouchTheme.dp(this@TutorialActivity, 20f)
             }
         }
         card.addView(icon)
+
+        val textColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        }
+        card.addView(textColumn)
 
         val counter = TouchTheme.text(
             this,
@@ -203,17 +229,17 @@ class TutorialActivity : Activity() {
             TouchTheme.TextSecondary
         )
         counter.gravity = Gravity.CENTER
-        card.addView(counter)
-        card.addView(TouchTheme.space(this, 16f))
+        textColumn.addView(counter)
+        textColumn.addView(TouchTheme.space(this, 8f))
 
-        val title = TouchTheme.text(this, getString(cards[cardIndex].title), 26f, bold = true)
+        val title = TouchTheme.text(this, getString(cards[cardIndex].title), 24f, bold = true)
         title.gravity = Gravity.CENTER
-        card.addView(title)
-        card.addView(TouchTheme.space(this, 16f))
+        textColumn.addView(title)
+        textColumn.addView(TouchTheme.space(this, 8f))
 
         val text = TouchTheme.text(this, getString(cards[cardIndex].text), 18f, TouchTheme.TextSecondary)
         text.gravity = Gravity.CENTER
-        card.addView(text)
+        textColumn.addView(text)
 
         card.alpha = 0f
         card.translationX = (direction * TouchTheme.dp(this, 40f)).toFloat()

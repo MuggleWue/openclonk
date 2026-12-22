@@ -10,8 +10,8 @@
 */
 
 // HUD margin and size in tenths of em.
-static const GUI_Controller_Wealth_IconSize = 25;
-static const GUI_Controller_Wealth_IconMargin = 5;
+static const GUI_Controller_Wealth_IconSize = 30;
+static const GUI_Controller_Wealth_IconMargin = 4;
 
 static GUI_Controller_Wealth_shown; // shown or hidden for newly joining players?
 
@@ -73,22 +73,35 @@ private func Construction()
 	var plr = GetOwner();
 	var wealth = GetWealth(plr);
 
-	var margin = GUI_Controller_Wealth_IconMargin;
+	var y_margin = GUI_Controller_Wealth_IconMargin;
+	// Next to the menu button
+	var margin = GUI_Controller_Wealth_IconMargin + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin;
 	var whole = margin + GUI_Controller_Wealth_IconSize;
 
 	wealth_gui_menu =
 	{
 		Target = this,
 		Player = plr,
-		Style = GUI_Multiple | GUI_TextHCenter | GUI_TextBottom,
+		Style = GUI_Multiple | GUI_Glass | GUI_IgnoreMouse,
+		BackgroundColor = GUI_Glass_Tint,
 		Left = Format("100%%%s", ToEmString(-whole)),
 		Right = Format("100%%%s", ToEmString(-margin)),
-		Top = ToEmString(margin),
-		Bottom = ToEmString(whole),
+		Top = ToEmString(y_margin),
+		Bottom = ToEmString(y_margin + GUI_Controller_Wealth_IconSize),
 		Priority = 1,
-		Symbol = Icon_Wealth,
-		GraphicsName = GetGraphicsName(wealth),
-		Text = Format("%d", wealth),
+		icon =
+		{
+			Left = "0.5em", Right = "100%-0.5em", Top = "0.2em", Bottom = "100%-0.8em",
+			Symbol = Icon_Wealth,
+			GraphicsName = GetGraphicsName(wealth)
+		},
+		value =
+		{
+			Priority = 2,
+			Scale = 80,
+			Style = GUI_TextHCenter | GUI_TextBottom,
+			Text = Format("%d", wealth)
+		}
 	};
 
 	if (wealth_display) wealth_gui_id = GuiOpen(wealth_gui_menu);
@@ -111,8 +124,8 @@ public func OnWealthChanged(int plr)
 	if (plr == GetOwner())
 	{
 		var wealth = GetWealth(plr);
-		wealth_gui_menu.GraphicsName = GetGraphicsName(wealth);
-		wealth_gui_menu.Text = Format("%d", wealth);
+		wealth_gui_menu.icon.GraphicsName = GetGraphicsName(wealth);
+		wealth_gui_menu.value.Text = Format("%d", wealth);
 		GuiUpdate(wealth_gui_menu, wealth_gui_id);
 	}
 

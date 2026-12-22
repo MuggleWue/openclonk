@@ -586,7 +586,7 @@ func CreateMainMenu(object obj, int slot)
 			entries_callback = nil,
 			callback = "OnContentsSelection",
 			callback_target = this,
-			BackgroundColor = RGB(0, 50, 0),
+			BackgroundColor = RGB(90, 110, 140),
 			Priority = 10
 		};
 		PushBack(menus, info);
@@ -929,7 +929,6 @@ func FxIntRefreshContentsMenuTimer(object target, effect, int time)
 
 			// Use a default grid-menu entry as the base.
 			var custom = MenuStyle_Grid->MakeEntryProplist(symbol, nil);
-			custom.BackgroundColor = {Std = 0, OnHover = RGB(0, 100, 0)};
 			if (is_container)
 			{
 				// Pack the custom entry into a larger frame to allow for another button below.
@@ -939,7 +938,8 @@ func FxIntRefreshContentsMenuTimer(object target, effect, int time)
 				custom.bottom =
 				{
 					Top = "2em",
-					BackgroundColor = {Std = 0, Selected = RGB(0, 100, 0)},
+					Style = GUI_GlassInset,
+					BackgroundColor = {Std = GUI_Glass_Slot, Selected = GUI_Glass_Selected},
 					OnMouseIn = GuiAction_SetTag("Selected"),
 					OnMouseOut = GuiAction_SetTag("Std"),
 					OnClick = GuiAction_Call(this, "OnExtraSlotClicked", {slot = effect.slot, objects = extra_data.objects, ID = obj->GetID()}),
@@ -1016,6 +1016,7 @@ func FxIntRefreshContentsMenuTimer(object target, effect, int time)
 		{
 			Priority = 3,
 			Style = GUI_TextRight | GUI_TextVCenter,
+			Margin = ["0em", "0em", "0.3em", "0em"],
 			Bottom = "1em"
 		}
 	};
@@ -1025,19 +1026,22 @@ func FxIntRefreshContentsMenuTimer(object target, effect, int time)
 		var count = effect.obj->ContentsCount();
 		var max = effect.obj.MaxContentsCount;
 		contents_count_bar.text.Text = Format("<c eeeeee>%3d / %3d</c>", count, max);
-		contents_count_bar.Bottom = "0.5em";
+		contents_count_bar.Bottom = "1em";
+		contents_count_bar.text.Style = GUI_TextRight | GUI_TextBottom;
 		contents_count_bar.bar =
 		{
 			Priority = 2,
-			BackgroundColor = RGB(0, 100, 0),
+			Style = GUI_GlassInset,
+			BackgroundColor = GUI_Glass_Selected,
 			Right = ToPercentString(1000 * count / max, 10),
-			Bottom = "50%"
+			Bottom = "0.3em"
 		};
 		contents_count_bar.background =
 		{
 			Priority = 1,
-			BackgroundColor = RGBa(0, 0, 0, 100),
-			Bottom = "50%"
+			Style = GUI_GlassInset,
+			BackgroundColor = GUI_Glass_Slot,
+			Bottom = "0.3em"
 		};
 	}
 	else

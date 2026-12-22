@@ -86,6 +86,10 @@ namespace C4ScriptGuiWindowStyleFlag {
 		IgnoreMouse = 256,
 		NoCrop = 512,
 		TightGridLayout = 1024,
+		Glass = 2048, // glass surface tinted with the background color
+		GlassRound = 4096, // glass with fully round ends
+		GlassInset = 8192, // control lying on a glass surface: no background of its own
+		TouchOnly = 16384, // reacts to fingers, but the mouse and the focus pass through
 	};
 }
 
@@ -380,6 +384,10 @@ public:
 	// this is called only on the root menu
 	using C4GUI::ScrollWindow::MouseInput;
 	bool MouseInput(int32_t player, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam);
+	// Root only: whether a menu in the center of the screen is open.
+	bool HasMenu(int32_t player);
+	// Whether a menu or an active part of the HUD takes a touch at this position in the viewport.
+	bool IsTouchTarget(int32_t player, int32_t iX, int32_t iY);
 	void CancelMousePress(int32_t player);
 	// this is then called on the child windows, note the return value
 	bool ProcessMouseInput(int32_t player, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, int32_t parentOffsetX, int32_t parentOffsetY);

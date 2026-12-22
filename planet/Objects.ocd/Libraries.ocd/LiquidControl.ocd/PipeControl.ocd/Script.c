@@ -50,7 +50,7 @@ public func Construction()
 		custom_entry = 
 		{
 			Right = "100%", Bottom = "2em",
-			BackgroundColor = {Std = 0, OnHover = 0x50ff0000},
+			BackgroundColor = {Std = 0, OnHover = GUI_Glass_Selected},
 			image = {Right = "2em"},
 			text = {Left = "2em"}
 		},		

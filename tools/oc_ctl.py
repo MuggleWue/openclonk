@@ -427,6 +427,52 @@ def cmd_rpc(args: argparse.Namespace, payload: dict) -> int:
     return 0 if resp.get("ok") else 1
 
 
+def cmd_touch(args: argparse.Namespace) -> int:
+    paths = [[tuple(int(v) for v in point.split(",")) for point in finger.split(";")] for finger in args.finger]
+    _, meta = load_session(args.session)
+
+    # Send without waiting for replies: like real events, these queue up during a slow frame, and their
+    # time stamps tell when they were meant.
+    sock = _connect_socket(meta["socket"], args.timeout)
+    sent = 0
+
+    def send(phase: str, progress: float) -> None:
+        nonlocal sent
+        for number, path in enumerate(paths, args.first):
+            at = progress * (len(path) - 1)
+            index = min(int(at), max(len(path) - 2, 0))
+            (x0, y0), (x1, y1) = path[index], path[min(index + 1, len(path) - 1)]
+            part = at - index
+            command = {
+                "cmd": "touch", "phase": phase, "finger": number, "time": int(time.monotonic() * 1000) % 1_000_000_000,
+                "x": round(x0 + (x1 - x0) * part), "y": round(y0 + (y1 - y0) * part)}
+            sock.sendall((json.dumps(command, separators=(",", ":")) + "\n").encode("utf-8"))
+            sent += 1
+
+    try:
+        if not args.lift:
+            send("down", 0)
+            start = time.monotonic()
+            while (elapsed := (time.monotonic() - start) * 1000) < args.ms:
+                if any(len(path) > 1 for path in paths):
+                    send("move", elapsed / args.ms)
+                time.sleep(0.008)
+            if any(len(path) > 1 for path in paths):
+                send("move", 1)
+            time.sleep(args.hold / 1000)
+        if not args.no_lift:
+            send("up", 1)
+        with sock.makefile("r", encoding="utf-8") as replies:
+            for _ in range(sent):
+                reply = json.loads(replies.readline() or '{"ok": false, "error": "Engine closed the control socket"}')
+                if not reply.get("ok"):
+                    raise RuntimeError(reply.get("error", "touch failed"))
+    finally:
+        sock.close()
+    print(json.dumps({"ok": True}))
+    return 0
+
+
 def main() -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--session", default=argparse.SUPPRESS, help="Session name or directory (default: default)")
@@ -493,6 +539,14 @@ def main() -> int:
     st_clk.add_argument("--index", type=int, default=0, help="0-based match index when multiple elements match --label")
     st_clk.add_argument("--player", type=int, help="Optional player number for script GUI matching")
     st_clk.add_argument("--button", choices=["left", "right"], default="left")
+
+    st_tch = sub.add_parser("touch", parents=[common], help="Touch the screen in real time: tap, hold or swipe with one or more fingers")
+    st_tch.add_argument("finger", nargs="+", help="Path of one finger: x,y[;x,y...]. All fingers move at the same time.")
+    st_tch.add_argument("--ms", type=int, default=80, help="Duration of the movement in milliseconds")
+    st_tch.add_argument("--hold", type=int, default=0, help="Rest at the last position for this many milliseconds")
+    st_tch.add_argument("--no-lift", action="store_true", help="Leave the fingers down, e.g. for a screenshot; lift them with --lift")
+    st_tch.add_argument("--lift", action="store_true", help="Only lift fingers left down at these positions")
+    st_tch.add_argument("--first", type=int, default=0, help="Number of the first finger")
 
     st_gui = sub.add_parser("gui", parents=[common], help="Inspect visible C4GUI dialogs and in-game C4ScriptGuiWindow elements")
     st_gui.add_argument("--player", type=int, help="Optional player number for script GUI inspection")
@@ -627,6 +681,8 @@ def main() -> int:
             if args.x is None or args.y is None:
                 raise ValueError("click requires either x y coordinates or --label <text>")
             return cmd_rpc(args, {"cmd": "click", "x": args.x, "y": args.y, "button": args.button})
+        if args.subcmd == "touch":
+            return cmd_touch(args)
         if args.subcmd == "gui":
             payload = {"cmd": "gui"}
             if args.player is not None:

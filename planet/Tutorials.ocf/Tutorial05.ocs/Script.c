@@ -239,7 +239,7 @@ global func FxTutorialTalkedToVillageHeadStop(object target, proplist effect, in
 	if (temp)
 		return FX_OK;
 	var use = GetPlayerControlAssignment(effect.plr, CON_Use, true, true);
-	guide->AddGuideMessage(Format("$MsgTutorialNotHelpful$", use));
+	guide->AddGuideMessage(Format("$MsgTutorialNotHelpful$", use), "$MsgTutorialNotHelpfulTouch$");
 	guide->ShowGuideMessage();
 	var new_effect = AddEffect("TutorialDestroyedStrawMen", nil, 100, 5);
 	new_effect.plr = effect.plr;
@@ -265,7 +265,7 @@ public func OnClonkRestore()
 {
 	if (FindObject(Find_OCF(OCF_CrewMember), Find_Property("first_robber")))
 	{
-		guide->AddGuideMessage("$MsgTutorialOnRespawn$");
+		guide->AddGuideMessage("$MsgTutorialOnRespawn$", "$MsgTutorialOnRespawnTouch$");
 		guide->ShowGuideMessage();
 	}
 	return;
@@ -277,8 +277,8 @@ global func FxTutorialKilledFirstRobberTimer(object target, proplist effect)
 	{
 		// Show previous guide message about alternative way to kill the first robber.
 		if (guide->GetMessageCount() <= 3)
-			guide->AddGuideMessage("$MsgTutorialOnRespawn$");
-		guide->AddGuideMessage("$MsgTutorialKilledFirst$");
+			guide->AddGuideMessage("$MsgTutorialOnRespawn$", "$MsgTutorialOnRespawnTouch$");
+		guide->AddGuideMessage("$MsgTutorialKilledFirst$", "$MsgTutorialKilledFirstTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialKilledSecondRobber", nil, 100, 5);
 		new_effect.plr = effect.plr;
@@ -292,7 +292,7 @@ global func FxTutorialKilledSecondRobberTimer(object target, proplist effect)
 	if (!FindObject(Find_OCF(OCF_CrewMember), Find_Property("second_robber")))
 	{
 		var use = GetPlayerControlAssignment(effect.plr, CON_Use, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialKilledSecond$", use));
+		guide->AddGuideMessage(Format("$MsgTutorialKilledSecond$", use), "$MsgTutorialKilledSecondTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialKilledLastRobbers", nil, 100, 5);
 		new_effect.plr = effect.plr;

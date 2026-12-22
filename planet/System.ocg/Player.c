@@ -67,13 +67,15 @@ global func MakeColorReadable(int color)
 	// Calculate brightness: 50% red, 87% green, 27% blue (Max 164 * 255).
 	var r = (color >> 16 & 255), g = (color >> 8 & 255), b = (color & 255);
 	var lightness = r * 50 + g * 87 + b * 27;
-	// Above 55 / 164 (*255) is okay.
-	if (lightness < 14025)
+	// Above 90 / 164 (*255) is okay.
+	if (lightness < 23000)
 	{
-		// Brighten up.
-		var inc = (14025 - lightness) / 164;
-		color = (Min(r + inc, 255) << 16) | (Min(g + inc, 255) << 8) | (Min(b + inc, 255));
-		
+		// Mix with white: this keeps the hue and works for full channels, too (e.g., pure blue).
+		var amount = 23000 - lightness, range = 164 * 255 - lightness;
+		r += (255 - r) * amount / range;
+		g += (255 - g) * amount / range;
+		b += (255 - b) * amount / range;
+		color = (r << 16) | (g << 8) | b;
 	}
 	// Add alpha. not needed at the moment.
 	// color = color | a;

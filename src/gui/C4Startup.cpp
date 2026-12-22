@@ -37,6 +37,7 @@
 #include "gui/C4StartupNetDlg.h"
 #include "gui/C4StartupOptionsDlg.h"
 #include "gui/C4StartupPlrSelDlg.h"
+#include "gui/C4StartupRail.h"
 #include "gui/C4StartupScenSelDlg.h"
 #include "gui/C4StartupModsDlg.h"
 
@@ -125,6 +126,7 @@ CStdFont &C4StartupGraphics::GetBlackFontByHeight(int32_t iHgt, float *pfZoom)
 
 // statics
 C4Startup::DialogID C4Startup::eLastDlgID = C4Startup::SDID_Main;
+C4Startup::DialogID C4Startup::eBackDlgID = C4Startup::SDID_Main;
 std::string C4Startup::sSubDialog;
 std::string C4Startup::sLastPlayedScenario;
 
@@ -145,6 +147,40 @@ C4Startup::~C4Startup()
 	pCurrDlg.reset();
 }
 
+namespace
+{
+constexpr int32_t rail_margin = 8;
+}
+
+C4StartupDlg::C4StartupDlg(const char *szTitle) : C4GUI::FullscreenDialog(nullptr, nullptr)
+{
+	// Only now the margins of this class are used.
+	UpdateOwnPos();
+	SetTitle(szTitle);
+	AddElement(new C4StartupRail(C4Rect(rail_margin - GetMarginLeft(), rail_margin - GetMarginTop(), C4StartupRail::GetWidth(), rcBounds.Hgt - 2 * rail_margin)));
+}
+
+int32_t C4StartupDlg::GetMarginLeft() { return C4StartupRail::GetWidth() + rail_margin + std::max<int32_t>(iDlgMarginX, 12); }
+int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>(iDlgMarginX, 12); }
+int32_t C4StartupDlg::GetMarginTop() { return C4GUI::MenuDesign::IsCompact() ? 48 : 64; }
+int32_t C4StartupDlg::GetMarginBottom() { return C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12); }
+
+C4Startup::DialogID C4Startup::GetSection()
+{
+	switch (eLastDlgID)
+	{
+	case SDID_ScenSelNetwork: return SDID_NetJoin;
+	case SDID_Legal: return SDID_About;
+	default: return eLastDlgID;
+	}
+}
+
+void C4Startup::Navigate(DialogID eToDlg)
+{
+	if (pCurrDlg && !pCurrDlg->CanLeave()) return;
+	if (SwitchDialog(eToDlg)) fBackToMain = true;
+}
+
 C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *szSubDialog)
 {
 #ifdef USE_CONSOLE
@@ -153,16 +189,8 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 	// Don't switch startup screens while pre-lobby game init is running on top of the menu
 	if (C4Game::Active().IsPreLobbyInit()) return nullptr;
 	// can't go back twice, because dialog is not remembered: Always go back to main in this case
-	if (eToDlg == SDID_Back && (fLastDlgWasBack || !pLastDlg)) eToDlg = SDID_Main;
-	// The native Android start screen replaces the classic main dialog. Quit
-	// only the engine activity; SDL returns to the existing StartActivity.
-	const bool goesToMain = eToDlg == SDID_Main ||
-		(eToDlg == SDID_Back && dynamic_cast<C4StartupMainDlg *>(pLastDlg.get()) != nullptr);
-	if (goesToMain && C4Application::Instance().fNativeMenu)
-	{
-		C4Application::Instance().Quit();
-		return nullptr;
-	}
+	if (eToDlg == SDID_Back && (fLastDlgWasBack || fBackToMain || !pLastDlg)) eToDlg = SDID_Main;
+	fBackToMain = false;
 	fLastDlgWasBack = false;
 	// create new dialog
 	std::unique_ptr<C4StartupDlg> pToDlg;
@@ -202,9 +230,12 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 	};
 	assert(pToDlg);
 	if (!pToDlg) return nullptr;
-	if (eToDlg != SDID_Back)
+	if (eToDlg == SDID_Back)
+		eLastDlgID = eBackDlgID;
+	else
 	{
 		// remember current position
+		eBackDlgID = eLastDlgID;
 		eLastDlgID = eToDlg;
 		if (eToDlg != SDID_ScenSel && eToDlg != SDID_ScenSelNetwork)
 			sLastPlayedScenario.clear();
@@ -300,7 +331,6 @@ void C4Startup::ShowReleaseNotes(C4GUI::Screen *pScreen)
 
 void C4Startup::ShowReleaseNotesIfNeeded()
 {
-	if (C4Application::Instance().fNativeMenu) return;
 	C4Config &config = C4Config::Active();
 	if (config.Startup.LastReleaseNotesVersion == C4VERSION) return;
 	config.Startup.LastReleaseNotesVersion = C4VERSION;

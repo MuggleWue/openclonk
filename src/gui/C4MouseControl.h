@@ -135,6 +135,9 @@ public:
 	void Draw(C4TargetFacet &cgo, const ZoomData &GameZoom);
 	void Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyFlags, bool fCenter = false);
 	void DoMoveInput();
+	// Touching objects that react to the pointer. Down returns whether there is one.
+	enum class TouchPhase { Down, Move, Up, Cancel };
+	bool TouchObject(TouchPhase phase, int32_t iX, int32_t iY); // position in the viewport
 	bool IsViewport(C4Viewport *pViewport);
 	void ClearPointers(C4Object *pObj);
 	void UpdateClip();  // update clipping region for mouse cursor
@@ -149,6 +152,8 @@ public:
 	void SetTooltipRectangle(const C4Rect &rectangle);
 protected:
 	void UpdateFogOfWar();
+	bool UpdateViewport(); // sets pPlayer and Viewport
+	void SetPosition(int32_t iX, int32_t iY);
 	void RightUpDragNone();
 	void ButtonUpDragScript();
 	void LeftUpDragNone();

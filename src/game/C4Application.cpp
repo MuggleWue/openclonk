@@ -296,6 +296,8 @@ bool C4Application::DoInit(int argc, char * argv[])
 		SyncVideoMode();
 	}
 
+	C4PerformanceMonitor::LogDevice();
+
 	// Initialize gamepad
 	if (!pGamePadControl && C4Config::Active().General.GamepadEnabled)
 		pGamePadControl = std::make_unique<C4GamePadControl>();
@@ -351,7 +353,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			{"quit-on-gameover", no_argument, &g_quit_on_gameover, 1},
 			{"start-paused", no_argument, &g_start_paused, 1},
 			{"hidden-window", no_argument, nullptr, 0},
-			{"android-native-menu", no_argument, nullptr, 0},
 			{"save-at-frame", required_argument, nullptr, 0},
 			{"update", no_argument, &CheckForUpdates, 1},
 			{"noruntimejoin", no_argument, &C4Config::Active().Network.NoRuntimeJoin, 1},
@@ -402,10 +403,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 		switch (c)
 		{
 		case 0:
-			if (SEqualNoCase(long_options[option_index].name, "android-native-menu"))
-			{
-				fNativeMenu = true;
-			}
 			// Signup
 			if (SEqualNoCase(long_options[option_index].name, "signup"))
 			{
@@ -1430,7 +1427,7 @@ float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iCon
 	return std::max(1.0f, std::floor(fScale * 4.0f + 0.25f) / 4.0f);
 }
 
-float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor)
+float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity)
 {
 	// Editor viewports scale their HUD themselves (see C4Viewport::GetGUIZoom)
 	if (fEditor) return 1.0f;
@@ -1440,14 +1437,19 @@ float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iCo
 	// scaling. It may shrink on small screens, unlike the menus.
 	if (iXRes <= 0 || iYRes <= 0) return 1.0f;
 	const float fScale = std::min(iXRes / 960.0f, iYRes / 540.0f);
-	return std::max(0.5f, std::floor(fScale * 4.0f + 0.25f) / 4.0f);
+	const float fHUDScale = std::max(0.5f, std::floor(fScale * 4.0f + 0.25f) / 4.0f);
+	// Phones: the inventory slots stay large enough for a finger on low resolutions, too
+	if (fPixelDensity > 1.0f && std::min(iXRes, iYRes) / fPixelDensity < 720.0f)
+		return std::max(fHUDScale, std::floor(fPixelDensity * 0.8f * 4.0f) / 4.0f);
+	return fHUDScale;
 }
 
 void C4Application::UpdateUIScale(unsigned int iXRes, unsigned int iYRes)
 {
-	const float fPixelDensity = pWindow ? pWindow->GetPixelDensity() : 1.0f;
+	// Android windows are measured in pixels, so only the scale of the display tells how large a finger is there.
+	const float fPixelDensity = !pWindow ? 1.0f : TouchGestures.IsEnabled() ? pWindow->GetDisplayScale() : pWindow->GetPixelDensity();
 	UIScale = CalculateUIScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity);
-	HUDScale = CalculateHUDScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor);
+	HUDScale = CalculateHUDScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity);
 	// The fonts are rendered again for the new scale in C4GraphicsResource::ReloadResolutionDependantFiles
 }
 

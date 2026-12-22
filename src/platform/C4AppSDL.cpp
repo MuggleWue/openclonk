@@ -108,9 +108,8 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 		}
 	}
 
-	// Touch input is translated into mouse/key events by C4TouchGestures.
-	// Disable SDL's synthetic mouse events so touch input is not handled
-	// twice. Enabled by default on Android; OPENCLONK_TOUCH=1 forces it on
+	// Touch input is handled by C4TouchGestures. Disable SDL's synthetic
+	// mouse events so touch input is not handled twice. Enabled by default on Android; OPENCLONK_TOUCH=1 forces it on
 	// other platforms for testing.
 	const char *touch_env = std::getenv("OPENCLONK_TOUCH");
 	if (touch_env && touch_env[0] == '1' && touch_env[1] == '\0')
@@ -120,6 +119,9 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 #endif
 	if (TouchGestures.IsEnabled())
 		SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#ifdef OC_PLATFORM_ANDROID
+	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
 
 	if (!SDL_Init(SDL_INIT_VIDEO))
 	{
@@ -416,11 +418,26 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 	case SDL_EVENT_QUIT:
 		Quit();
 		break;
+	case SDL_EVENT_DID_ENTER_BACKGROUND:
+		TouchGestures.CancelAll();
+		LogSilent(LogAppPaused);
+		break;
+	case SDL_EVENT_DID_ENTER_FOREGROUND:
+		LogSilent(LogAppResumed);
+		break;
+	case SDL_EVENT_LOW_MEMORY:
+		LogSilent("WARNING: the system is low on memory");
+		break;
 	case SDL_EVENT_TEXT_INPUT:
 		C4Application::Instance().pGUI->CharIn(e.text.text);
 		break;
 	case SDL_EVENT_KEY_DOWN:
 	{
+		if (e.key.scancode == SDL_SCANCODE_AC_BACK)
+		{
+			if (TouchGestures.HandleBackButton()) break;
+			e.key.scancode = SDL_SCANCODE_ESCAPE;
+		}
 		C4Game::Active().DoKeyboardInput(sdl_scancode_to_keycode(e.key.scancode), KEYEV_Down,
 		                     e.key.mod & SDL_KMOD_ALT,
 		                     e.key.mod & SDL_KMOD_CTRL,
@@ -429,6 +446,7 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		break;
 	}
 	case SDL_EVENT_KEY_UP:
+		if (e.key.scancode == SDL_SCANCODE_AC_BACK) e.key.scancode = SDL_SCANCODE_ESCAPE;
 		C4Game::Active().DoKeyboardInput(sdl_scancode_to_keycode(e.key.scancode), KEYEV_Up,
 		                     e.key.mod & SDL_KMOD_ALT,
 		                     e.key.mod & SDL_KMOD_CTRL,
@@ -438,6 +456,7 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 	// screens); the game works in drawable pixels.
 	case SDL_EVENT_MOUSE_MOTION:
 	{
+		TouchGestures.OnMouseUsed();
 		const float density = WindowPixelDensity(e.motion.windowID);
 		C4GUI::MouseMove(C4MC_Button_None, static_cast<int32_t>(e.motion.x * density), static_cast<int32_t>(e.motion.y * density), 0, nullptr);
 		break;
@@ -445,6 +464,7 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 	case SDL_EVENT_MOUSE_BUTTON_UP:
 	case SDL_EVENT_MOUSE_BUTTON_DOWN:
 	{
+		TouchGestures.OnMouseUsed();
 		int32_t button;
 		sdlToC4MCBtn(e.button, button, flags);
 		const float density = WindowPixelDensity(e.button.windowID);

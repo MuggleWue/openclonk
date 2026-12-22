@@ -854,6 +854,7 @@ bool CStdGL::RestoreDeviceObjects()
 bool CStdGL::InvalidateDeviceObjects()
 {
 	bool fSuccess=true;
+	Glass.Clear();
 	// deactivate
 	Active=false;
 	// GL viewport must be set again for whatever context comes next

@@ -27,6 +27,7 @@
 #include "graphics/C4GL.h"
 
 #include "graphics/C4Draw.h"
+#include "graphics/C4Glass.h"
 #include "graphics/C4Shader.h"
 
 class C4Window;
@@ -233,6 +234,8 @@ protected:
 	std::set<unsigned int> VAOIDs;
 	std::set<unsigned int>::iterator NextVAOID;
 
+	C4GlassRenderer Glass;
+
 	bool has_khr_debug{false};
 	bool has_depth_clamp{false};
 	bool VSyncActive{false};
@@ -281,6 +284,9 @@ public:
 	void SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform, GLuint baseTex, GLuint overlayTex, GLuint normalTex, uint32_t dwOverlayModClr, StdProjectionMatrix* out_modelview);
 	void PerformMesh(StdMeshInstance &instance, float tx, float ty, float twdt, float thgt, uint32_t dwPlayerColor, C4BltTransform* pTransform) override;
 	void FillBG(uint32_t dwClr=0) override;
+	void BeginGlassFrame() override { Glass.BeginFrame(); }
+	void BeginGlassLayer() override { Glass.BeginLayer(); }
+	bool DrawGlass(C4Surface *sfc, float x, float y, float wdt, float hgt, const C4GlassStyle &style) override { return Glass.Draw(sfc, x, y, wdt, hgt, style); }
 	// Drawing
 	void PerformMultiPix(C4Surface* sfcTarget, const C4BltVertex* vertices, unsigned int n_vertices, C4ShaderCall* shader_call) override;
 	void PerformMultiLines(C4Surface* sfcTarget, const C4BltVertex* vertices, unsigned int n_vertices, float width, C4ShaderCall* shader_call) override;

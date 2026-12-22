@@ -20,6 +20,7 @@
 #ifndef INC_C4GraphicsSystem
 #define INC_C4GraphicsSystem
 
+#include "game/C4PerformanceMonitor.h"
 #include "graphics/C4Shader.h"
 #include "gui/C4MessageBoard.h"
 #include "gui/C4UpperBoard.h"
@@ -82,6 +83,7 @@ private:
 
 	C4TimeMilliseconds lastFrame;
 	float RenderAlpha{1.0f};
+	C4PerformanceMonitor PerformanceMonitor;
 	int32_t RenderFPS{0};
 	int32_t cRenderFPS{0};
 	bool bDidDrawLastFrame{false};

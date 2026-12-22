@@ -125,6 +125,7 @@ public:
 	int32_t MaxFPS; // render FPS cap (0 = unlimited / VSync paced)
 	int32_t DebugOpenGL{0}; // if true, enables OpenGL debugging
 	int32_t MouseCursorSize; // size in UI pixels (scaled with the UI)
+	int32_t GlassEffects; // blur and refract the background behind menus and the HUD
 	int32_t UIScale; // size of menus, HUD and text in percent; 0: automatic, scaled with the screen size
 
 	void CompileFunc(StdCompiler *compiler);
@@ -241,6 +242,7 @@ class C4ConfigControls
 public:
 	int32_t GamepadGuiControl;
 	int32_t MouseAutoScroll; // auto scroll strength
+	bool TouchMirrored; // touch control: walk with the right hand
 	C4PlayerControlAssignmentSets UserSets;
 
 	void CompileFunc(StdCompiler *compiler);

@@ -19,6 +19,10 @@
 #ifndef INC_C4Log
 #define INC_C4Log
 
+// Written when the app goes to the background and returns
+constexpr const char *LogAppPaused = "App paused";
+constexpr const char *LogAppResumed = "App resumed";
+
 bool OpenLog();
 bool OpenExtraLogs();
 bool CloseLog();
@@ -40,6 +44,7 @@ size_t GetLogPos(); // get current log position;
 std::optional<std::string> GetLogSection(size_t iStart, size_t iLength); // re-read log data from file
 std::optional<std::string> GetLogContents();
 std::string GetLogFilePath();
+bool ClearLog(); // delete everything written so far; the log stays open
 
 // Used to print a backtrace after a crash
 int GetLogFD();

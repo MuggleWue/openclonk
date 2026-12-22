@@ -193,7 +193,7 @@ public func GetBuyMenuEntry(int index, id item, int amount, int value)
 	var entry = 
 	{
 		Right = "2em", Bottom = "3em",
-		BackgroundColor = {Std = 0, OnHover = 0x50ff0000},
+		BackgroundColor = {Std = 0, OnHover = GUI_Glass_Selected},
 		image = {Bottom = "2em", Style = GUI_TextBottom | GUI_TextRight},
 		price = {Style = GUI_TextBottom | GUI_TextRight, Priority = 3}
 	};

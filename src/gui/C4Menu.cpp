@@ -130,7 +130,7 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 		if (fSelected && TextDisplayProgress)
 		{
 			if (C4GUI::MenuDesign::IsEnabled(this))
-				C4GUI::MenuDesign::DrawPanel(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.Wdt, cgoOut.Hgt, 0x664f46e5, 0x00000000, 6.0f);
+				C4GUI::MenuDesign::DrawPanel(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.Wdt, cgoOut.Hgt, C4GUI::MenuDesign::Selection, 0x00000000, 6.0f);
 			else
 				C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.X + cgoOut.Wdt - 1, cgoOut.Y + cgoOut.Hgt - 1, C4RGB(0xca, 0, 0));
 		}
@@ -138,10 +138,30 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 	C4Facet cgoItemSymbol,cgoItemText;
 	cgoItemSymbol=cgoItemText=cgoOut;
 	int32_t iSymWidth;
+	const bool fContext = iStyle == C4MN_Style_Context;
+	const float text_y = std::max(0, (rcBounds.Hgt - C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight()) / 2);
 	if ((iSymWidth = GetSymbolWidth(cgoItemText.Hgt)))
 	{
 		// get symbol area
 		cgoItemSymbol=cgoItemText.Truncate(C4FCT_Left, iSymWidth);
+		if (fContext)
+		{
+			// some room around the symbol
+			const float pad = cgoItemSymbol.Hgt / 7;
+			cgoItemSymbol.X += pad; cgoItemSymbol.Y += pad;
+			cgoItemSymbol.Wdt -= 2 * pad; cgoItemSymbol.Hgt -= 2 * pad;
+			cgoItemText.X += pad; cgoItemText.Wdt -= pad;
+		}
+	}
+	else if (fContext)
+	{
+		cgoItemText.X += 10; cgoItemText.Wdt -= 10;
+	}
+	if (iStyle == C4MN_Style_Normal)
+	{
+		// every entry of a symbol menu is a tile
+		C4GUI::MenuDesign::DrawInset(cgo.Surface, cgoOut.X + 2, cgoOut.Y + 2, cgoOut.Wdt - 4, cgoOut.Hgt - 4, C4GUI::MenuDesign::ButtonSecondary, 0x00000000, 8.0f);
+		cgoItemSymbol.X += 5; cgoItemSymbol.Y += 5; cgoItemSymbol.Wdt -= 10; cgoItemSymbol.Hgt -= 10;
 	}
 	// cgoItemSymbol.Hgt is 0. This means rcBounds.Hgt is 0. That
 	// makes no sense at this point, so let's just draw in a
@@ -166,7 +186,7 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 	switch (iStyle)
 	{
 	case C4MN_Style_Context:
-		C4Application::Instance().pDraw->TextOut(Caption.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,text_color,ALeft);
+		C4Application::Instance().pDraw->TextOut(Caption.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y + text_y,text_color,ALeft);
 		break;
 	case C4MN_Style_Info:
 	{
@@ -182,7 +202,15 @@ void C4MenuItem::DrawElement(C4TargetFacet &cgo)
 			sShown.resize(std::min<size_t>(TextDisplayProgress, sShown.size()));
 		// display broken text
 		std::string sText = std::get<0>(C4Application::Instance().GraphicsResource.FontRegular.BreakMessage(sShown.c_str(), cgoItemText.Wdt, true));
-		C4Application::Instance().pDraw->TextOut(sText.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X,cgoItemText.Y,text_color,ALeft);
+		// answers of a dialogue are centered in their row
+		float dialog_y = 0.0f;
+		if (IsSelectable)
+		{
+			int32_t text_wdt, text_hgt;
+			C4Application::Instance().GraphicsResource.FontRegular.GetTextExtent(sText.c_str(), text_wdt, text_hgt, true);
+			dialog_y = std::max(0.0f, (cgoItemText.Hgt - text_hgt) / 2);
+		}
+		C4Application::Instance().pDraw->TextOut(sText.c_str(),C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgoItemText.Surface,cgoItemText.X + (IsSelectable ? 8 : 0),cgoItemText.Y + dialog_y,text_color,ALeft);
 		break;
 	}
 	}
@@ -629,26 +657,38 @@ void C4Menu::SetSize(int32_t iToWdt, int32_t iToHgt)
 void C4Menu::InitLocation(C4Facet &cgoArea)
 {
 
+	// Menus at the top stay below the inventory and the menu button of the HUD
+	const int32_t iHUDHgt = static_cast<int32_t>(4.2f * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
+	const int32_t iTopSpace = (Alignment & C4MN_Align_Top) ? std::max<int32_t>(GetViewMargin(), iHUDHgt) : GetViewMargin();
+	const int32_t iItemSpace = cgoArea.Hgt - iTopSpace - GetViewMargin() - C4GUI::MenuDesign::DialogTitleHeight() - 12;
+
 	// Item size by style
 	switch (Style)
 	{
 	case C4MN_Style_Normal:
-		ItemWidth=ItemHeight=C4SymbolSize;
+		ItemWidth=ItemHeight=C4GUI::MenuDesign::TouchTargetHeight(44);
 		break;
 	case C4MN_Style_Context:
 	{
-		ItemHeight = std::max<int32_t>(C4MN_SymbolSize, C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight());
+		ItemHeight = std::max<int32_t>(C4GUI::MenuDesign::IsTouch() ? 48 : 34, C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight() + 8);
 		int32_t iWdt, iHgt;
 		C4Application::Instance().GraphicsResource.FontRegular.GetTextExtent(Caption.c_str(), ItemWidth, iHgt, true);
 		// FIXME: Blah. This stuff should be calculated correctly by pTitle.
-		ItemWidth += ItemHeight + 16;
+		ItemWidth += 2 * C4GUI::MenuDesign::DialogTitleHeight() + 16;
 		C4MenuItem *pItem;
 		for (int i = 0; (pItem = GetItem(i)); ++i)
 		{
 			C4Application::Instance().GraphicsResource.FontRegular.GetTextExtent(pItem->Caption.c_str(), iWdt, iHgt, true);
 			ItemWidth = std::max(ItemWidth, iWdt + pItem->GetSymbolWidth(ItemHeight));
 		}
-		ItemWidth += 3; // Add some extra space so text doesn't touch right border frame...
+		ItemWidth += ItemHeight / 7 + 14; // Add some extra space so text doesn't touch right border frame...
+		// Low screens: use several columns rather than scrolling
+		{
+			const int32_t iMaxLines = std::max<int32_t>(iItemSpace / ItemHeight, 1);
+			const int32_t iMaxColumns = std::max<int32_t>((cgoArea.Wdt - 2 * GetViewMargin()) / ItemWidth, 1);
+			Columns = Clamp<int32_t>((ItemCount + iMaxLines - 1) / iMaxLines, 1, std::min<int32_t>(iMaxColumns, 3));
+			if (Columns == 1) ItemWidth = std::max<int32_t>(ItemWidth, 200);
+		}
 		break;
 	}
 	case C4MN_Style_Info:
@@ -686,7 +726,7 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 		// Item height varies
 		int32_t iWdt,iHgt;
 		C4Application::Instance().GraphicsResource.FontRegular.GetTextExtent(Caption.c_str(),iWdt,iHgt, true);
-		ItemWidth=std::min<int>(cgoArea.Wdt - 2*C4MN_FrameWidth, std::max<int>(iWdt + 2 * C4MN_SymbolSize + C4MN_FrameWidth, C4MN_DlgWdt));
+		ItemWidth=std::min<int>(cgoArea.Wdt - 2*C4MN_FrameWidth, std::max<int>(iWdt + 2 * C4MN_SymbolSize + C4MN_FrameWidth, C4GUI::MenuDesign::IsTouch() ? 420 : C4MN_DlgWdt));
 		ItemHeight=iHgt; // Items may be multiline and higher
 		if (HasPortrait())
 		{
@@ -703,7 +743,7 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 	else
 		Lines = DisplayedItemCount/Columns+std::min<int32_t>(DisplayedItemCount%Columns,1);
 	// adjust by max. height
-	Lines=std::max<int32_t>(std::min<int32_t>((cgoArea.Hgt-100)/std::max<int32_t>(ItemHeight,1),Lines),1);
+	Lines=std::max<int32_t>(std::min<int32_t>(iItemSpace/std::max<int32_t>(ItemHeight,1),Lines),1);
 
 	InitSize();
 	int32_t X,Y;
@@ -718,14 +758,19 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 		Y = (cgoArea.Hgt - rcBounds.Hgt)/2;
 	}
 	// Alignment
-	if (Alignment & C4MN_Align_Left) X=C4SymbolSize;
-	if (Alignment & C4MN_Align_Right) X=cgoArea.Wdt-2*C4SymbolSize-rcBounds.Wdt;
-	if (Alignment & C4MN_Align_Top) Y=C4SymbolSize;
-	if (Alignment & C4MN_Align_Bottom) Y=cgoArea.Hgt-C4SymbolSize-rcBounds.Hgt;
+	const int32_t iMargin = GetViewMargin();
+	if (Alignment & C4MN_Align_Left) X=iMargin;
+	if (Alignment & C4MN_Align_Right) X=cgoArea.Wdt-iMargin-rcBounds.Wdt;
+	if (Alignment & C4MN_Align_Top)
+	{
+		// below the HUD, if there is enough room
+		Y = std::max<int32_t>(iMargin, std::min<int32_t>(iHUDHgt, cgoArea.Hgt - iMargin - rcBounds.Hgt));
+	}
+	if (Alignment & C4MN_Align_Bottom) Y=cgoArea.Hgt-iMargin-rcBounds.Hgt;
 	if (Alignment & C4MN_Align_Free) { X=Clamp<int32_t>(X,0,cgoArea.Wdt-rcBounds.Wdt); Y=Clamp<int32_t>(Y,0,cgoArea.Hgt-rcBounds.Hgt); }
 	// Centered (due to small viewport size)
-	if (rcBounds.Wdt>cgoArea.Wdt-2*C4SymbolSize) X=(cgoArea.Wdt-rcBounds.Wdt)/2;
-	if (rcBounds.Hgt>cgoArea.Hgt-2*C4SymbolSize) Y=(cgoArea.Hgt-rcBounds.Hgt)/2;
+	if (rcBounds.Wdt>cgoArea.Wdt-2*iMargin) X=(cgoArea.Wdt-rcBounds.Wdt)/2;
+	if (rcBounds.Hgt>cgoArea.Hgt-2*iMargin) Y=(cgoArea.Hgt-rcBounds.Hgt)/2;
 	SetPos(X, Y);
 
 	// Position initialized: Make it visible to be used!
@@ -1052,6 +1097,7 @@ void C4Menu::UpdateElementPositions()
 				iAvailWdt = ItemWidth - iSymWdt;
 				sText = std::get<0>(C4Application::Instance().GraphicsResource.FontRegular.BreakMessage(pCurr->Caption.c_str(), iAvailWdt, true));
 				C4Application::Instance().GraphicsResource.FontRegular.GetTextExtent(sText.c_str(),iWdt,rcNewBounds.Hgt, true);
+				if (pCurr->IsSelectable) rcNewBounds.Hgt = std::max<int32_t>(rcNewBounds.Hgt + 6, C4GUI::MenuDesign::IsTouch() ? 44 : 0);
 				if (!iSymWdt || rcNewBounds.Hgt <= iAssumedItemHeight) break;
 				// If there is a symbol, the symbol grows as more lines become available
 				// Thus, less space is available for the text, and it might become larger

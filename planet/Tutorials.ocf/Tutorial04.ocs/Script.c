@@ -246,7 +246,7 @@ protected func InitializePlayer(int plr)
 	var interact = GetPlayerControlAssignment(plr, CON_Interact, true, true);
 	var up = GetPlayerControlAssignment(plr, CON_Up, true, true);
 	var down = GetPlayerControlAssignment(plr, CON_Down, true, true);
-	guide->AddGuideMessage(Format("$MsgTutorialVillageHead$", interact, up, down));
+	guide->AddGuideMessage(Format("$MsgTutorialVillageHead$", interact, up, down), "$MsgTutorialVillageHeadTouch$");
 	guide->ShowGuideMessage();
 	var effect = AddEffect("TutorialTalkedToVillageHead", nil, 100, 5);
 	effect.plr = plr;
@@ -356,7 +356,7 @@ global func FxTutorialFilledBarrelTimer(object target, proplist effect)
 	if (foundry->GetLiquidAmount("Water") >= 100)
 	{
 		var contents = GetPlayerControlAssignment(effect.plr, CON_Contents, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialProduceLoam$", contents));
+		guide->AddGuideMessage(Format("$MsgTutorialProduceLoam$", contents), "$MsgTutorialProduceLoamTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialGotLoam", nil, 100, 5);
 		new_effect.plr = effect.plr;
@@ -374,7 +374,7 @@ global func FxTutorialGotLoamTimer(object target, proplist effect)
 	{
 		var use = GetPlayerControlAssignment(effect.plr, CON_Use, true, true);
 		var interact = GetPlayerControlAssignment(effect.plr, CON_Interact, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialMakeLoamBridge$", use, interact));
+		guide->AddGuideMessage(Format("$MsgTutorialMakeLoamBridge$", use, interact), "$MsgTutorialMakeLoamBridgeTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialMovedLorryToWorkshop", nil, 100, 5);
 		new_effect.plr = effect.plr;
@@ -388,7 +388,7 @@ global func FxTutorialMovedLorryToWorkshopTimer(object target, proplist effect)
 	if (FindObject(Find_ID(Lorry), Find_InRect(674, 474, 44, 30)))
 	{
 		var contents = GetPlayerControlAssignment(effect.plr, CON_Contents, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialProducePickaxe$", contents));
+		guide->AddGuideMessage(Format("$MsgTutorialProducePickaxe$", contents), "$MsgTutorialProducePickaxeTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialProducedPickaxe", nil, 100, 5);
 		new_effect.plr = effect.plr;
@@ -405,7 +405,7 @@ global func FxTutorialProducedPickaxeTimer(object target, proplist effect)
 	if (FindObject(Find_ID(Pickaxe), Find_Container(workshop)))
 	{
 		var use = GetPlayerControlAssignment(effect.plr, CON_Use, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialMineOre$", use));
+		guide->AddGuideMessage(Format("$MsgTutorialMineOre$", use), "$MsgTutorialMineOreTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialMinedOre", nil, 100, 5);
 		new_effect.plr = effect.plr;

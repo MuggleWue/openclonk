@@ -1124,7 +1124,7 @@ void C4Game::InitFullscreenComponents(bool is_running)
 	{
 		// running game: Message board upper board and viewports
 		C4Facet cgo2;
-		cgo2.Set(C4Application::Instance().FullScreen.pSurface.get(), 0, 0, C4GUI::GetScreenWdt(), C4UpperBoardHeight);
+		cgo2.Set(C4Application::Instance().FullScreen.pSurface.get(), 0, 0, C4GUI::GetScreenWdt(), C4GUI::GetScreenHgt());
 		C4Application::Instance().GraphicsSystem.UpperBoard.Init(cgo2);
 		C4Application::Instance().Viewports.RecalculateViewports();
 	}

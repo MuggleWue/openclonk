@@ -261,11 +261,12 @@ namespace C4GUI
 
 	namespace MenuDesign
 	{
-		constexpr uint32_t Panel = 0x66182330;
-		constexpr uint32_t PanelStrong = 0x80182330;
-		constexpr uint32_t Button = 0x4d263747;
-		constexpr uint32_t ButtonSecondary = 0x33202c3a;
-		constexpr uint32_t Stroke = 0x774f46e5;
+		constexpr uint32_t Panel = 0x5c141c28;
+		constexpr uint32_t PanelStrong = 0x7a121924;
+		constexpr uint32_t Button = 0x2effffff;
+		constexpr uint32_t ButtonSecondary = 0x1affffff;
+		constexpr uint32_t Stroke = 0x99ffffff;
+		constexpr uint32_t Selection = 0x66589dff;
 		constexpr uint32_t Accent = 0xff8ab4ff;
 		constexpr uint32_t TextPrimary = 0xfff4f7fb;
 		constexpr uint32_t TextSecondary = 0xffb8c4d4;
@@ -276,9 +277,17 @@ namespace C4GUI
 		bool IsEnabled(class Element *element);
 		bool IsCompact(const C4Rect &rc);
 		bool IsCompact();
+		// Played with fingers: controls are as large as on phones.
+		bool IsTouch();
+		int32_t DialogTitleHeight();
 		int32_t TouchTargetHeight(int32_t iBaseHeight = C4GUI_ButtonHgt);
 		int32_t FormFieldHeight();
 		uint32_t TextColor(uint32_t clr, class Element *element = nullptr);
+		// A panel of its own: shows the blurred background through it.
+		void DrawGlass(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t tint = Panel, uint32_t rim = Stroke, float radius = 16.0f);
+		// A control that lies on glass.
+		void DrawInset(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t tint = Button, uint32_t rim = Stroke, float radius = 10.0f);
+		// Panel and PanelStrong are drawn as glass, everything else as an inset.
 		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background = Panel, uint32_t border = Stroke, float radius = 10.0f);
 	}
 
@@ -287,6 +296,8 @@ namespace C4GUI
 	void DrawFormBox(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t bg, uint32_t border);
 	void DrawFormArrowDown(C4Surface *sfc, float cx, float cy, float half_wdt, float hgt, uint32_t clr);
 	void DrawFormCheckMark(C4Surface *sfc, float x, float y, float size, uint32_t clr);
+	void DrawFormStroke(C4Surface *sfc, float x1, float y1, float x2, float y2, float thickness, uint32_t clr);
+	void DrawFormCross(C4Surface *sfc, float x, float y, float size, uint32_t clr);
 	void DrawFormDot(C4Surface *sfc, float cx, float cy, float r, uint32_t clr);
 	// Add a plain label and a form style edit field in one row, using all of the given area
 	// (the field is vertically centered with the form field height). The edit is (re)positioned and added.
@@ -1237,6 +1248,8 @@ namespace C4GUI
 	{
 	protected:
 		C4Facet fctIcon;
+		int32_t iIcon{-1}; // standard icon shown, if any
+		Icons eIcon{Ico_None};
 		uint32_t dwClr;
 		bool fHasClr;
 		bool fHighlight; // if true, the button is highlighted permanently
@@ -1246,7 +1259,7 @@ namespace C4GUI
 	public:
 		IconButton(Icons eUseIcon, const C4Rect &rtBounds, char cHotkey='\0', const char *tooltip_text=nullptr); // ctor
 		void SetIcon(Icons eUseIcon);
-		void SetFacet(const C4Facet &rCpy, uint32_t dwClr=0u) { fctIcon = rCpy; }
+		void SetFacet(const C4Facet &rCpy, uint32_t dwClr=0u) { fctIcon = rCpy; iIcon = -1; }
 		void SetColor(uint32_t dwClr) { fHasClr=true; this->dwClr=dwClr; }
 		void SetHighlight(bool fToVal) { fHighlight=fToVal; }
 		bool GetHighlight() const { return fHighlight; }
@@ -1786,6 +1799,8 @@ namespace C4GUI
 
 
 	private:
+		bool IsModern() { return !HasGfx() && MenuDesign::IsEnabled(this); }
+		int32_t GetTabHeight() { return MenuDesign::IsTouch() || MenuDesign::IsCompact() ? 48 : 40; } // of modern tabs at the left
 		bool HasGfx() { return pfctBack && pfctClip && pfctIcons; } // whether the control uses custom graphics
 
 	protected:
@@ -1801,7 +1816,7 @@ namespace C4GUI
 		Control *IsFocusElement() override { return eTabPos ? this : nullptr; }; // this control can gain focus only if tabs are enabled only
 		bool IsFocusOnClick() override { return false; } // but never get focus on single mouse click, because this would de-focus any contained controls!
 
-		int32_t GetTopSize() { return (eTabPos == tbTop) ? (MenuDesign::IsCompact() ? 48 : 20) : 0; } // vertical size of tab selection bar
+		int32_t GetTopSize() { return (eTabPos == tbTop) ? (MenuDesign::IsTouch() || MenuDesign::IsCompact() ? 52 : IsModern() ? 40 : 20) : 0; } // vertical size of tab selection bar
 		int32_t GetLeftSize() { return (eTabPos == tbLeft) ? (HasGfx() ? GetLeftClipSize(pfctClip) : 20+iMaxTabWidth) : 0; } // horizontal size of tab selection bar
 		bool HasLargeCaptions() { return eTabPos == tbLeft; }
 
@@ -2382,6 +2397,7 @@ namespace C4GUI
 
 		bool IsComponentOutsideClientArea() override { return true; }
 
+		virtual bool IsTitleLeft() { return false; } // title starts at the left border instead of being centered
 		virtual bool HasUpperBoard() { return false; } // standard fullscreen dialog: UpperBoard no longer present
 
 		bool IsFullscreenDialog() override { return true; }
@@ -2759,6 +2775,7 @@ namespace C4GUI
 		void RecheckActiveDialog();
 
 		Dialog *GetTopDialog(); // get topmost dlg
+		Dialog *GetTouchDialog(float x, float y, int32_t &dlg_x, int32_t &dlg_y);
 	public:
 		Screen();
 		~Screen() override;
@@ -2785,6 +2802,10 @@ namespace C4GUI
 		bool MouseInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, Dialog *pDlg, class C4Viewport *pVP); // input: mouse movement or buttons; sends MouseEnter/Leave; return whether inside dialog
 		void MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP); // pVP specified for console mode viewports only
 		void SetMouseInGUI(bool fInGUI, bool fByMouse);
+		// Touch: positions in screen pixels
+		void TouchInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam);
+		bool IsTouchTarget(int32_t iX, int32_t iY); // whether a dialog or menu takes this touch
+		bool IsTouchScrollable(int32_t iX, int32_t iY); // whether dragging from here scrolls
 		bool RecheckMouseInput();                                       // do mouse movement iusing last input flags
 
 		bool ShowMessage(const char *szMessage, const char *szCaption, Icons icoIcon, int32_t *piConfigDontShowAgainSetting=nullptr); // show message

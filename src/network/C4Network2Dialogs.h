@@ -220,7 +220,7 @@ private:
 	bool fNetwork, fHost, fLobby, fCountdown;
 
 public:
-	C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, bool fHost, bool fLobby);
+	C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fHost, bool fLobby);
 	~C4GameOptionButtons() override = default;
 
 	void SetCountdown(bool fToVal);

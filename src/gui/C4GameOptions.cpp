@@ -119,7 +119,7 @@ C4GameOptionsList::OptionDropdown::OptionDropdown(class C4GameOptionsList *pForD
 	{
 		// lobby: one row of a settings list; the combo box draws the caption itself
 		pCaption = nullptr;
-		SetBounds(C4Rect(0, 0, pForDlg->GetItemWidth(), C4GUI_FormRowHgt));
+		SetBounds(C4Rect(0, 0, pForDlg->GetItemWidth(), C4GUI::MenuDesign::IsTouch() ? std::max<int32_t>(C4GUI_FormRowHgt, 44) : C4GUI_FormRowHgt));
 		AddElement(pPrimarySubcomponent = pDropdownList = new C4GUI::ComboBox(GetContainedClientRect()));
 		pDropdownList->SetListRowStyle(szCaption);
 		pDropdownList->SetReadOnly(fReadOnly);

@@ -32,9 +32,21 @@ protected func Initialize()
 /* Adds a message to the guide. The internal index is set to this message meaning that this message will
 * be shown if the player clicks the guide.
 * @param msg Message that should be added to the message stack.
+* @param touch_msg Optional message for players with touch control. #move# and #act# are replaced by
+*        the sides of the screen for moving and for using items.
 */
-public func AddGuideMessage(string msg)
+public func AddGuideMessage(string msg, string touch_msg)
 {
+	if (touch_msg && HasTouchControl(GetOwner()))
+	{
+		var move = "$SideLeft$", act = "$SideRight$";
+		if (HasTouchControl(GetOwner(), true))
+		{
+			move = "$SideRight$";
+			act = "$SideLeft$";
+		}
+		msg = ReplaceString(ReplaceString(touch_msg, "#move#", move), "#act#", act);
+	}
 	// Add message to list.
 	messages[GetLength(messages)] = msg;
 	// Update the menu, because of the next button.
@@ -118,9 +130,15 @@ local prop_prev;
 private func InitializeMenu()
 {
 	var menu_width = 20; // in percentage of whole screen
-	var meny_offset = 4; // in em
+	var meny_offset = 5; // in em, below the inventory bar
 	var menu_height = 6; // in em, should correspond to six lines of text
 	var menu_scale = 80; // size of the text and decoration relative to the HUD, in percent
+	if (HasTouchControl(GetOwner()))
+	{
+		// Larger text on phones.
+		menu_width = 28;
+		menu_scale = 90;
+	}
 	
 	// Menu proplist.
 	prop_menu =
@@ -158,13 +176,12 @@ private func InitializeMenu()
 	{
 		Target = this,
 		ID = 3,
-		Left = "100%-4.2em",
+		Left = "100%-5.4em",
 		Top = Format("100%%-%dem", menu_height / 2),
-		Symbol = Icon_Arrow,
-		GraphicsName = "Down",
+		Margin = ["0em", "0.1em", "0.4em", "0.4em"],
 		Text = "$MsgNext$",
-		Style = GUI_TextHCenter | GUI_TextVCenter,
-		BackgroundColor = {Std = 0, Hover = 0x50ffff00},
+		Style = GUI_GlassInset | GUI_TextHCenter | GUI_TextVCenter,
+		BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 		OnMouseIn = GuiAction_SetTag("Hover"),
 		OnMouseOut = GuiAction_SetTag("Std"),
 		OnClick = GuiAction_Call(this, "ShowNextMessage"),
@@ -173,13 +190,12 @@ private func InitializeMenu()
 	{
 		Target = this,
 		ID = 4,
-		Left = "100%-4.2em",
+		Left = "100%-5.4em",
 		Bottom = Format("0%%+%dem", menu_height / 2),
-		Symbol = Icon_Arrow,
-		GraphicsName = "Up",
+		Margin = ["0em", "0.4em", "0.4em", "0.1em"],
 		Text = "$MsgPrevious$",
-		Style = GUI_TextHCenter | GUI_TextVCenter,
-		BackgroundColor = {Std = 0, Hover = 0x50ffff00},
+		Style = GUI_GlassInset | GUI_TextHCenter | GUI_TextVCenter,
+		BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 		OnMouseIn = GuiAction_SetTag("Hover"),
 		OnMouseOut = GuiAction_SetTag("Std"),
 		OnClick = GuiAction_Call(this, "ShowPreviousMessage"),
@@ -229,7 +245,7 @@ private func UpdateGuideMenu(string guide_message, bool has_next, bool has_prev,
 	var text_right_side = "100%-0.4em";
 	if (is_showing_buttons)
 	{
-		text_right_side = "100%-4.4em";
+		text_right_side = "100%-5.6em";
 	}
 	GuiUpdate({Right = text_right_side, Text = guide_message}, id_menu, prop_menu.text.ID, this);
 	
@@ -239,13 +255,10 @@ private func UpdateGuideMenu(string guide_message, bool has_next, bool has_prev,
 		prop_menu.next = prop_next;
 		if (has_next)
 		{
-			prop_menu.next.Symbol = Icon_Arrow;
-			prop_menu.next.GraphicsName = "Down";
 			prop_menu.next.Text = "$MsgNext$";
 		}
 		else if (has_close)
 		{
-			prop_menu.next.Symbol = Icon_Cancel;
 			prop_menu.next.Text = "$MsgClose$";
 		}
 		GuiUpdate(prop_menu, id_menu, prop_menu.ID, this);

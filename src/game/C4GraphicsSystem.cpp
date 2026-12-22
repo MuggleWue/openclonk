@@ -101,10 +101,12 @@ void C4GraphicsSystem::FinishDrawing()
 	lastFrame = C4TimeMilliseconds::Now();
 	bDidDrawLastFrame = true;
 	cRenderFPS++;
+	PerformanceMonitor.OnFrame();
 }
 
 void C4GraphicsSystem::OnSec1Timer()
 {
+	PerformanceMonitor.OnSec1Timer();
 	RenderFPS = cRenderFPS;
 	cRenderFPS = 0;
 }
@@ -140,6 +142,7 @@ void C4GraphicsSystem::Execute()
 		return;
 	}
 	C4Shader::UpdateFrameTime();
+	C4Application::Instance().pDraw->BeginGlassFrame();
 
 	bool did_draw_background = false;
 
@@ -238,6 +241,9 @@ void C4GraphicsSystem::Execute()
 	{
 		C4Application::Instance().pGUI->Render(false);
 	}
+#ifndef USE_CONSOLE
+	C4Application::Instance().TouchGestures.Draw(C4Application::Instance().FullScreen.pSurface.get());
+#endif
 	C4Game::Active().MultiMouse.Draw(C4Application::Instance().FullScreen.pSurface.get());
 
 	// done
@@ -505,10 +511,18 @@ void C4GraphicsSystem::DrawHoldMessages()
 	// Not while a dialog is shown: it usually explains the pause, and the text would shine through it
 	if (!C4Application::Instance().isEditor && C4Game::Active().HaltCount && !C4GUI::IsActive())
 	{
-		C4Application::Instance().pDraw->TextOut("Pause", C4Application::Instance().GraphicsResource.FontRegular, 1.0,
-		                           C4Application::Instance().FullScreen.pSurface.get(), C4GUI::GetScreenWdt()/2,
-		                           C4GUI::GetScreenHgt()/2 - C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight()*2,
-		                           C4Draw::DEFAULT_MESSAGE_COLOR, ACenter);
+		auto &resource = C4Application::Instance().GraphicsResource;
+		C4Draw *draw = C4Application::Instance().pDraw;
+		C4Surface *surface = C4Application::Instance().FullScreen.pSurface.get();
+		// a touch continues the game
+		const char *hint = C4GUI::MenuDesign::IsTouch() ? LoadResStr("IDS_MSG_TAPTOCONTINUE") : "";
+		const int32_t x = C4GUI::GetScreenWdt() / 2, padding = 16;
+		const int32_t text_hgt = resource.TitleFont.GetFontHeight() + (*hint ? resource.TextFont.GetFontHeight() + 4 : 0);
+		const int32_t wdt = std::max(resource.TitleFont.GetTextWidth("Pause"), resource.TextFont.GetTextWidth(hint)) + 4 * padding, hgt = text_hgt + 2 * padding;
+		const int32_t y = (C4GUI::GetScreenHgt() - hgt) / 2;
+		C4GUI::MenuDesign::DrawGlass(surface, x - wdt / 2, y, wdt, hgt, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke, 20.0f);
+		draw->TextOut("Pause", resource.TitleFont, 1.0, surface, x, y + padding, C4GUI::MenuDesign::TextPrimary, ACenter);
+		if (*hint) draw->TextOut(hint, resource.TextFont, 1.0, surface, x, y + padding + resource.TitleFont.GetFontHeight() + 4, C4GUI::MenuDesign::TextSecondary, ACenter);
 		OverwriteBg();
 	}
 }
@@ -522,11 +536,8 @@ void C4GraphicsSystem::FlashMessage(const char *message)
 	// Initial position
 	FlashMessageX = -1;
 	FlashMessageY = 10;
-	// Upper board active: stay below upper board
-	if (C4Config::Active().Graphics.UpperBoard)
-	{
-		FlashMessageY += C4UpperBoard::GetHeight();
-	}
+	// Stay below the inventory bar
+	FlashMessageY += static_cast<int32_t>(5 * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
 	// More than one viewport: try to stay below portraits etc.
 	if (C4Application::Instance().Viewports.GetViewportCount() > 1)
 	{

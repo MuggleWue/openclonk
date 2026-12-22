@@ -249,7 +249,7 @@ global func FxTutorialShovelTimer()
 	{
 		var plr = clonk->GetOwner();
 		var pick_up = GetPlayerControlAssignment(plr, CON_PickUp, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialShovel$", pick_up));
+		guide->AddGuideMessage(Format("$MsgTutorialShovel$", pick_up), "$MsgTutorialShovelTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialInventory", nil, 100, 5);
 		return FX_Execute_Kill;
@@ -273,7 +273,7 @@ global func FxTutorialInventoryTimer()
 			var inv_inv_scroll_up = GetPlayerControlAssignment(plr, CON_InventoryShiftForward, true, true);
 			var inv_inv_scroll_down = GetPlayerControlAssignment(plr, CON_InventoryShiftBackward, true, true);
 			var inv_scroll = Format("[%s][%s]", inv_inv_scroll_up, inv_inv_scroll_down);
-			guide->AddGuideMessage(Format("$MsgTutorialInventory$", inv_hotkeys, inv_scroll));
+			guide->AddGuideMessage(Format("$MsgTutorialInventory$", inv_hotkeys, inv_scroll), "$MsgTutorialInventoryTouch$");
 			guide->ShowGuideMessage();
 			AddEffect("TutorialDigging", nil, 100, 5);
 			return FX_Execute_Kill;
@@ -292,7 +292,7 @@ global func FxTutorialDiggingTimer()
 		if (shovel)
 		{
 			var use = GetPlayerControlAssignment(plr, CON_Use, true, true);
-			guide->AddGuideMessage(Format("$MsgTutorialDigging$", use));
+			guide->AddGuideMessage(Format("$MsgTutorialDigging$", use), "$MsgTutorialDiggingTouch$");
 			guide->ShowGuideMessage();
 			AddEffect("TutorialFirestones", nil, 100, 5);
 			return FX_Execute_Kill;
@@ -320,7 +320,7 @@ global func FxTutorialWipfHoleTimer()
 	{
 		var plr = clonk->GetOwner();
 		var throw = GetPlayerControlAssignment(plr, CON_Throw, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialFoundWipf$", throw));
+		guide->AddGuideMessage(Format("$MsgTutorialFoundWipf$", throw), "$MsgTutorialFoundWipfTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialBlastedRock", nil, 100, 5);
 		return FX_Execute_Kill;
@@ -335,7 +335,7 @@ global func FxTutorialBlastedRockTimer()
 	{
 		var plr = clonk->GetOwner();
 		var drop = GetPlayerControlAssignment(plr, CON_DropHotkey1, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialBlastedRock$", drop));
+		guide->AddGuideMessage(Format("$MsgTutorialBlastedRock$", drop), "$MsgTutorialBlastedRockTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialFedWipf", nil, 100, 5);
 		return FX_Execute_Kill;
@@ -363,7 +363,7 @@ global func FxTutorialDigOutLoamTimer()
 	{
 		var plr = clonk->GetOwner();
 		var use = GetPlayerControlAssignment(plr, CON_Use, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialDigOutLoam$", use));
+		guide->AddGuideMessage(Format("$MsgTutorialDigOutLoam$", use), "$MsgTutorialDigOutLoamTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialFragileBridge", nil, 100, 5);
 		var bridge = FindObject(Find_ID(Ropebridge));
@@ -395,7 +395,7 @@ global func FxTutorialWaitForBridgeTimer(object target, proplist effect, int tim
 	if (time > 2 * 36)
 	{
 		var use = GetPlayerControlAssignment(effect.plr, CON_Use, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialMakeLoamBridge$", use));
+		guide->AddGuideMessage(Format("$MsgTutorialMakeLoamBridge$", use), "$MsgTutorialMakeLoamBridgeTouch$");
 		guide->ShowGuideMessage();
 		// Start the controls of the clonk again.
 		EnablePlrControls(effect.plr);

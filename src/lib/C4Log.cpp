@@ -33,6 +33,7 @@
 #include "graphics/C4Shader.h"
 #include "gui/C4GameLobby.h"
 #include "lib/C4LogBuf.h"
+#include "C4Version.h"
 #include "network/C4Network2.h"
 #include "platform/C4Window.h"
 #include "script/C4AulDebug.h"
@@ -51,6 +52,63 @@ time_t C4LogStartTime;
 std::string sLogFileName;
 
 std::string sFatalError;
+
+// Every session is framed by these lines. If the last one has no end, the program crashed or was killed.
+static const char *const LogSessionStart = "=== Session start ";
+static const char *const LogSessionEnd = "=== Session end ";
+
+static bool TruncateLogFile()
+{
+	fflush(C4LogFile);
+#ifdef _WIN32
+	return !_chsize_s(_fileno(C4LogFile), 0);
+#else
+	return !ftruncate(fileno(C4LogFile), 0);
+#endif
+}
+
+static void LogSession(const char *mark)
+{
+	time_t now; time(&now);
+	char date[32];
+	strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", localtime(&now));
+	LogSilent((std::string(mark) + date + " ===").c_str());
+}
+
+static void StartLogSession()
+{
+	// Old sessions are dropped at some point, so the log does not grow without limit.
+	constexpr size_t max_size = 2 * 1024 * 1024, kept_size = 1024 * 1024;
+	std::string previous = GetLogContents().value_or(std::string());
+	if (previous.size() > max_size)
+	{
+		const size_t line = previous.find('\n', previous.size() - kept_size);
+		previous.erase(0, line == std::string::npos ? previous.size() - kept_size : line + 1);
+		if (TruncateLogFile())
+		{
+			fwrite(previous.data(), 1, previous.size(), C4LogFile);
+			fflush(C4LogFile);
+		}
+	}
+	const size_t start = previous.rfind(LogSessionStart);
+	LogSession(LogSessionStart);
+	if (start == std::string::npos || previous.find(LogSessionEnd, start) != std::string::npos) return;
+	const size_t paused = previous.rfind(LogAppPaused), resumed = previous.rfind(LogAppResumed);
+	if (previous.find("Caught signal", start) != std::string::npos || previous.find("[Android runtime crash]", start) != std::string::npos)
+		LogSilent("[CRASH] The previous session crashed. Details are above.");
+	else if (paused != std::string::npos && paused > start && (resumed == std::string::npos || resumed < paused))
+		LogSilent("The previous session was ended by the system while it was in the background.");
+	else
+		LogSilent("[CRASH] The previous session ended without shutting down (crash, out of memory or ended by the system).");
+}
+
+bool ClearLog()
+{
+	if (!C4LogFile || !TruncateLogFile()) return false;
+	LogSession(LogSessionStart);
+	LogSilentF("Version: %s %s (%s)", C4VERSION, C4_OS, C4REVISION_TS);
+	return true;
+}
 
 bool OpenLog()
 {
@@ -83,6 +141,7 @@ bool OpenLog()
 #endif
 	// save start time
 	time(&C4LogStartTime);
+	StartLogSession();
 	return true;
 }
 
@@ -115,7 +174,11 @@ bool CloseLog()
 	// close
 	if (C4ShaderLogFile) fclose(C4ShaderLogFile);
 	C4ShaderLogFile = nullptr;
-	if (C4LogFile) fclose(C4LogFile);
+	if (C4LogFile)
+	{
+		LogSession(LogSessionEnd);
+		fclose(C4LogFile);
+	}
 	C4LogFile = nullptr;
 	// ok
 	return true;

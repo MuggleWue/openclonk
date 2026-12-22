@@ -151,6 +151,8 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/game/C4GameScript.h
 	src/game/C4GameVersion.h
 	src/game/C4GraphicsSystem.h
+	src/game/C4PerformanceMonitor.cpp
+	src/game/C4PerformanceMonitor.h
 	src/game/C4Physics.h
 	src/game/C4Planet.h
 	src/game/C4PlanetGeometry.h
@@ -392,6 +394,8 @@ set(OC_CLONK_SOURCES
 	src/gui/C4KeyboardInput.cpp
 	src/gui/C4MessageBoard.cpp
 	src/gui/C4Startup.cpp
+	src/gui/C4StartupRail.cpp
+	src/gui/C4StartupRail.h
 	src/landscape/fow/C4FoW.cpp
 	src/landscape/fow/C4FoWAmbient.cpp
 	src/landscape/fow/C4FoWRegion.cpp
@@ -443,6 +447,8 @@ set(OC_GUI_SOURCES
 	src/graphics/C4DrawGL.cpp
 	src/graphics/C4DrawGLCtx.cpp
 	src/graphics/C4DrawGL.h
+	src/graphics/C4Glass.cpp
+	src/graphics/C4Glass.h
 	src/graphics/C4DrawMeshGL.cpp
 	src/landscape/fow/C4FoWBeam.cpp
 	src/landscape/fow/C4FoWBeam.h

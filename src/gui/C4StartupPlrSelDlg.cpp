@@ -78,7 +78,7 @@ C4StartupPlrSelDlg::ListItem::ListItem(C4StartupPlrSelDlg *pForDlg, C4GUI::ListB
 	pKeyCheck = std::make_unique<C4KeyBinding>(C4KeyCodeEx(K_SPACE), "StartupPlrSelTogglePlayerActive", KEYSCOPE_Gui,
 	                             new C4GUI::ControlKeyCB<ListItem>(*this, &ListItem::KeyCheck), C4CustomKey::PRIO_Ctrl);
 	pIcon = new C4GUI::Icon(C4Rect(iHeight + IconLabelSpacing, 0, iHeight, iHeight), C4GUI::Ico_Player);
-	pNameLabel = new C4GUI::Label("Q", (iHeight + IconLabelSpacing)*2, IconLabelSpacing, ALeft, ClrPlayerItem, &rUseFont, false, false);
+	pNameLabel = new C4GUI::Label("Q", iHeight*2 + 4*IconLabelSpacing, (iHeight - rUseFont.GetFontHeight()) / 2, ALeft, ClrPlayerItem, &rUseFont, false, false);
 	pNameLabel->SetAutosize(false);
 	// calc own bounds - use icon bounds only, because only the height is used when the item is added
 	SetBounds(pIcon->GetBounds());
@@ -475,7 +475,7 @@ C4StartupPlrSelDlg::C4StartupPlrSelDlg() : C4StartupDlg("W")
 	const bool fCompact = fCompactLayout;
 	int iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
 	int iButtonXSpacing = (GetClientRect().Wdt > 700) ? GetClientRect().Wdt/58 : 2;
-	int iButtonCount = 6;
+	int iButtonCount = 5;
 	C4GUI::ComponentAligner caMain(rcClient, 0,0, true);
 	const int32_t iCompactButtonAreaH = fCompactLandscape ? iButtonHeight+12 : 2*iButtonHeight+8;
 	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : std::max(caMain.GetHeight()/15, iButtonHeight)),0,0);
@@ -499,8 +499,8 @@ C4StartupPlrSelDlg::C4StartupPlrSelDlg() : C4StartupDlg("W")
 	}
 	else
 	{
-		rcPlrList = C4Rect(rcMain.Wdt/8, rcMain.Hgt/8, rcMain.Wdt*5/16, rcMain.Hgt*6/8);
-		rcInfoWindow = C4Rect(rcMain.Wdt*9/16, rcMain.Hgt/8, rcMain.Wdt*5/16, rcMain.Hgt*6/8);
+		rcPlrList = C4Rect(rcMain.x, rcMain.y, rcMain.Wdt/2-8, rcMain.Hgt-16);
+		rcInfoWindow = C4Rect(rcMain.x+rcMain.Wdt/2+8, rcMain.y, rcMain.Wdt/2-8, rcMain.Hgt-16);
 	}
 
 	AddElement(pPlrListBox = new C4GUI::ListBox(rcPlrList));
@@ -576,7 +576,7 @@ void C4StartupPlrSelDlg::UpdateBottomButtons()
 		btnNew->SetVisibility(true);
 		btnCrew->SetVisibility(true);
 		btnDelete->SetToolTip(LoadResStr("IDS_DLGTIP_PLAYERDELETE"));
-		btnBack->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
+		btnBack->SetVisibility(false); // the navigation rail leads to the other screens
 	}
 	else
 	{
@@ -585,12 +585,13 @@ void C4StartupPlrSelDlg::UpdateBottomButtons()
 		btnNew->SetVisibility(false);
 		btnCrew->SetVisibility(false);
 		btnDelete->SetToolTip(LoadResStr("IDS_MSG_DELETECLONK_DESC"));
+		btnBack->SetVisibility(true);
 		btnBack->SetToolTip(LoadResStr("IDS_MSG_BACKTOPLAYERDLG"));
 	}
 	if (fCompactLayout)
 	{
 		const int32_t iButtonH = C4GUI::MenuDesign::TouchTargetHeight();
-		const int32_t iCount = eMode == PSDM_Player ? 6 : 4;
+		const int32_t iCount = eMode == PSDM_Player ? 5 : 4;
 		const int32_t iColumns = fCompactLandscape ? iCount : (eMode == PSDM_Player ? 3 : 2);
 		const int32_t iRows = (iCount+iColumns-1)/iColumns;
 		const int32_t iGap = 8;
@@ -606,12 +607,11 @@ void C4StartupPlrSelDlg::UpdateBottomButtons()
 		};
 		if (eMode == PSDM_Player)
 		{
-			btnBack->SetBounds(cell(0));
-			btnNew->SetBounds(cell(1));
-			btnActivatePlr->SetBounds(cell(2));
-			btnDelete->SetBounds(cell(3));
-			btnProperties->SetBounds(cell(4));
-			btnCrew->SetBounds(cell(5));
+			btnNew->SetBounds(cell(0));
+			btnActivatePlr->SetBounds(cell(1));
+			btnDelete->SetBounds(cell(2));
+			btnProperties->SetBounds(cell(3));
+			btnCrew->SetBounds(cell(4));
 		}
 		else
 		{
@@ -625,12 +625,11 @@ void C4StartupPlrSelDlg::UpdateBottomButtons()
 	switch (eMode)
 	{
 	case PSDM_Player:
-		btnBack       ->SetBounds(caBottomButtons.GetGridCell(0,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
-		btnNew        ->SetBounds(caBottomButtons.GetGridCell(1,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
-		btnActivatePlr->SetBounds(caBottomButtons.GetGridCell(2,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
-		btnDelete     ->SetBounds(caBottomButtons.GetGridCell(3,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
-		btnProperties ->SetBounds(caBottomButtons.GetGridCell(4,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
-		btnCrew       ->SetBounds(caBottomButtons.GetGridCell(5,6,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
+		btnNew        ->SetBounds(caBottomButtons.GetGridCell(0,5,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
+		btnActivatePlr->SetBounds(caBottomButtons.GetGridCell(1,5,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
+		btnDelete     ->SetBounds(caBottomButtons.GetGridCell(2,5,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
+		btnProperties ->SetBounds(caBottomButtons.GetGridCell(3,5,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
+		btnCrew       ->SetBounds(caBottomButtons.GetGridCell(4,5,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));
 		break;
 	case PSDM_Crew:
 		btnBack       ->SetBounds(caBottomButtons.GetGridCell(0,4,0,1,iBottomButtonWidth,C4GUI_ButtonHgt,true));

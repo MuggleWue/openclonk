@@ -24,11 +24,10 @@ class C4StartupMainDlg : public C4StartupDlg
 {
 private:
 	std::unique_ptr<C4KeyBinding> pKeyDown, pKeyUp, pKeyEnter;
-	C4GUI::Label *pParticipantsLbl;
+	C4GUI::Button *pPlayersChip;
 	C4GUI::Button *pStartButton;
 	bool fFirstShown;
-	bool fCompactLayout{false};
-	C4Rect rcLogo;
+	C4Rect rcLogo, rcPlayers;
 
 protected:
 
@@ -44,17 +43,9 @@ protected:
 	void UpdateParticipants();
 	void ShowParticipantCreationDlg();
 
-	void OnStartBtn(C4GUI::Control *btn); // callback: run default start button pressed
-	void OnPlayerSelectionBtn(C4GUI::Control *btn); // callback: player selection (preliminary version via context menus...)
-	void OnNetJoinBtn(C4GUI::Control *btn); // callback: join net work game (direct join only for now)
+	void OnLearnBtn(); // show the tutorials
 	void OnNetJoin(const std::string &rsHostAddress);
-
-	void OnOptionsBtn(C4GUI::Control *btn); // callback: Show options screen
 	void OnEditorBtn(C4GUI::Control *btn); // callback: Editor
-	void OnModsBtn(C4GUI::Control *btn); // callback: Mods
-	void OnAboutBtn(C4GUI::Control *btn); // callback: Show about screen
-	void OnExitBtn(C4GUI::Control *btn); // callback: exit button pressed
-	void OnTODO(C4GUI::Control *btn); // button not yet implemented
 
 	bool KeyEnterDown(); // return pressed -> reroute as space
 	bool KeyEnterUp(); // return released -> reroute as space

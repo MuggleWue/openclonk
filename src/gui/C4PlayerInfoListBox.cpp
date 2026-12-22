@@ -64,7 +64,10 @@ bool C4PlayerInfoListBox::ListItem::CanLocalChooseTeams(int32_t idPlayer) const
 
 void C4PlayerInfoListBox::ListItem::DrawElement(C4TargetFacet &cgo)
 {
-	if (dwBackground) C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcBounds.x, cgo.TargetY+rcBounds.y, cgo.TargetX+rcBounds.x+rcBounds.Wdt-1, cgo.TargetY+rcBounds.y+rcBounds.Hgt-1, dwBackground);
+	if (dwBackground && C4GUI::MenuDesign::IsEnabled(this))
+		C4GUI::MenuDesign::DrawInset(cgo.Surface, cgo.TargetX+rcBounds.x, cgo.TargetY+rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+		                             (dwBackground & 0xffffff) | 0x60000000, C4GUI::MenuDesign::Stroke, 12.0f);
+	else if (dwBackground) C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcBounds.x, cgo.TargetY+rcBounds.y, cgo.TargetX+rcBounds.x+rcBounds.Wdt-1, cgo.TargetY+rcBounds.y+rcBounds.Hgt-1, dwBackground);
 	typedef C4GUI::Window BaseClass;
 	BaseClass::DrawElement(cgo);
 }
@@ -327,6 +330,8 @@ void C4PlayerInfoListBox::PlayerListItem::UpdateTeam()
 				szTeamName = pTeam->GetName();
 	pTeamCombo->SetText(szTeamName);
 	pTeamCombo->SetReadOnly(fReadOnly);
+	// the evaluation shows other texts in this line
+	if (pList->IsEvaluation() && !*szTeamName) pTeamCombo->SetVisibility(false);
 }
 
 void C4PlayerInfoListBox::PlayerListItem::UpdateScoreLabel(C4PlayerInfo *pInfo)
@@ -723,9 +728,11 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	idListItemID.id = idClient;
 	// get height
 	int32_t iIconSize = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight();
+	const int32_t iTextHgt = iIconSize;
+	if (C4GUI::MenuDesign::IsCompact()) iIconSize = 40; // the button is touched
 	// create subcomponents
 	pStatusIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), GetCurrentStatusIcon());
-	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing,0, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
+	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing, (iIconSize - iTextHgt) / 2, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
 	pPingLabel = nullptr;
 	C4GUI::CallbackButton<ClientListItem, C4GUI::IconButton> *btnAddPlayer = nullptr;
 	if (IsLocalClientPlayer())
@@ -736,7 +743,7 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = std::max(rcOwnBounds.Hgt + rcOwnBounds.y, iIconSize); rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pStatusIcon); AddElement(pNameLabel);
@@ -1136,9 +1143,11 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	idListItemID.id = 0;
 	// get height
 	int32_t iIconSize = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight();
+	const int32_t iTextHgt = iIconSize;
+	if (C4GUI::MenuDesign::IsCompact()) iIconSize = 40; // the button is touched
 	// create subcomponents
 	pIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), C4GUI::Ico_Record);
-	pNameLabel = new C4GUI::Label(LoadResStr("IDS_CTL_SCRIPTPLAYERS"), iIconSize + IconLabelSpacing,0, ALeft);
+	pNameLabel = new C4GUI::Label(LoadResStr("IDS_CTL_SCRIPTPLAYERS"), iIconSize + IconLabelSpacing, (iIconSize - iTextHgt) / 2, ALeft);
 	btnAddPlayer = nullptr;
 	if (C4Application::Instance().Control.isCtrlHost())
 	{
@@ -1147,7 +1156,7 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = std::max(rcOwnBounds.Hgt + rcOwnBounds.y, iIconSize); rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pIcon); AddElement(pNameLabel);

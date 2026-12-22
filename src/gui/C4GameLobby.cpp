@@ -177,6 +177,18 @@ namespace C4GameLobby
 			iIndentY3 = 1;     // center area (chat)
 			iIndentY4 = 1;     // client/player list
 		}
+		const bool fCompact = C4GUI::MenuDesign::IsCompact();
+		if (fCompact)
+		{
+			// the constructor of the base class cannot know the margin and position of the title
+			UpdateSize();
+			SetTitle(FormatString("%s - %s", C4Game::Active().ScenarioTitle.c_str(), LoadResStr("IDS_DLG_LOBBY")).c_str());
+			// touch: larger buttons, and all the space for chat and lists
+			iDefBtnHeight = 48;
+			iIndentX1 = 4; iIndentX2 = 0; iIndentX3 = 0;
+			iIndentY1 = 8; iIndentY2 = 0; iIndentY3 = 0; iIndentY4 = 0;
+			iClientListWdt = GetClientRect().Wdt * 47 / 100;
+		}
 		// set subtitle ToolTip
 		if (pSubTitle)
 			pSubTitle->SetToolTip(LoadResStr("IDS_DLG_SCENARIOTITLE"));
@@ -187,24 +199,34 @@ namespace C4GameLobby
 		C4GUI::ComponentAligner caBottom(caMain.GetFromBottom(iDefBtnHeight+iIndentY1*2), iIndentX1,iIndentY1);
 		// add buttons
 		C4GUI::CallbackButton<MainDlg> *btnExit;
-		btnExit = new C4GUI::CallbackButton<MainDlg>(LoadResStr("IDS_DLG_EXIT"), caBottom.GetFromLeft(100), &MainDlg::OnExitBtn);
+		btnExit = new C4GUI::CallbackButton<MainDlg>(LoadResStr("IDS_DLG_EXIT"), caBottom.GetFromLeft(fCompact ? 120 : 100), &MainDlg::OnExitBtn);
 		if (fHost)
 		{
-			btnRun = new C4GUI::CallbackButton<MainDlg>(LoadResStr("IDS_DLG_GAMEGO"), caBottom.GetFromRight(100), &MainDlg::OnRunBtn);
+			btnRun = new C4GUI::CallbackButton<MainDlg>(LoadResStr("IDS_DLG_GAMEGO"), caBottom.GetFromRight(fCompact ? 120 : 100), &MainDlg::OnRunBtn);
 			checkReady = nullptr;
 		}
 		else
 		{
 			checkReady = new C4GUI::CheckBox(caBottom.GetFromRight(90), LoadResStr("IDS_DLG_READY"), false);
 			checkReady->SetOnChecked(new C4GUI::CallbackHandler<MainDlg>(this, &MainDlg::OnReadyCheck));
-			caBottom.GetFromRight(90);
+			if (!fCompact) caBottom.GetFromRight(90);
 		}
 		pGameOptionButtons = new C4GameOptionButtons(caBottom.GetCentered(caBottom.GetInnerWidth(), std::min<int32_t>(C4GUI_IconExHgt, caBottom.GetHeight())), true, fHost, true);
 
 		// players / resources sidebar
 		C4GUI::ComponentAligner caRight(caMain.GetFromRight(iClientListWdt), iIndentX3,iIndentY4);
+		if (fCompact) caMain.GetFromRight(8); // gap between the panes
+		// touch: a row of tabs with names. The label is not needed then.
+		const C4Rect rcTabs = fCompact ? caRight.GetFromTop(48) : C4Rect();
+		if (fCompact) caRight.GetFromTop(8);
 		pRightTabLbl = new C4GUI::WoodenLabel("", caRight.GetFromTop(C4GUI::WoodenLabel::GetDefaultHeight(&(C4Application::Instance().GraphicsResource.TextFont))), C4GUI_CaptionFontClr, &C4Application::Instance().GraphicsResource.TextFont, ALeft);
-		caRight.ExpandTop(iIndentY4*2 + 1); // undo margin, so client list is located directly under label
+		if (fCompact)
+		{
+			pRightTabLbl->SetVisibility(false);
+			caRight.ExpandTop(pRightTabLbl->GetBounds().Hgt);
+		}
+		else
+			caRight.ExpandTop(iIndentY4*2 + 1); // undo margin, so client list is located directly under label
 		pRightTab = new C4GUI::Tabular(caRight.GetAll(), C4GUI::Tabular::tbNone);
 		C4GUI::Tabular::Sheet *pPlayerSheet = pRightTab->AddSheet(LoadResStr("IDS_DLG_PLAYERS"));
 		C4GUI::Tabular::Sheet *pResSheet = pRightTab->AddSheet(LoadResStr("IDS_DLG_RESOURCES"));
@@ -218,6 +240,9 @@ namespace C4GameLobby
 		pOptionsSheet->AddElement(pOptionsList);
 		pScenarioInfo = new ScenDesc(pResSheet->GetContainedClientRect(), false);
 		pScenarioSheet->AddElement(pScenarioInfo);
+		if (C4GUI::MenuDesign::IsCompact())
+			for (C4GUI::ListBox *list : std::initializer_list<C4GUI::ListBox *>{pPlayerList, pResList, pOptionsList})
+				list->SetDecoration(false, nullptr, true, false); // the pane of the tabs is enough
 		pRightTabLbl->SetContextHandler(new C4GUI::CBContextHandler<C4GameLobby::MainDlg>(this, &MainDlg::OnRightTabContext));
 		pRightTabLbl->SetClickFocusControl(pPlayerList);
 
@@ -235,6 +260,23 @@ namespace C4GameLobby
 		if (fHasChat)
 			btnChat = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, pRightTabLbl->GetToprightCornerRect(16,16,4,4,--iBtnNum), LoadResStr("IDS_CTL_CHAT"), &MainDlg::OnBtnChat);
 
+		if (fCompact)
+		{
+			const std::pair<C4GUI::IconButton *, std::string> tabs[] = {
+				{btnTeams, LoadResStr("IDS_CTL_TEAMS")}, {btnPlayers, LoadResStrNoAmp("IDS_DLG_PLAYERS")},
+				{btnResources, LoadResStr("IDS_CTL_FILES")}, {btnOptions, LoadResStrNoAmp("IDS_DLG_OPTIONS")},
+				{btnScenario, LoadResStrNoAmp("IDS_DLG_SCENARIO")}, {btnChat, "IRC"}};
+			const int32_t iCount = 4+fHasTeams+fHasChat, iGap = 6, iWdt = (rcTabs.Wdt - (iCount - 1) * iGap) / iCount;
+			int32_t iTab = 0;
+			for (const auto &[button, name] : tabs)
+			{
+				if (!button) continue;
+				button->SetBounds(C4Rect(rcTabs.x + iTab++ * (iWdt + iGap), rcTabs.y, iWdt, rcTabs.Hgt));
+				button->SetIcon(C4GUI::Ico_None);
+				button->SetText(name.c_str());
+			}
+		}
+
 		// update labels and tooltips for player list
 		UpdateRightTab();
 
@@ -244,6 +286,7 @@ namespace C4GameLobby
 		C4Rect rcChatRow = caCenter.GetFromBottom(C4GUI_FormFieldHgt + 2*C4GUI_DefDlgSmallIndent);
 		C4Rect rcChat(rcChatRow.x + 2*C4GUI_DefDlgSmallIndent, rcChatRow.y + C4GUI_DefDlgSmallIndent, rcChatRow.Wdt - 4*C4GUI_DefDlgSmallIndent, C4GUI_FormFieldHgt);
 		pEdt = new C4GUI::CallbackEdit<MainDlg>(C4Rect(0,0,10,10), this, &MainDlg::OnChatInput);
+		if (fCompact) caCenter.GetFromBottom(8);
 		// log box
 		pChatBox = new C4GUI::TextWindow(caCenter.GetAll());
 		// add components in tab-order

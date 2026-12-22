@@ -185,6 +185,7 @@ public:
 	bool GetSize(C4Rect * pRect); // drawable size in pixels
 	void SetSize(unsigned int cx, unsigned int cy); // resize; size in window coordinates (points on high-DPI screens)
 	float GetPixelDensity(); // pixels per window coordinate unit
+	float GetDisplayScale(); // pixels per density-independent point, as set by the system for the display
 	void SetTitle(const char * Title);
 	void FlashWindow();
 	void GrabMouse(bool grab);

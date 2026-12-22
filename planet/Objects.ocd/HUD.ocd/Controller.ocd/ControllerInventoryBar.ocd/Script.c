@@ -15,9 +15,10 @@
 */
 
 // HUD margin and size in tenths of em.
-static const GUI_Controller_InventoryBar_IconMarginScreenTop = 5;
-static const GUI_Controller_InventoryBar_IconSize = 20;
-static const GUI_Controller_InventoryBar_IconMargin = 5;
+static const GUI_Controller_InventoryBar_IconMarginScreenTop = 8;
+static const GUI_Controller_InventoryBar_IconSize = 30;
+static const GUI_Controller_InventoryBar_IconMargin = 3;
+static const GUI_Controller_InventoryBar_TrayPadding = 4;
 
 local inventory_slots;
 local inventory_gui_menu;
@@ -38,35 +39,42 @@ func AssembleInventoryButton(int max_slots, int slot_number, proplist slot_info)
 		slot_number =
 		{
 			Priority = 3, // Make sure the slot number is drawn above the icon.
+			Scale = 70,
+			Left = "0.35em",
+			Top = "0.15em",
 			Style = GUI_TextTop,
-			Text = Format("%2d", slot_info.slot + 1)
+			Text = Format("<c d0dae6>%d</c>", slot_info.slot + 1)
 		},
 		quick_switch = // Shows quick switch control key if this is the quick switch slot
 		{
 			Priority = 3,
-			Style = GUI_NoCrop | GUI_TextHCenter | GUI_TextBottom,
-			Left = "-50%",
-			Right = "150%",
-			Top = Format(" %s%s", "20%", ToEmString(-2)),
-			Bottom = "20%",
-			Text = { Std = "", Quick = Format("<c dddd00>[%s]</c>", GetPlayerControlAssignment(GetOwner(), CON_QuickSwitch, true)), Selected = "" }
+			Scale = 70,
+			Right = "100%-0.35em",
+			Top = "0.15em",
+			Style = GUI_TextRight | GUI_TextTop,
+			Text = { Std = "", Quick = this->GetControlLabel(CON_QuickSwitch), Selected = "" }
 		},
-		Style = GUI_NoCrop,
+		Style = GUI_NoCrop | GUI_GlassInset | GUI_TouchOnly,
 		ID = slot_info.ID,
-		Symbol = {Std = Icon_Menu_Circle, Quick = Icon_Menu_Circle, Selected = Icon_Menu_CircleHighlight},
+		Priority = 10,
+		BackgroundColor = {Std = GUI_Glass_Slot, Quick = GUI_Glass_Slot, Selected = GUI_Glass_Selected},
+		OnClick = GuiAction_Call(this, "OnInventorySlotClick", slot_info.slot),
 		Left = pos.Left, Top = pos.Top, Right = pos.Right, Bottom = pos.Bottom,
 		count =
 		{
 			ID = 1000 + slot_info.ID,
+			Right = "100%-0.2em",
+			Scale = 85,
 			Style = GUI_TextRight | GUI_TextBottom,
 			Text = nil,
-			Priority = 2
+			Priority = 3
 		},
 		// Prepare (invisible) extra-slot display circle.
 		extra_slot =
 		{
-			Top = ToEmString(GUI_Controller_InventoryBar_IconSize),
-			Bottom = ToEmString(GUI_Controller_InventoryBar_IconSize + GUI_Controller_InventoryBar_IconSize/2),
+			Player = NO_OWNER,
+			Top = ToEmString(GUI_Controller_InventoryBar_IconSize + 6),
+			Bottom = ToEmString(GUI_Controller_InventoryBar_IconSize + 6 + GUI_Controller_InventoryBar_IconSize/2),
 			Style = GUI_TextLeft,
 			Text = nil,
 			symbol =// used to display an infinity sign if necessary (Icon_Number)
@@ -77,8 +85,9 @@ func AssembleInventoryButton(int max_slots, int slot_number, proplist slot_info)
 			circle =// shows the item in the extra slot
 			{
 				Left = ToEmString(GUI_Controller_InventoryBar_IconSize/2),
-				Symbol = nil,
-				symbol = {}
+				Style = GUI_GlassRound,
+				BackgroundColor = GUI_Glass_Tint,
+				symbol = { Margin = "0.15em" }
 			}
 		},
 		overlay = // Custom inventory overlays can be shown here.
@@ -98,7 +107,27 @@ private func Construction()
 	{
 		Target = this,
 		Player = NO_OWNER, // will be shown once a gui update occurs
-		Style = GUI_Multiple | GUI_IgnoreMouse | GUI_NoCrop
+		Style = GUI_Multiple | GUI_TouchOnly | GUI_NoCrop,
+		tray = // glass surface below the slots
+		{
+			ID = 3000,
+			Target = this,
+			Style = GUI_Glass | GUI_IgnoreMouse,
+			BackgroundColor = GUI_Glass_Tint,
+			Priority = 1,
+			Bottom = "0%" // sized in UpdateInventoryButtons
+		},
+		contents = // opens the interaction menu on touch screens
+		{
+			ID = 3001,
+			Target = this,
+			Player = NO_OWNER,
+			Style = GUI_GlassInset | GUI_TouchOnly,
+			BackgroundColor = GUI_Glass_Slot,
+			Priority = 10,
+			OnClick = GuiAction_Call(this, "OnContentsButtonClick"),
+			symbol = { Symbol = Chest, Margin = "0.4em" }
+		}
 	};
 	inventory_gui_id = GuiOpen(inventory_gui_menu);
 
@@ -210,7 +239,6 @@ private func UpdateInventory()
 			var extra_symbol = nil;
 			var extra_symbol_stack_count = nil;
 			var contents = nil;
-			var extra_slot_background_symbol = nil;
 			if (has_extra_slot)
 			{
 				// Show!
@@ -227,7 +255,6 @@ private func UpdateInventory()
 					}
 				}
 				extra_slot_player = GetOwner();
-				extra_slot_background_symbol = Icon_Menu_Circle;
 				// And attach tracker..
 				var i = 0, e = nil;
 				var found = false;
@@ -255,7 +282,7 @@ private func UpdateInventory()
 			// Compose the update!
 			var update =
 			{
-				slot = { Symbol = item },
+				slot = { Symbol = item, Margin = "0.3em", Priority = 2 },
 				extra_slot =
 				{
 					Player = extra_slot_player,
@@ -266,7 +293,6 @@ private func UpdateInventory()
 					},
 					circle =
 					{
-						Symbol = extra_slot_background_symbol,
 						symbol = { Symbol = extra_symbol }
 					}
 				},
@@ -337,6 +363,23 @@ private func UpdateInventoryButtons(object clonk)
 	// modifications occured? Adjust position of old slots
 	if (old_count != max_contents_count)
 	{
+		// The tray surrounds all slots.
+		var first = CalculateButtonPosition(0, max_contents_count), last = CalculateButtonPosition(max_contents_count - 1, max_contents_count);
+		// With touch control, the button for the interaction menu follows the slots.
+		if (HasTouchControl(GetOwner()))
+		{
+			last = CalculateButtonPosition(max_contents_count, max_contents_count);
+			last.Player = GetOwner();
+			GuiUpdate(last, inventory_gui_id, 3001, this);
+		}
+		var padding = ToEmString(GUI_Controller_InventoryBar_TrayPadding), negative_padding = ToEmString(-GUI_Controller_InventoryBar_TrayPadding);
+		GuiUpdate(
+		{
+			Left = Format("%s%s", first.Left, negative_padding),
+			Top = Format("%s%s", first.Top, negative_padding),
+			Right = Format("%s%s", last.Right, padding),
+			Bottom = Format("%s%s", last.Bottom, padding)
+		}, inventory_gui_id, 3000, this);
 		for (var i = 0; i < Min(old_count, max_contents_count); ++i)
 		{
 			var slot_info = inventory_slots[i];
@@ -364,6 +407,19 @@ private func CreateNewInventoryButton(int max_slots)
 	var slot = AssembleInventoryButton(max_slots, slot_number, slot_info);
 
 	GuiUpdate({_new_icon = slot}, inventory_gui_id);
+}
+
+// Selects a slot by touching it
+public func OnInventorySlotClick(int slot)
+{
+	var hotkeys = [CON_Hotkey1, CON_Hotkey2, CON_Hotkey3, CON_Hotkey4, CON_Hotkey5, CON_Hotkey6, CON_Hotkey7, CON_Hotkey8, CON_Hotkey9, CON_Hotkey0];
+	if (hotkeys[slot] != nil) this->TapControl(hotkeys[slot]);
+}
+
+// Opens the menu to move items, buy, produce and so on
+public func OnContentsButtonClick()
+{
+	this->TapControl(CON_Contents);
 }
 
 // Calculates the position of a specific button and returns a proplist.

@@ -54,6 +54,11 @@ C4MouseControl::~C4MouseControl()
 	Clear();
 }
 
+static bool IsTouchUsed()
+{
+	return C4Application::Instance().TouchGestures.IsActive();
+}
+
 void C4MouseControl::Default()
 {
 	Active=false;
@@ -104,7 +109,7 @@ void C4MouseControl::Clear()
 void C4MouseControl::Execute()
 {
 
-	if (!Active || !fMouseOwned) return;
+	if (!Active || !fMouseOwned || IsTouchUsed()) return;
 
 	// Scrolling/continuous update
 	if (Scrolling || !C4Game::Active().iTick5)
@@ -170,6 +175,71 @@ void C4MouseControl::UpdateClip()
 	//StdWindow manages this.
 }
 
+bool C4MouseControl::UpdateViewport()
+{
+	// Check player
+	if (Player>NO_OWNER)
+	{
+		pPlayer=C4Game::Active().Players.Get(Player);
+		if (!pPlayer) { Active=false; return false; }
+	}
+	else
+		pPlayer = nullptr;
+	// Check viewport
+	if (!(Viewport=C4Application::Instance().Viewports.GetViewport(Player))) return false;
+	// get view position
+	C4Rect rcViewport = Viewport->GetOutputRect();
+	fctViewport.Set(nullptr, rcViewport.x, rcViewport.y, rcViewport.Wdt, rcViewport.Hgt);
+	ViewX=Viewport->GetViewX(); ViewY=Viewport->GetViewY();
+	fctViewportGame = Viewport->last_game_draw_cgo;
+	fctViewportGUI = Viewport->last_gui_draw_cgo;
+	return true;
+}
+
+void C4MouseControl::SetPosition(int32_t iX, int32_t iY)
+{
+	VpX=iX; VpY=iY;
+	// Zoom is 0 for empty viewports (e.g. on servers)
+	Viewport->WindowToGame(VpX, VpY, GameX, GameY);
+	GuiX=float(VpX)/Viewport->GetGUIZoom(); GuiY=float(VpY)/Viewport->GetGUIZoom();
+}
+
+bool C4MouseControl::TouchObject(TouchPhase phase, int32_t iX, int32_t iY)
+{
+	if (!Active || !UpdateViewport() || IsPassive()) return false;
+	if (phase == TouchPhase::Cancel)
+	{
+		LeftButtonDown = false;
+		Drag = C4MC_Drag_None;
+		DragImageObject = DragObject = DownTarget = nullptr;
+		DragImageDef = nullptr;
+	}
+	else
+	{
+		SetPosition(iX, iY);
+		Scrolling = false;
+		UpdateFogOfWar();
+		if (phase == TouchPhase::Down)
+		{
+			UpdateCursorTarget();
+			if (!TargetObject) return false;
+			UpdateSingleSelection();
+			LeftDown();
+			return true;
+		}
+		if (Drag == C4MC_Drag_Script) DragScript(); else DragNone();
+		if (phase == TouchPhase::Move) return true;
+		LeftUp();
+	}
+	// No finger, nothing to point at.
+	if (TargetObject)
+	{
+		C4Game::Active().Input.Add(CID_PlrMouseMove, C4ControlPlayerMouse::Hover(pPlayer, nullptr, TargetObject, nullptr));
+		TargetObject = nullptr;
+	}
+	return true;
+}
+
 void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyFlags, bool fCenter)
 {
 	// Control state
@@ -180,22 +250,7 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 	if (!Active || !fMouseOwned) return;
 	// Execute caption
 	if (KeepCaption) KeepCaption--; else { Caption.clear(); CaptionBottomY=0; }
-	// Check player
-	if (Player>NO_OWNER)
-	{
-		pPlayer=C4Game::Active().Players.Get(Player);
-		if (!pPlayer) { Active=false; return; }
-	}
-	else
-		pPlayer = nullptr;
-	// Check viewport
-	if (!(Viewport=C4Application::Instance().Viewports.GetViewport(Player))) return;
-	// get view position
-	C4Rect rcViewport = Viewport->GetOutputRect();
-	fctViewport.Set(nullptr, rcViewport.x, rcViewport.y, rcViewport.Wdt, rcViewport.Hgt);
-	ViewX=Viewport->GetViewX(); ViewY=Viewport->GetViewY();
-	fctViewportGame = Viewport->last_game_draw_cgo;
-	fctViewportGUI = Viewport->last_gui_draw_cgo;
+	if (!UpdateViewport()) return;
 	// First time viewport attachment: center mouse
 	if ((!InitCentered && !Independent) || fCenter)
 	{
@@ -208,10 +263,7 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 	{
 		if (iButton != C4MC_Button_Wheel)
 		{
-			VpX=iX; VpY=iY;
-			// Zoom is 0 for empty viewports (e.g. on servers)
-			Viewport->WindowToGame(VpX, VpY, GameX, GameY);
-			GuiX=float(VpX)/Viewport->GetGUIZoom(); GuiY=float(VpY)/Viewport->GetGUIZoom();
+			SetPosition(iX, iY);
 		}
 		UpdateScrolling();
 		if (iButton == C4MC_Button_LeftDown) LeftDown();
@@ -222,10 +274,7 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 
 	if (iButton != C4MC_Button_Wheel)
 	{
-		// Position
-		VpX=iX; VpY=iY;
-		Viewport->WindowToGame(VpX, VpY, GameX, GameY);
-		GuiX=float(VpX)/Viewport->GetGUIZoom(); GuiY=float(VpY)/Viewport->GetGUIZoom();
+		SetPosition(iX, iY);
 		// Scrolling
 		UpdateScrolling();
 		// Fog of war
@@ -301,7 +350,7 @@ void C4MouseControl::DoMoveInput()
 {
 	// current mouse move to input queue
 	// do sanity checks
-	if (!Active || !fMouseOwned) return;
+	if (!Active || !fMouseOwned || IsTouchUsed()) return;
 	if (!(pPlayer=C4Game::Active().Players.Get(Player))) return;
 	if (!pPlayer->ControlSet) return;
 	if (!pPlayer->ControlSet->IsMouseControlAssigned(C4MC_Button_None)) return;
@@ -322,7 +371,7 @@ void C4MouseControl::Draw(C4TargetFacet &cgo, const ZoomData &GameZoom)
 	C4Application::Instance().pDraw->GetZoom(&GuiZoom);
 
 	// Hidden
-	if (!Visible || !fMouseOwned) return;
+	if (!Visible || !fMouseOwned || (IsTouchUsed() && Drag != C4MC_Drag_Script)) return;
 
 	// Draw selection
 	if (!IsPassive())

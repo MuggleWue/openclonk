@@ -73,7 +73,7 @@ public func AddMenuItem(string caption, string command, symbol, int count, param
 	{
 		Target = target, // needed for the call
 		ID = ID,
-		BackgroundColor = {Std = 0, Hover = 0x50ff0000},
+		BackgroundColor = {Std = 0, Hover = GUI_Glass_Selected},
 		Symbol = symbol,
 		Right = "+2em",
 		Bottom = "+2em",

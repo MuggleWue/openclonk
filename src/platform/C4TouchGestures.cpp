@@ -10,12 +10,16 @@
 
 #include <SDL3/SDL.h>
 
+#include "config/C4Config.h"
+#include "control/C4PlayerControl.h"
 #include "game/C4Application.h"
 #include "game/C4Game.h"
 #include "game/C4Viewport.h"
 #include "gui/C4Gui.h"
-#include "gui/C4KeyboardInput.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4ScriptGuiWindow.h"
+#include "object/C4Object.h"
+#include "object/C4ObjectMenu.h"
 #include "player/C4Player.h"
 #include "player/C4PlayerList.h"
 
@@ -23,334 +27,711 @@
 
 namespace
 {
-// Gesture thresholds in density-independent points, scaled by the window's
-// pixel density so gestures feel the same on every screen.
-constexpr float kDragThresholdPt = 10.0f;
-constexpr float kDoubleTapDistancePt = 30.0f;
-constexpr float kWheelStepPt = 40.0f;
-constexpr uint64_t kTapMaxMs = 300;
-constexpr uint64_t kDoubleTapMaxMs = 300;
-constexpr uint64_t kLongPressMs = 500;
-constexpr float kPinchStepFactor = 1.3f;
+// Distances are density-independent points, so gestures need the same movement
+// of the finger on every screen.
+constexpr float kRestPt = 12.0f;          // a finger that moves less than this rests
+constexpr float kStickRadiusPt = 64.0f;   // the stick follows a finger that moves further
+constexpr float kFlingPt = 36.0f;
+constexpr float kSelectionStepPt = 44.0f;
+constexpr float kAimMarkerPt = 34.0f;
+constexpr uint64_t kTapMs = 280;
+constexpr uint64_t kUseDelayMs = 190;     // time to tell a fling from holding
+constexpr uint64_t kPickUpDelayMs = 380;
+constexpr uint64_t kSecondTapMs = 220;
+constexpr uint64_t kPairMs = 160;         // both fingers have to land within this time
+constexpr uint64_t kPeekDelayMs = 480;
+constexpr uint64_t kFallThroughMs = 420;
 
 float Distance(float x1, float y1, float x2, float y2)
 {
-	const float dx = x2 - x1, dy = y2 - y1;
-	return std::sqrt(dx * dx + dy * dy);
+	return std::hypot(x2 - x1, y2 - y1);
+}
 }
 
-void EmitMouse(int32_t button, float x, float y, uint32_t extra_flags = 0)
-{
-	const int32_t px = static_cast<int32_t>(x), py = static_cast<int32_t>(y);
-	const uint32_t flags = SDL_GetModState() | extra_flags;
-	if (button != C4MC_Button_None)
-		C4GUI::MouseMove(C4MC_Button_None, px, py, flags, nullptr);
-	C4GUI::MouseMove(button, px, py, flags, nullptr);
-}
+/* Access to the game */
 
-void EmitWheel(float x, float y, bool up)
-{
-	// Same encoding as SDL_EVENT_MOUSE_WHEEL in C4AbstractApp::HandleSDLEvent.
-	const uint32_t flags = up ? (+32) << 16 : static_cast<uint32_t>(-32) << 16;
-	EmitMouse(C4MC_Button_Wheel, x, y, flags);
-}
-
-bool CanPanCamera()
-{
-	if (!C4Game::Active().IsRunning) return false;
-	auto *screen = C4GUI::Screen::GetScreenS();
-	return !screen || !screen->IsActive();
-}
-
-void EmitPan(float x, float y)
+C4Player *C4TouchGestures::GetPlayer(C4Viewport **viewport_out)
 {
 	auto &game = C4Game::Active();
+	if (!game.IsRunning) return nullptr;
 	for (auto *viewport = C4Application::Instance().Viewports.GetFirstViewport(); viewport; viewport = viewport->GetNext())
 	{
-		const int32_t player_number = viewport->GetPlayer();
-		if (player_number == NO_OWNER) continue;
-		auto *player = game.Players.Get(player_number);
+		if (viewport->GetPlayer() == NO_OWNER) continue;
+		auto *player = game.Players.Get(viewport->GetPlayer());
 		if (!player || !player->LocalControl) continue;
-		const float zoom = viewport->GetZoom();
-		if (zoom <= 0.0f) continue;
-		player->ScrollView(-x / zoom, -y / zoom, viewport->ViewWdt / zoom, viewport->ViewHgt / zoom);
-		return;
+		if (viewport_out) *viewport_out = viewport;
+		return player;
 	}
+	return nullptr;
 }
 
-void EmitKeyTap(C4KeyCode key)
+bool C4TouchGestures::Send(std::initializer_list<const char *> controls, bool down) const
 {
-	auto &game = C4Game::Active();
-	game.DoKeyboardInput(key, KEYEV_Down, false, false, false, false, nullptr);
-	game.DoKeyboardInput(key, KEYEV_Up, false, false, false, false, nullptr);
+	auto *player = GetPlayer();
+	return player && player->Control.SendControls(controls, down ? C4PlayerControl::CONS_Down : C4PlayerControl::CONS_Up);
 }
+
+bool C4TouchGestures::CloseMenu() const
+{
+	// Ask the Clonk itself: the controls for menus stay enabled when a menu removes itself, e.g. by its close button.
+	auto *player = GetPlayer();
+	return player && player->Cursor && player->Cursor->Call("GetMenu") && Send({"CancelMenu"}, true);
 }
+
+bool C4TouchGestures::HandleBackButton() const
+{
+	auto *player = GetPlayer();
+	if (!player || C4Application::Instance().pGUI->IsActive() || player->Menu.IsActive()) return false;
+	if (player->Cursor && player->Cursor->Menu && player->Cursor->Menu->IsActive()) return false;
+	auto &script_gui = C4Game::Active().ScriptGuiRoot;
+	if (script_gui && script_gui->GetActiveMainWindow(player->Number)) return false;
+	return Send({"PlayerMenu"}, true);
+}
+
+void C4TouchGestures::SetAim(float x, float y) const
+{
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	if (!player) return;
+	const C4Rect out = viewport->GetOutputRect();
+	x -= out.x;
+	y -= out.y;
+	float game_x, game_y;
+	viewport->WindowToGame(x, y, game_x, game_y);
+	player->Control.SetTouchPosition(int32_t(game_x), int32_t(game_y), int32_t(x / viewport->GetGUIZoom()), int32_t(y / viewport->GetGUIZoom()));
+}
+
+/* Finger bookkeeping */
 
 C4TouchGestures::Finger *C4TouchGestures::FindFinger(uint64_t id)
 {
 	for (Finger &finger : fingers_)
-		if (finger.down && finger.id == id)
+		if (finger.role != Role::None && finger.id == id)
 			return &finger;
 	return nullptr;
 }
 
-int C4TouchGestures::CountDownFingers() const
+C4TouchGestures::Finger *C4TouchGestures::FindRole(Role role)
 {
-	int count = 0;
-	for (const Finger &finger : fingers_)
-		if (finger.down)
-			++count;
-	return count;
+	for (Finger &finger : fingers_)
+		if (finger.role == role)
+			return &finger;
+	return nullptr;
 }
 
-void C4TouchGestures::ReleaseButtons(Finger &finger)
+bool C4TouchGestures::IsMovementArea(float x, float y) const
 {
-	if (finger.long_press)
-		EmitMouse(C4MC_Button_RightUp, finger.x, finger.y);
-	else if (finger.dragging)
-		EmitMouse(C4MC_Button_LeftUp, finger.x, finger.y);
-	finger.dragging = false;
-	finger.long_press = false;
-}
-
-void C4TouchGestures::EmitTap(const Finger &finger, float scale)
-{
-	const uint64_t now = SDL_GetTicks();
-	if (have_last_tap_ && now - last_tap_time_ <= kDoubleTapMaxMs &&
-	    Distance(last_tap_x_, last_tap_y_, finger.x, finger.y) <= kDoubleTapDistancePt * scale)
-	{
-		EmitMouse(C4MC_Button_LeftDouble, finger.x, finger.y);
-		EmitMouse(C4MC_Button_LeftUp, finger.x, finger.y);
-		have_last_tap_ = false;
-		return;
-	}
-	EmitMouse(C4MC_Button_LeftDown, finger.x, finger.y);
-	EmitMouse(C4MC_Button_LeftUp, finger.x, finger.y);
-	last_tap_time_ = now;
-	last_tap_x_ = finger.x;
-	last_tap_y_ = finger.y;
-	have_last_tap_ = true;
-}
-
-void C4TouchGestures::HandleTwoFingerMotion(float scale)
-{
-	Finger *a = &fingers_[0], *b = &fingers_[1];
-	if (!a->down || !b->down) return;
-	const float mid_x = (a->x + b->x) / 2, mid_y = (a->y + b->y) / 2;
-	const float distance = std::max(Distance(a->x, a->y, b->x, b->y), 1.0f);
-
-	if (Distance(a->start_x, a->start_y, a->x, a->y) > kDragThresholdPt * scale ||
-	    Distance(b->start_x, b->start_y, b->x, b->y) > kDragThresholdPt * scale)
-		two_finger_moved_ = true;
-
-	// Pinch to zoom: mapped to the engine's zoom keys (F5/F6). The baseline
-	// is rebased after each step so a long pinch zooms repeatedly.
-	const float factor = distance / two_finger_start_distance_;
-	if (factor >= kPinchStepFactor)
-	{
-		EmitKeyTap(K_F5);
-		two_finger_start_distance_ = distance;
-		two_finger_moved_ = true;
-	}
-	else if (factor <= 1.0f / kPinchStepFactor)
-	{
-		EmitKeyTap(K_F6);
-		two_finger_start_distance_ = distance;
-		two_finger_moved_ = true;
-	}
-
-	const float delta_x = mid_x - two_finger_last_mid_x_;
-	const float delta_y = mid_y - two_finger_last_mid_y_;
-	if (CanPanCamera())
-	{
-		two_finger_pan_accum_ = 0;
-		if (delta_x != 0.0f || delta_y != 0.0f)
-			EmitPan(delta_x, delta_y);
-	}
-	else
-	{
-		two_finger_pan_accum_ += delta_y;
-		const float step = kWheelStepPt * scale;
-		while (two_finger_pan_accum_ >= step)
-		{
-			EmitWheel(mid_x, mid_y, true);
-			two_finger_pan_accum_ -= step;
-			two_finger_moved_ = true;
-		}
-		while (two_finger_pan_accum_ <= -step)
-		{
-			EmitWheel(mid_x, mid_y, false);
-			two_finger_pan_accum_ += step;
-			two_finger_moved_ = true;
-		}
-	}
-	two_finger_last_mid_x_ = mid_x;
-	two_finger_last_mid_y_ = mid_y;
+	if (C4Config::Active().Controls.TouchMirrored) x = width_ - x;
+	return x < width_ * 0.38f && y > height_ * 0.28f;
 }
 
 void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 {
 	if (!enabled_) return;
-
 	SDL_Window *window = SDL_GetWindowFromID(event.windowID);
 	if (!window) return;
 	int width = 0, height = 0;
 	SDL_GetWindowSizeInPixels(window, &width, &height);
 	if (width <= 0 || height <= 0) return;
-	const float density = SDL_GetWindowPixelDensity(window);
-	const float scale = density > 0.0f ? density : 1.0f;
-	scale_ = scale;
-	// Finger coordinates are normalized to the window; the engine works in
-	// drawable pixels.
-	const float x = event.x * width;
-	const float y = event.y * height;
-	const uint64_t now = SDL_GetTicks();
-
+	auto *app_window = C4Application::Instance().pWindow;
+	const float scale = app_window ? app_window->GetDisplayScale() : 1.0f;
+	Phase phase;
 	switch (event.type)
 	{
-	case SDL_EVENT_FINGER_DOWN:
-	{
-		if (ignore_until_all_up_) break;
-		if (FindFinger(event.fingerID)) break; // duplicate down event
-		Finger *slot = nullptr;
-		for (Finger &finger : fingers_)
-			if (!finger.down) { slot = &finger; break; }
-		if (!slot) break; // more fingers than tracked; ignore extras
-		*slot = Finger{};
-		slot->id = event.fingerID;
-		slot->down = true;
-		slot->x = slot->start_x = x;
-		slot->y = slot->start_y = y;
-		slot->down_time = now;
+	case SDL_EVENT_FINGER_DOWN: phase = Phase::Down; break;
+	case SDL_EVENT_FINGER_MOTION: phase = Phase::Move; break;
+	case SDL_EVENT_FINGER_UP: phase = Phase::Up; break;
+	case SDL_EVENT_FINGER_CANCELED: phase = Phase::Cancel; break;
+	default: return;
+	}
+	// Finger coordinates are normalized to the window.
+	HandleFinger(phase, event.fingerID, event.x * width, event.y * height, width, height, scale > 0.0f ? scale : 1.0f, SDL_NS_TO_MS(event.timestamp));
+}
 
-		if (CountDownFingers() == 2 && !two_finger_)
+void C4TouchGestures::HandleFinger(Phase phase, uint64_t id, float x, float y, int width, int height, float scale, uint64_t time)
+{
+	if (!enabled_) return;
+	event_time_ = time;
+	touch_was_last_ = true;
+	width_ = width;
+	height_ = height;
+	scale_ = scale;
+	Finger *finger = FindFinger(id);
+	if (phase == Phase::Down)
+	{
+		if (!finger) FingerDown(id, x, y);
+		return;
+	}
+	if (!finger) return;
+	if (phase == Phase::Cancel)
+		FingerCancel(*finger);
+	else
+	{
+		FingerMove(*finger, x, y);
+		if (phase == Phase::Up) FingerUp(*finger);
+	}
+	if (phase != Phase::Move) *finger = Finger();
+}
+
+void C4TouchGestures::FingerDown(uint64_t id, float x, float y)
+{
+	Finger *slot = FindRole(Role::None);
+	if (!slot) return;
+	*slot = Finger();
+	Finger &finger = *slot;
+	finger.id = id;
+	finger.x = finger.start_x = finger.step_x = x;
+	finger.y = finger.start_y = finger.step_y = y;
+	finger.down_time = event_time_;
+	finger.role = Role::Finished;
+
+	// A paused game executes no controls, so any touch continues it.
+	if (C4Game::Active().IsRunning && C4Game::Active().HaltCount && !C4Application::Instance().isEditor && !C4GUI::IsActive())
+	{
+		C4Game::Active().Unpause();
+		return;
+	}
+	if (StartMenu(finger)) return;
+	// Menus and the game are never operated by the same touch.
+	if (FindRole(Role::Menu)) return;
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	if (!player) return;
+
+	// A third finger opens the player menu.
+	if (FindRole(Role::Pair))
+	{
+		if (!pair_moved_)
 		{
-			Finger *first = (slot == &fingers_[0]) ? &fingers_[1] : &fingers_[0];
-			if (first->dragging || first->long_press)
-			{
-				// A single-finger gesture is already in progress; leave the
-				// extra finger untracked so it cannot perturb it.
-				slot->down = false;
-				ignore_until_all_up_ = true;
-				break;
-			}
-			two_finger_ = true;
-			two_finger_moved_ = false;
-			two_finger_start_time_ = std::min(first->down_time, slot->down_time);
-			two_finger_start_distance_ = std::max(Distance(first->x, first->y, slot->x, slot->y), 1.0f);
-			two_finger_last_mid_x_ = (first->x + slot->x) / 2;
-			two_finger_last_mid_y_ = (first->y + slot->y) / 2;
-			two_finger_pan_accum_ = 0;
-			have_last_tap_ = false;
+			EndPair(true);
+			Send({"PlayerMenu"}, true);
 		}
+		return;
+	}
+	// Two fingers that land together move the view.
+	for (Finger &other : fingers_)
+	{
+		if (&other == &finger || (other.role != Role::Movement && other.role != Role::Action)) continue;
+		if (finger.down_time - other.down_time > kPairMs || other.moved || other.using_item || other.move != MoveState::Waiting) continue;
+		StartPair(other, finger);
+		return;
+	}
+
+	if (IsMovementArea(x, y) && !FindRole(Role::Movement))
+	{
+		finger.role = Role::Movement;
+		if (pending_tap_time_)
+		{
+			// Tapped before: hold to choose what to interact with.
+			pending_tap_time_ = 0;
+			finger.move = MoveState::Interacting;
+			Send({"Interact"}, true);
+		}
+		return;
+	}
+	if (auto *action = FindRole(Role::Action))
+	{
+		// Another finger while something is used stops using it.
+		if (action->using_item)
+		{
+			Send({"CancelUse"}, true);
+			Send({"Use"}, false);
+			action->using_item = false;
+			action->role = Role::Finished;
+		}
+		return;
+	}
+	const C4Rect out = viewport->GetOutputRect();
+	auto *pointer = C4Game::Active().GetPlayerMouseControl(player->Number);
+	if (pointer && pointer->TouchObject(C4MouseControl::TouchPhase::Down, x - out.x, y - out.y))
+	{
+		finger.role = Role::Object;
+		return;
+	}
+	finger.role = Role::Action;
+	// Without something in use, the aim is only enabled for things that follow it.
+	finger.aiming = player->Control.IsControlEnabled("Aim");
+}
+
+void C4TouchGestures::FingerMove(Finger &finger, float x, float y)
+{
+	finger.x = x;
+	finger.y = y;
+	if (Distance(finger.start_x, finger.start_y, x, y) > Points(kRestPt)) finger.moved = true;
+	switch (finger.role)
+	{
+	case Role::Movement: MoveMovement(finger); break;
+	case Role::Pair: MovePair(); break;
+	case Role::Menu: MoveMenu(finger); break;
+	case Role::Object:
+	{
+		C4Viewport *viewport = nullptr;
+		if (auto *player = GetPlayer(&viewport))
+			if (auto *pointer = C4Game::Active().GetPlayerMouseControl(player->Number))
+				pointer->TouchObject(C4MouseControl::TouchPhase::Move, x - viewport->GetOutputRect().x, y - viewport->GetOutputRect().y);
 		break;
 	}
-	case SDL_EVENT_FINGER_MOTION:
+	default: break; // aiming is updated by the timer
+	}
+}
+
+void C4TouchGestures::FingerUp(Finger &finger)
+{
+	switch (finger.role)
 	{
-		Finger *finger = FindFinger(event.fingerID);
-		if (!finger) break;
-		finger->x = x;
-		finger->y = y;
-		if (two_finger_)
-		{
-			HandleTwoFingerMotion(scale);
-			break;
-		}
-		if (finger->long_press)
-		{
-			// Right-button drag.
-			EmitMouse(C4MC_Button_None, x, y);
-			break;
-		}
-		if (!finger->dragging && Distance(finger->start_x, finger->start_y, x, y) > kDragThresholdPt * scale)
-		{
-			finger->dragging = true;
-			have_last_tap_ = false;
-			EmitMouse(C4MC_Button_LeftDown, finger->start_x, finger->start_y);
-		}
-		if (finger->dragging)
-			EmitMouse(C4MC_Button_None, x, y);
+	case Role::Movement: EndMovement(finger, false); break;
+	case Role::Action: EndAction(finger, false); break;
+	case Role::Pair: EndPair(false); break;
+	case Role::Menu: EndMenu(finger, false); break;
+	case Role::Object:
+	{
+		C4Viewport *viewport = nullptr;
+		if (auto *player = GetPlayer(&viewport))
+			if (auto *pointer = C4Game::Active().GetPlayerMouseControl(player->Number))
+				pointer->TouchObject(C4MouseControl::TouchPhase::Up, finger.x - viewport->GetOutputRect().x, finger.y - viewport->GetOutputRect().y);
 		break;
 	}
-	case SDL_EVENT_FINGER_UP:
+	default: break;
+	}
+}
+
+void C4TouchGestures::FingerCancel(Finger &finger)
+{
+	switch (finger.role)
 	{
-		Finger *finger = FindFinger(event.fingerID);
-		if (!finger) break;
-		finger->x = x;
-		finger->y = y;
+	case Role::Movement: EndMovement(finger, true); break;
+	case Role::Action: EndAction(finger, true); break;
+	case Role::Pair: EndPair(true); break;
+	case Role::Menu: EndMenu(finger, true); break;
+	case Role::Object:
+		if (auto *player = GetPlayer())
+			if (auto *pointer = C4Game::Active().GetPlayerMouseControl(player->Number))
+				pointer->TouchObject(C4MouseControl::TouchPhase::Cancel, 0, 0);
+		break;
+	default: break;
+	}
+}
 
-		if (two_finger_)
+void C4TouchGestures::CancelAll()
+{
+	for (Finger &finger : fingers_)
+	{
+		FingerCancel(finger);
+		finger = Finger();
+	}
+	pending_tap_time_ = 0;
+}
+
+/* Movement area */
+
+void C4TouchGestures::SetDirections(const std::array<bool, DirectionCount> &wanted)
+{
+	if (directions_[Left] != wanted[Left]) Send({"Left"}, wanted[Left]);
+	if (directions_[Right] != wanted[Right]) Send({"Right"}, wanted[Right]);
+	// Jumping and rolling are done if climbing up or down is not possible.
+	if (directions_[Up] != wanted[Up])
+	{
+		if (wanted[Up]) Send({"Up", "Jump"}, true);
+		else Send({"Up"}, false);
+	}
+	if (directions_[Down] != wanted[Down])
+	{
+		if (wanted[Down])
 		{
-			Finger *other = (finger == &fingers_[0]) ? &fingers_[1] : &fingers_[0];
-			const float mid_x = (finger->x + other->x) / 2;
-			const float mid_y = (finger->y + other->y) / 2;
-			const bool tap = !two_finger_moved_ && (now - two_finger_start_time_ <= kTapMaxMs);
-			// End the gesture for both fingers. A physically remaining finger
-			// stays untracked and cannot start a new gesture until it lifts
-			// and touches down again.
-			finger->down = false;
-			other->down = false;
-			two_finger_ = false;
-			if (tap)
-			{
-				// Two-finger tap: right click.
-				EmitMouse(C4MC_Button_RightDown, mid_x, mid_y);
-				EmitMouse(C4MC_Button_RightUp, mid_x, mid_y);
-			}
-			have_last_tap_ = false;
-			break;
+			if (last_down_time_ && event_time_ - last_down_time_ < kFallThroughMs)
+				falling_through_ = Send({"FallThrough"}, true);
+			last_down_time_ = event_time_;
+			Send({"Down", "Roll"}, true);
 		}
-
-		if (finger->long_press)
-			EmitMouse(C4MC_Button_RightUp, x, y);
-		else if (finger->dragging)
-			EmitMouse(C4MC_Button_LeftUp, x, y);
 		else
-			EmitTap(*finger, scale);
-		finger->down = false;
-		finger->dragging = false;
-		finger->long_press = false;
-		if (CountDownFingers() == 0)
-			ignore_until_all_up_ = false;
-		break;
+		{
+			Send({"Down"}, false);
+			if (falling_through_) Send({"FallThrough"}, false);
+			falling_through_ = false;
+		}
 	}
-	case SDL_EVENT_FINGER_CANCELED:
+	directions_ = wanted;
+}
+
+void C4TouchGestures::SelectionStep(Finger &finger, const char *left, const char *right, const char *up, const char *down)
+{
+	const float dx = finger.x - finger.step_x, dy = finger.y - finger.step_y;
+	if (std::max(std::abs(dx), std::abs(dy)) < Points(kSelectionStepPt)) return;
+	Send({std::abs(dx) > std::abs(dy) ? (dx < 0 ? left : right) : (dy < 0 ? up : down)}, true);
+	finger.step_x = finger.x;
+	finger.step_y = finger.y;
+}
+
+void C4TouchGestures::MoveMovement(Finger &finger)
+{
+	switch (finger.move)
 	{
-		Finger *finger = FindFinger(event.fingerID);
-		if (!finger) break;
-		ReleaseButtons(*finger);
-		finger->down = false;
-		if (two_finger_)
-		{
-			Finger *other = (finger == &fingers_[0]) ? &fingers_[1] : &fingers_[0];
-			ReleaseButtons(*other);
-			other->down = false;
-			two_finger_ = false;
-		}
-		if (CountDownFingers() == 0)
-		{
-			ignore_until_all_up_ = false;
-			have_last_tap_ = false;
-		}
+	case MoveState::PickingUp:
+		SelectionStep(finger, "PickUpNext_Left", "PickUpNext_Right", "PickUpNext_All", "PickUpNext_Stop");
+		return;
+	case MoveState::Interacting:
+		SelectionStep(finger, "InteractNext_Left", "InteractNext_Right", "InteractNext_CycleObject", "InteractNext_Stop");
+		return;
+	case MoveState::Waiting:
+		if (!finger.moved) return;
+		finger.move = MoveState::Walking;
+		break;
+	case MoveState::Walking:
 		break;
 	}
-	default:
+	float dx = finger.x - finger.start_x, dy = finger.y - finger.start_y;
+	const float distance = std::hypot(dx, dy);
+	std::array<bool, DirectionCount> wanted{};
+	if (distance > Points(kRestPt) * 0.8f)
+	{
+		// Wider sectors for a direction that is already held, so it does not flicker.
+		const auto within = [&](float part, float limit, Direction direction)
+		{ return part > distance * (directions_[direction] ? limit - 0.09f : limit); };
+		wanted[Left] = within(-dx, 0.42f, Left);
+		wanted[Right] = within(dx, 0.42f, Right);
+		wanted[Up] = within(-dy, 0.52f, Up);
+		wanted[Down] = within(dy, 0.62f, Down);
+	}
+	SetDirections(wanted);
+	// Pull the stick along, so turning round never needs more than one stick length.
+	const float radius = Points(kStickRadiusPt);
+	if (distance > radius)
+	{
+		finger.start_x = finger.x - dx * radius / distance;
+		finger.start_y = finger.y - dy * radius / distance;
+	}
+}
+
+void C4TouchGestures::EndMovement(Finger &finger, bool cancel)
+{
+	switch (finger.move)
+	{
+	case MoveState::Waiting:
+		if (!cancel && event_time_ - finger.down_time <= kTapMs && !CloseMenu()) pending_tap_time_ = event_time_;
+		break;
+	case MoveState::Walking:
+		SetDirections({});
+		break;
+	case MoveState::PickingUp:
+		if (cancel) Send({"PickUpNext_Stop"}, true);
+		Send({"PickUp"}, false);
+		break;
+	case MoveState::Interacting:
+		if (cancel) Send({"InteractNext_Stop"}, true);
+		Send({"Interact"}, false);
 		break;
 	}
 }
 
-void C4TouchGestures::OnTimer()
+void C4TouchGestures::FlushTap()
 {
-	if (!enabled_ || two_finger_ || ignore_until_all_up_) return;
-	const uint64_t now = SDL_GetTicks();
+	if (!pending_tap_time_) return;
+	pending_tap_time_ = 0;
+	Send({"Interact"}, true);
+	Send({"Interact"}, false);
+}
+
+/* Action area */
+
+void C4TouchGestures::StartUse(Finger &finger)
+{
+	SetAim(finger.x, finger.y);
+	finger.using_item = Send({"Use"}, true);
+}
+
+void C4TouchGestures::Fling(const Finger &finger)
+{
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	if (!player || !player->Cursor) return;
+	const float dx = finger.x - finger.start_x, dy = finger.y - finger.start_y;
+	const float distance = std::max(std::hypot(dx, dy), 1.0f);
+	if (dy > distance * 0.85f)
+	{
+		Send({"Drop"}, true);
+		Send({"Drop"}, false);
+		return;
+	}
+	// The throw starts at the Clonk, wherever on the screen the finger was.
+	float x, y;
+	viewport->GameToWindow(player->Cursor->GetX(), player->Cursor->GetY(), x, y);
+	const C4Rect out = viewport->GetOutputRect();
+	const float reach = Points(120);
+	SetAim(out.x + x + dx / distance * reach, out.y + y + dy / distance * reach);
+	Send({"Throw"}, true);
+	Send({"Throw"}, false);
+}
+
+void C4TouchGestures::EndAction(Finger &finger, bool cancel)
+{
+	if (finger.using_item)
+	{
+		if (cancel) Send({"CancelUse"}, true);
+		SetAim(finger.x, finger.y);
+		Send({"Use"}, false);
+		return;
+	}
+	if (cancel) return;
+	if (finger.moved)
+	{
+		if (!finger.aiming && event_time_ - finger.down_time <= kUseDelayMs
+		    && Distance(finger.start_x, finger.start_y, finger.x, finger.y) >= Points(kFlingPt))
+			Fling(finger);
+		return;
+	}
+	if (CloseMenu()) return;
+	StartUse(finger);
+	Send({"Use"}, false);
+}
+
+/* Two fingers: view and alternative use */
+
+void C4TouchGestures::StartPair(Finger &a, Finger &b)
+{
+	a.role = b.role = Role::Pair;
+	pair_moved_ = pair_using_ = false;
+	pair_time_ = event_time_;
+	pair_x_ = (a.x + b.x) / 2;
+	pair_y_ = (a.y + b.y) / 2;
+	pair_distance_ = std::max(Distance(a.x, a.y, b.x, b.y), 1.0f);
+}
+
+void C4TouchGestures::MovePair()
+{
+	Finger *a = FindRole(Role::Pair), *b = nullptr;
+	for (Finger &finger : fingers_)
+		if (&finger != a && finger.role == Role::Pair) b = &finger;
+	if (!a || !b) return;
+	if (pair_using_)
+	{
+		SetAim((a->x + b->x) / 2, (a->y + b->y) / 2);
+		return;
+	}
+	if (!pair_moved_ && !a->moved && !b->moved) return;
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	if (!player) return;
+	const float x = (a->x + b->x) / 2, y = (a->y + b->y) / 2;
+	const float distance = std::max(Distance(a->x, a->y, b->x, b->y), 1.0f);
+	if (pair_moved_)
+	{
+		const float zoom = viewport->GetZoom();
+		if (zoom > 0.0f)
+			player->ScrollView((pair_x_ - x) / zoom, (pair_y_ - y) / zoom, viewport->ViewWdt / zoom, viewport->ViewHgt / zoom);
+		viewport->ChangeZoom(distance / pair_distance_);
+	}
+	pair_moved_ = true;
+	pair_x_ = x;
+	pair_y_ = y;
+	pair_distance_ = distance;
+}
+
+void C4TouchGestures::EndPair(bool cancel)
+{
+	float x = 0, y = 0;
 	for (Finger &finger : fingers_)
 	{
-		if (!finger.down || finger.dragging || finger.long_press) continue;
-		if (now - finger.down_time < kLongPressMs) continue;
-		// Only fire while the finger still rests at its initial position.
-		if (Distance(finger.start_x, finger.start_y, finger.x, finger.y) > kDragThresholdPt * scale_) continue;
-		finger.long_press = true;
-		have_last_tap_ = false;
-		EmitMouse(C4MC_Button_RightDown, finger.x, finger.y);
+		if (finger.role != Role::Pair) continue;
+		x += finger.x / 2;
+		y += finger.y / 2;
+		finger.role = Role::Finished;
 	}
+	if (pair_using_)
+	{
+		if (cancel) Send({"CancelUse"}, true);
+		SetAim(x, y);
+		Send({"UseAlt"}, false);
+		pair_using_ = false;
+	}
+	else if (!cancel && !pair_moved_)
+	{
+		SetAim(x, y);
+		Send({"UseAlt"}, true);
+		Send({"UseAlt"}, false);
+	}
+}
+
+/* Menus */
+
+void C4TouchGestures::MenuPointer(const Finger &finger, int32_t button, uint32_t flags) const
+{
+	const int32_t x = int32_t(finger.x), y = int32_t(finger.y);
+	if (!finger.script_menu)
+	{
+		C4GUI::Screen::GetScreenS()->TouchInput(button, x, y, flags);
+		return;
+	}
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	auto &root = C4Game::Active().ScriptGuiRoot;
+	if (!player || !root) return;
+	const C4Rect out = viewport->GetOutputRect();
+	root->MouseInput(player->Number, button, x - out.x, y - out.y, flags);
+}
+
+bool C4TouchGestures::StartMenu(Finger &finger)
+{
+	auto *screen = C4GUI::Screen::GetScreenS();
+	if (screen && screen->IsTouchTarget(int32_t(finger.x), int32_t(finger.y)))
+		finger.script_menu = false;
+	else
+	{
+		C4Viewport *viewport = nullptr;
+		auto *player = GetPlayer(&viewport);
+		auto &root = C4Game::Active().ScriptGuiRoot;
+		if (!player || !root) return false;
+		const C4Rect out = viewport->GetOutputRect();
+		if (!root->IsTouchTarget(player->Number, int32_t(finger.x) - out.x, int32_t(finger.y) - out.y)) return false;
+		finger.script_menu = true;
+	}
+	// One finger per menu.
+	if (FindRole(Role::Menu)) return true;
+	finger.role = Role::Menu;
+	finger.scrolled_y = finger.y;
+	// Show what is being touched.
+	MenuPointer(finger, C4MC_Button_None);
+	return true;
+}
+
+void C4TouchGestures::MoveMenu(Finger &finger)
+{
+	switch (finger.menu)
+	{
+	case MenuState::Pressed:
+	{
+		if (!finger.moved) return;
+		Finger start = finger;
+		start.x = finger.start_x;
+		start.y = finger.start_y;
+		bool scrolls = finger.script_menu;
+		if (!finger.script_menu)
+			scrolls = C4GUI::Screen::GetScreenS()->IsTouchScrollable(int32_t(start.x), int32_t(start.y));
+		if (scrolls && std::abs(finger.y - finger.start_y) >= std::abs(finger.x - finger.start_x))
+		{
+			finger.menu = MenuState::Scrolling;
+			finger.step_x = finger.start_x;
+			finger.step_y = finger.start_y;
+			MoveMenu(finger);
+			return;
+		}
+		finger.menu = MenuState::Dragging;
+		MenuPointer(start, C4MC_Button_LeftDown);
+		MenuPointer(finger, C4MC_Button_None);
+		return;
+	}
+	case MenuState::Scrolling:
+	{
+		// The list stays under the finger.
+		const float zoom = finger.script_menu ? 1.0f : C4GUI::GetZoom();
+		const int32_t amount = int32_t((finger.y - finger.scrolled_y) / zoom);
+		if (!amount) return;
+		finger.scrolled_y += amount * zoom;
+		Finger at = finger;
+		at.x = finger.step_x;
+		at.y = finger.step_y;
+		MenuPointer(at, C4MC_Button_Wheel, uint32_t(Clamp(amount, -32000, 32000)) << 16);
+		return;
+	}
+	case MenuState::Dragging:
+	case MenuState::Peeking:
+		MenuPointer(finger, C4MC_Button_None);
+		return;
+	case MenuState::ContextClick:
+		return;
+	}
+}
+
+void C4TouchGestures::EndMenu(Finger &finger, bool cancel)
+{
+	// The menu may close and delete the touched element at any of these calls.
+	if (finger.menu == MenuState::Dragging)
+		MenuPointer(finger, C4MC_Button_LeftUp);
+	else if (finger.menu == MenuState::Pressed && !cancel)
+	{
+		MenuPointer(finger, C4MC_Button_LeftDown);
+		MenuPointer(finger, C4MC_Button_LeftUp);
+	}
+	// Nothing stays highlighted where no finger is.
+	if (finger.menu != MenuState::ContextClick)
+	{
+		Finger away = finger;
+		away.x = away.y = -1000;
+		MenuPointer(away, C4MC_Button_None);
+	}
+}
+
+/* Time */
+
+void C4TouchGestures::OnTimer()
+{
+	if (!enabled_) return;
+	// Not before the latest event: its time stamp may be from another thread.
+	const uint64_t now = std::max<uint64_t>(SDL_GetTicks(), event_time_);
+	if (pending_tap_time_ && now - pending_tap_time_ > kSecondTapMs) FlushTap();
+	for (Finger &finger : fingers_)
+	{
+		const uint64_t held = now - finger.down_time;
+		if (finger.role == Role::Movement && finger.move == MoveState::Waiting && !finger.moved && held >= kPickUpDelayMs)
+		{
+			finger.move = MoveState::PickingUp;
+			finger.step_x = finger.x;
+			finger.step_y = finger.y;
+			Send({"PickUp"}, true);
+		}
+		else if (finger.role == Role::Action && !finger.using_item && !finger.aiming && held >= kUseDelayMs)
+		{
+			StartUse(finger);
+			if (!finger.using_item) finger.role = Role::Finished;
+		}
+		else if (finger.role == Role::Menu && finger.menu == MenuState::Pressed && held >= kPeekDelayMs)
+		{
+			if (finger.script_menu)
+				finger.menu = MenuState::Peeking; // keep the description open without choosing the entry
+			else
+			{
+				finger.menu = MenuState::ContextClick;
+				MenuPointer(finger, C4MC_Button_RightDown);
+				MenuPointer(finger, C4MC_Button_RightUp);
+			}
+		}
+	}
+	if (!pair_using_ && !pair_moved_ && FindRole(Role::Pair) && now - pair_time_ >= kTapMs)
+	{
+		float x = 0, y = 0;
+		for (const Finger &finger : fingers_)
+			if (finger.role == Role::Pair) { x += finger.x / 2; y += finger.y / 2; }
+		SetAim(x, y);
+		pair_using_ = Send({"UseAlt"}, true);
+		if (!pair_using_) pair_moved_ = true;
+	}
+	UpdateAim();
+}
+
+void C4TouchGestures::UpdateAim()
+{
+	auto *player = GetPlayer();
+	if (!player) return;
+	// The view may move below a resting finger, so this is not only done when the finger moves.
+	const Finger *action = FindRole(Role::Action);
+	const bool aims = action && (action->using_item || (action->aiming && action->moved));
+	if (aims) SetAim(action->x, action->y);
+	player->Control.SetTouchAiming(aims || pair_using_);
+}
+
+void C4TouchGestures::Draw(C4Surface *surface) const
+{
+	if (!IsActive()) return;
+	const auto circle = [&](float x, float y, float radius, uint32_t tint, uint32_t rim)
+	{ C4GUI::MenuDesign::DrawGlass(surface, x - radius, y - radius, 2 * radius, 2 * radius, tint, rim, radius); };
+	if (const Finger *finger = FindRole(Role::Movement))
+	{
+		if (finger->move == MoveState::Walking)
+			circle(finger->start_x, finger->start_y, Points(kStickRadiusPt), 0x26ffffff, 0x80ffffff);
+		if (finger->move != MoveState::Waiting)
+			circle(finger->x, finger->y, Points(28), finger->move == MoveState::Walking ? 0x40ffffff : C4GUI::MenuDesign::Selection, 0xffffffff);
+	}
+	if (const Finger *finger = FindRole(Role::Action))
+		if (finger->using_item || (finger->aiming && finger->moved))
+			C4GUI::MenuDesign::DrawInset(surface, finger->x - Points(kAimMarkerPt), finger->y - Points(kAimMarkerPt),
+			                             Points(2 * kAimMarkerPt), Points(2 * kAimMarkerPt), 0x10ffffff, 0xffffffff, Points(kAimMarkerPt));
 }

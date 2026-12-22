@@ -383,6 +383,7 @@ void C4Viewport::Draw(C4TargetFacet &cgo0, bool draw_game, bool draw_overlay)
 
 		// Game messages
 		C4ST_STARTNEW(MsgStat, "C4Viewport::DrawOverlay: Messages")
+		C4Application::Instance().pDraw->BeginGlassLayer();
 		C4Application::Instance().pDraw->SetZoom(0, 0, 1.0);
 		C4Game::Active().Messages.Draw(gui_cgo, cgo, Player, projected ? projection.get() : nullptr);
 		C4ST_STOP(MsgStat)
@@ -991,10 +992,14 @@ void C4Viewport::DrawPlayerStartup(C4TargetFacet &cgo)
 		return;
 	}
 	int32_t name_height_offset = 0;
+	const bool touch = C4Application::Instance().TouchGestures.IsEnabled();
+	// Menus take up the whole screen on touch devices.
+	auto &menus = C4Game::Active().ScriptGuiRoot;
+	if (touch && menus && menus->HasMenu(Player)) return;
 
 	// Control
 	// unnecessary with the current control sets
-	if (player && player->ControlSet)
+	if (player && player->ControlSet && !touch)
 	{
 		C4Facet controlset_facet = player->ControlSet->GetPicture();
 		if (controlset_facet.Wdt)
@@ -1008,9 +1013,14 @@ void C4Viewport::DrawPlayerStartup(C4TargetFacet &cgo)
 	}
 
 	// Name
+	auto &font = C4Application::Instance().GraphicsResource.FontRegular;
+	const int32_t name_wdt = font.GetTextWidth(player->GetName()) + 28, name_hgt = font.GetFontHeight() + 10;
+	uint32_t name_clr = player->ColorDw;
+	C4GUI::MenuDesign::DrawGlass(cgo.Surface, cgo.X + (cgo.Wdt - name_wdt) / 2, cgo.Y + cgo.Hgt*2/3 + name_height_offset + DrawMessageOffset - 5,
+	                             name_wdt, name_hgt, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke, name_hgt / 2.0f);
 	C4Application::Instance().pDraw->TextOut(player->GetName(), C4Application::Instance().GraphicsResource.FontRegular, 1.0, cgo.Surface,
 	                           cgo.X+cgo.Wdt/2, cgo.Y+cgo.Hgt*2/3+name_height_offset + DrawMessageOffset,
-	                           player->ColorDw | 0xff000000, ACenter);
+	                           C4GUI::MakeColorReadableOnBlack(name_clr), ACenter);
 }
 
 void C4Viewport::ScrollView(float by_x, float by_y)
@@ -1090,7 +1100,8 @@ void C4Viewport::SetOutputSize(int32_t draw_x, int32_t draw_y, int32_t out_x, in
 		{
 			C4Game::Active().MouseControl.UpdateClip();
 			// and inform GUI
-			C4Application::Instance().pGUI->SetPreferredDlgRect(C4Rect(out_x, out_y, out_wdt, out_hgt));
+			const float gui_zoom = C4GUI::GetZoom();
+			C4Application::Instance().pGUI->SetPreferredDlgRect(C4Rect(int32_t(out_x / gui_zoom), int32_t(out_y / gui_zoom), int32_t(out_wdt / gui_zoom), int32_t(out_hgt / gui_zoom)));
 		}
 	}
 }
@@ -1359,14 +1370,9 @@ void C4ViewportList::RecalculateViewports()
 	// Sort viewports
 	SortViewportsByPlayerControl();
 
-	// Viewport area (in screen pixels; the upper board is drawn zoomed like the GUI)
+	// Viewport area (in screen pixels)
 	const float gui_zoom = C4GUI::GetZoom();
-	int32_t border_top = 0;
-	if (C4Config::Active().Graphics.UpperBoard)
-	{
-		border_top = static_cast<int32_t>(std::floor(C4UpperBoard::GetSolidHeight() * gui_zoom));
-	}
-	ViewportArea.Set(C4Application::Instance().FullScreen.pSurface.get(), 0, border_top, C4GUI::GetScreenPixelWdt(), C4GUI::GetScreenPixelHgt() - border_top);
+	ViewportArea.Set(C4Application::Instance().FullScreen.pSurface.get(), 0, 0, C4GUI::GetScreenPixelWdt(), C4GUI::GetScreenPixelHgt());
 
 	// Redraw flag
 	C4Application::Instance().GraphicsSystem.InvalidateBg();

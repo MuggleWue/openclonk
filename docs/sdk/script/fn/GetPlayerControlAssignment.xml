@@ -32,7 +32,7 @@
         </param>
       </params>
     </syntax>
-    <desc>Returns the name of the key, mouse of joystick button assigned to a control for a player. If the player number is invalid, <code>nil</code> is returned. For unassigned or invalid controls, "" is returned.</desc>
+    <desc>Returns the name of the key, mouse of joystick button assigned to a control for a player. If the player uses touch control and human_readable is set, a short description of the gesture is returned instead. If the player number is invalid, <code>nil</code> is returned. For unassigned or invalid controls, "" is returned.</desc>
     <remark>For network games and replays, the returned value is not synchronized. If the function is called for a remote player or during replay, "" is always returned for valid player numbers.</remark>
     <examples>
       <example>

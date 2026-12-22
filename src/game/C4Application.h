@@ -143,7 +143,7 @@ public:
 	// Resolution the shared game fonts are rendered at: sharp for both menus and HUD
 	float GetFontScale() const { return std::max(UIScale, HUDScale); }
 	static float CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
-	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor);
+	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
 	void OnKeyboardLayoutChanged() override;
 	bool SetGameFont(const char *szFontFace, int32_t iFontSize);
 	void NextTick();
@@ -167,7 +167,6 @@ public:
 	int isEditor{false};
 	// set by ParseCommandLine (--android-native-menu): return to the native
 	// Android start screen instead of showing C4StartupMainDlg
-	bool fNativeMenu{false};
 	// set by ParseCommandLine, for manually applying downloaded update packs
 	std::string IncomingUpdate;
 	// set by ParseCommandLine, for manually invoking an update check by command line or url

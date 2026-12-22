@@ -219,6 +219,27 @@ int main()
 
 #ifdef HAVE_EXECINFO_H
 #include <execinfo.h>
+#elif defined(OC_PLATFORM_ANDROID)
+#include <dlfcn.h>
+#include <unwind.h>
+
+struct AndroidBacktrace { int fd; int depth; };
+
+static _Unwind_Reason_Code WriteAndroidFrame(_Unwind_Context *context, void *data)
+{
+	auto *trace = static_cast<AndroidBacktrace *>(data);
+	const uintptr_t pc = _Unwind_GetIP(context);
+	if (!pc) return _URC_NO_REASON;
+	Dl_info info{};
+	const bool found = dladdr(reinterpret_cast<void *>(pc), &info) && info.dli_fname;
+	char line[512];
+	// The offset in the library is what addr2line and ndk-stack need.
+	const int length = snprintf(line, sizeof(line), "#%02d pc %016llx %s (%s)\n", trace->depth,
+		static_cast<unsigned long long>(found ? pc - reinterpret_cast<uintptr_t>(info.dli_fbase) : pc),
+		found ? info.dli_fname : "?", found && info.dli_sname ? info.dli_sname : "?");
+	if (length > 0) (void) !write(trace->fd, line, std::min<size_t>(length, sizeof(line) - 1));
+	return ++trace->depth < 64 ? _URC_NO_REASON : _URC_END_OF_STACK;
+}
 #endif
 
 static void crash_handler(int signo, siginfo_t * si, void *)
@@ -269,7 +290,7 @@ static void crash_handler(int signo, siginfo_t * si, void *)
 				for (int i = sizeof(void *) * 2 - 1; i >= 0; --i)
 				{
 					if ((x & 0xf) > 9)
-						hex[i] = 'a' + (x & 0xf) - 9;
+						hex[i] = 'a' + (x & 0xf) - 10;
 					else
 						hex[i] = '0' + (x & 0xf);
 					x >>= 4;
@@ -292,6 +313,12 @@ static void crash_handler(int signo, siginfo_t * si, void *)
 		// Also to the log file
 		if (logfd >= 0)
 			backtrace_symbols_fd (stack, count, logfd);
+#elif defined(OC_PLATFORM_ANDROID)
+		if (logfd >= 0)
+		{
+			AndroidBacktrace trace{logfd, 0};
+			_Unwind_Backtrace(&WriteAndroidFrame, &trace);
+		}
 #endif
 		// Bye.
 		_exit(C4XRV_Failure);

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE funcs
+  SYSTEM '../../../clonk.dtd'>
+<?xml-stylesheet type="text/xsl" href="../../../clonk.xsl"?>
+<funcs>
+  <func>
+    <title>HasTouchControl</title>
+    <category>Player</category>
+    <version>9.1 OC</version>
+    <syntax>
+      <rtype>bool</rtype>
+      <params>
+        <param>
+          <type>int</type>
+          <name>player</name>
+          <desc>Number of the player.</desc>
+        </param>
+        <param>
+          <type>bool</type>
+          <name>mirrored</name>
+          <desc>If <code>true</code>, only returns <code>true</code> if the player has also swapped the sides of the screen for moving and for using items.</desc>
+          <optional />
+        </param>
+      </params>
+    </syntax>
+    <desc>Returns whether the player plays with touch gestures on this computer. The result differs between the computers in a network game, so it must only be used for what is displayed, e.g. to leave out key names. Always false for players on other computers.</desc>
+    <related>
+      <funclink>GetPlayerControlAssignment</funclink>
+    </related>
+  </func>
+</funcs>

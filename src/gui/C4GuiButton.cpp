@@ -81,9 +81,13 @@ namespace C4GUI
 		const bool fModern = MenuDesign::IsEnabled(this);
 		const bool fHighlight = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
 		// draw base
-		if (fModern)
+		if (fModern && !fDown && pParent && pParent == GetDlg() && GetDlg()->IsFullscreenDialog())
+			// right on the picture: a piece of glass of its own
+			MenuDesign::DrawGlass(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::Panel, fHighlight ? MenuDesign::Accent : MenuDesign::Stroke, std::min(16.0f, rcBounds.Hgt / 3.0f));
+		else if (fModern)
 			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
-			                      fDown ? MenuDesign::PanelStrong : MenuDesign::Button, fHighlight ? MenuDesign::Accent : MenuDesign::Stroke,
+			                      fDown ? MenuDesign::Selection : fEnabled ? MenuDesign::Button : MenuDesign::ButtonSecondary, fHighlight ? MenuDesign::Accent : MenuDesign::Stroke,
 			                      std::min(12.0f, rcBounds.Hgt / 3.0f));
 		else if (fDown)
 			// pressed
@@ -103,14 +107,21 @@ namespace C4GUI
 			}
 		// draw text
 		int32_t iTextHgt = rcBounds.Hgt-2;
-		CStdFont &rUseFont = pLabelFont ? *pLabelFont :
+		CStdFont &rUseFont = pLabelFont ? *pLabelFont : fModern ? C4Application::Instance().GraphicsResource.TextFont :
 		  (C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight() > iTextHgt ?
 		   (C4Application::Instance().GraphicsResource.CaptionFont.GetFontHeight() > iTextHgt ?
 		    C4Application::Instance().GraphicsResource.TextFont :
 		    C4Application::Instance().GraphicsResource.CaptionFont) :
 				   C4Application::Instance().GraphicsResource.TitleFont);
-		iTextHgt = rUseFont.GetFontHeight();
-		C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, 1.0f, cgo.Surface, (x0+x1)/2 + iTxtOff, (y0+y1-iTextHgt)/2 + iTxtOff, MenuDesign::TextColor(fEnabled ? C4GUI_ButtonFontClr : C4GUI_InactCaptionFontClr, this), ACenter, true);
+		// long texts shrink a bit rather than touch the rim
+		float text_zoom = 1.0f;
+		if (fModern)
+		{
+			const int32_t text_wdt = rUseFont.GetTextWidth(sText.c_str(), true), room = rcBounds.Wdt - 16;
+			if (text_wdt > room && room > 0) text_zoom = std::max(0.7f, float(room) / text_wdt);
+		}
+		iTextHgt = int32_t(rUseFont.GetFontHeight() * text_zoom);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(), rUseFont, text_zoom, cgo.Surface, (x0+x1)/2 + iTxtOff, (y0+y1-iTextHgt)/2 + iTxtOff, fModern ? (fEnabled ? MenuDesign::TextPrimary : 0x80b8c4d4) : fEnabled ? C4GUI_ButtonFontClr : C4GUI_InactCaptionFontClr, ACenter, true);
 	}
 
 	bool Button::KeyButtonDown()
@@ -215,9 +226,17 @@ namespace C4GUI
 		int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const bool fModern = MenuDesign::IsEnabled(this);
 		const bool fHighlighted = fEnabled && (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
+		if (fModern && iIcon == Ico_Close)
+		{
+			// a round button with a cross
+			MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, fDown ? MenuDesign::Selection : MenuDesign::Button,
+			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, rcBounds.Hgt / 2.0f);
+			DrawFormCross(cgo.Surface, x0, y0, rcBounds.Hgt, MenuDesign::TextPrimary);
+			return;
+		}
 		if (fModern)
 			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
-			                      fDown || fHighlight ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+			                      fDown || fHighlight ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
 			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
 		// draw selection highlight
 		if (!fModern && fEnabled) if (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
@@ -228,6 +247,32 @@ namespace C4GUI
 			}
 		// draw the icon
 		if (fHasClr && fctIcon.Surface) fctIcon.Surface->SetClr(dwClr);
+		if (fModern && !fctIcon.Surface)
+		{
+			// caption only
+			CStdFont &font = pCustomFont ? *pCustomFont : C4Application::Instance().GraphicsResource.TextFont;
+			const int32_t text_wdt = std::max(1, font.GetTextWidth(sText.c_str(), true));
+			const float zoom = std::clamp(float(rcBounds.Wdt - 10) / text_wdt, 0.65f, 1.0f);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), font, zoom, cgo.Surface, x0 + rcBounds.Wdt / 2, y0 + (rcBounds.Hgt - font.GetFontHeight() * zoom) / 2,
+			                                         fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary, ACenter, true);
+			return;
+		}
+		if (fModern && rcBounds.Wdt >= 2 * rcBounds.Hgt)
+		{
+			// wide button: icon and caption side by side
+			const int32_t icon_hgt = rcBounds.Hgt - 8;
+			const int32_t icon_size = fctIcon.Wdt > fctIcon.Hgt && fctIcon.Hgt ? std::min<int32_t>(icon_hgt * fctIcon.Wdt / fctIcon.Hgt, rcBounds.Wdt / 2) : icon_hgt;
+			CStdFont &font = pCustomFont ? *pCustomFont : C4Application::Instance().GraphicsResource.TextFont;
+			const int32_t text_wdt = sText.empty() ? 0 : font.GetTextWidth(sText.c_str(), true), room = rcBounds.Wdt - icon_size - 18;
+			const float zoom = text_wdt > room ? std::max(0.65f, float(room) / text_wdt) : 1.0f;
+			const float shown_wdt = text_wdt ? text_wdt * zoom + 6 : 0;
+			const float x = x0 + (rcBounds.Wdt - icon_size - shown_wdt) / 2;
+			fctIcon.DrawX(cgo.Surface, x, y0 + 4, icon_size, icon_hgt);
+			if (text_wdt)
+				C4Application::Instance().pDraw->TextOut(sText.c_str(), font, zoom, cgo.Surface, x + icon_size + 6, y0 + (rcBounds.Hgt - font.GetFontHeight() * zoom) / 2,
+				                                         fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary, ALeft, true);
+			return;
+		}
 		fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
 		// "button" down?
 		if (!fModern && fEnabled) if (fDown || fHighlight)
@@ -262,6 +307,7 @@ namespace C4GUI
 
 	void IconButton::SetIcon(Icons eUseIcon)
 	{
+		iIcon = eUseIcon;
 		if (eUseIcon>=0) fctIcon = Icon::GetIconFacet(eUseIcon); else fctIcon.Surface=nullptr;
 	}
 

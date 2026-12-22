@@ -515,6 +515,9 @@ namespace C4GUI
 	{
 		if (pForm)
 			DrawFormField(cgo.Surface, cgo.TargetX+rcBounds.x, cgo.TargetY+rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, *pForm, HasDrawFocus());
+		else if (MenuDesign::IsEnabled())
+			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::ButtonSecondary, HasDrawFocus() ? MenuDesign::Accent : MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
 		else
 		{
 		// draw background
@@ -568,10 +571,10 @@ namespace C4GUI
 			pFont->GetTextExtent(DrawText.substr(0, iSelEnd).c_str(), iSelX2, h, false);
 			iSelX1 -= iXScroll; iSelX2 -= iXScroll;
 			// draw selection box around it
-			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcClientRect.x+iSelX1,cgo.TargetY+iY0,rcClientRect.x+iSelX2-1+cgo.TargetX,iY0+iHgt-1+cgo.TargetY,0x7f7f7f00);
+			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcClientRect.x+iSelX1,cgo.TargetY+iY0,rcClientRect.x+iSelX2-1+cgo.TargetX,iY0+iHgt-1+cgo.TargetY,MenuDesign::IsEnabled() ? 0x664f46e5 : 0x7f7f7f00);
 		}
 		// draw edit text
-		C4Application::Instance().pDraw->TextOut(DrawText.c_str(), *pFont, 1.0f, cgo.Surface, rcClientRect.x + cgo.TargetX - iXScroll, iY0 + cgo.TargetY - 1, dwFontClr, ALeft, false);
+		C4Application::Instance().pDraw->TextOut(DrawText.c_str(), *pFont, 1.0f, cgo.Surface, rcClientRect.x + cgo.TargetX - iXScroll, iY0 + cgo.TargetY - 1, MenuDesign::TextColor(dwFontClr), ALeft, false);
 		// draw cursor
 		bool fBlink = ((tLastInputTime - C4TimeMilliseconds::Now())/500)%2 == 0;
 		if (HasDrawFocus() && fBlink)
@@ -579,7 +582,7 @@ namespace C4GUI
 			int32_t w,h,wc;
 			pFont->GetTextExtent(DrawText.substr(0, iCursorPos).c_str(), w, h, false);
 			pFont->GetTextExtent(CursorRepresentation, wc, h, false); wc/=2;
-			C4Application::Instance().pDraw->TextOut(CursorRepresentation, *pFont, 1.5f, cgo.Surface, rcClientRect.x + cgo.TargetX + w - wc - iXScroll, iY0 + cgo.TargetY - h/3, dwFontClr, ALeft, false);
+			C4Application::Instance().pDraw->TextOut(CursorRepresentation, *pFont, 1.5f, cgo.Surface, rcClientRect.x + cgo.TargetX + w - wc - iXScroll, iY0 + cgo.TargetY - h/3, MenuDesign::TextColor(dwFontClr), ALeft, false);
 		}
 		// unclip
 		if (fOwnClip)

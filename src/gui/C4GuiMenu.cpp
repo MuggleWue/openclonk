@@ -48,7 +48,7 @@ namespace C4GUI
 		if (fFormStyle)
 		{
 			if (!sText.empty())
-				C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+C4GUI_FormFieldPadding, cgo.TargetY+rcBounds.y+(rcBounds.Hgt-C4Application::Instance().GraphicsResource.TextFont.GetFontHeight())/2, C4GUI_FormListTextClr, ALeft);
+				C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+C4GUI_FormFieldPadding, cgo.TargetY+rcBounds.y+(rcBounds.Hgt-C4Application::Instance().GraphicsResource.TextFont.GetFontHeight())/2, MenuDesign::TextColor(C4GUI_FormListTextClr), ALeft);
 			if (pSubmenuHandler)
 			{
 				C4Facet &rSubFct = C4Application::Instance().GraphicsResource.fctSubmenu;
@@ -70,7 +70,7 @@ namespace C4GUI
 		}
 		// print out label
 		if (!sText.empty())
-			C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+GetIconIndent(), rcBounds.y + cgo.TargetY, C4GUI_ContextFontClr, ALeft);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+GetIconIndent(), rcBounds.y + cgo.TargetY, MenuDesign::TextColor(C4GUI_ContextFontClr), ALeft);
 		// submenu arrow
 		if (pSubmenuHandler)
 		{
@@ -190,6 +190,20 @@ namespace C4GUI
 
 	void ContextMenu::DrawElement(C4TargetFacet &cgo)
 	{
+		if (MenuDesign::IsEnabled())
+		{
+			MenuDesign::DrawPanel(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::PanelStrong, MenuDesign::Stroke, 10.0f);
+			if (pSelectedItem)
+			{
+				C4Rect rcSelArea = pSelectedItem->GetBounds();
+				rcSelArea.x += GetClientRect().x;
+				rcSelArea.y += GetClientRect().y;
+				MenuDesign::DrawPanel(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY, rcSelArea.Wdt, rcSelArea.Hgt,
+				                      0x664f46e5, 0x00000000, 6.0f);
+			}
+			return;
+		}
 		if (fFormStyle)
 		{
 			// drop-down list of a form field

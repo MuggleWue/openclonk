@@ -259,6 +259,21 @@ namespace C4GUI
 	};
 	const FormColors &GetFormColors(FormVariant variant);
 
+	namespace MenuDesign
+	{
+		constexpr uint32_t Panel = 0x66182330;
+		constexpr uint32_t PanelStrong = 0x80182330;
+		constexpr uint32_t Button = 0x4d263747;
+		constexpr uint32_t ButtonSecondary = 0x33202c3a;
+		constexpr uint32_t Stroke = 0x774f46e5;
+		constexpr uint32_t Accent = 0xff8ab4ff;
+		constexpr uint32_t TextPrimary = 0xfff4f7fb;
+		constexpr uint32_t TextSecondary = 0xffb8c4d4;
+		bool IsEnabled();
+		uint32_t TextColor(uint32_t clr);
+		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background = Panel, uint32_t border = Stroke, float radius = 10.0f);
+	}
+
 	// form style drawing helpers (coordinates in the current zoom, i.e. GUI coordinates)
 	void DrawFormField(C4Surface *sfc, float x, float y, float wdt, float hgt, const FormColors &colors, bool highlight = false, bool pressed = false);
 	void DrawFormBox(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t bg, uint32_t border);

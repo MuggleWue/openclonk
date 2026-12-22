@@ -488,6 +488,12 @@ namespace C4GUI
 
 	void Dialog::DrawElement(C4TargetFacet &cgo)
 	{
+		if (MenuDesign::IsEnabled() && !pFrameDeco)
+		{
+			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
+			                      MenuDesign::PanelStrong, MenuDesign::Stroke, 16.0f);
+			return;
+		}
 		// custom border?
 		if (pFrameDeco)
 			pFrameDeco->Draw(cgo, rcBounds);
@@ -823,6 +829,14 @@ namespace C4GUI
 
 	void FullscreenDialog::DrawElement(C4TargetFacet &cgo)
 	{
+		if (MenuDesign::IsEnabled())
+		{
+			const uint32_t shade = 0x33070b12;
+			C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, cgo.TargetX, cgo.TargetY, cgo.Wdt, cgo.Hgt, shade, shade, shade, shade, nullptr);
+			if (HasUpperBoard())
+				MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX, cgo.TargetY, cgo.Wdt, C4UpperBoardHeight, MenuDesign::PanelStrong, MenuDesign::Stroke, 12.0f);
+			return;
+		}
 		// draw upper board
 		if (HasUpperBoard())
 			C4Application::Instance().pDraw->BlitSurfaceTile(C4Application::Instance().GraphicsResource.fctUpperBoard.Surface,cgo.Surface,0,std::min<int32_t>(iFade-C4Application::Instance().GraphicsResource.fctUpperBoard.Hgt, 0),cgo.Wdt,C4Application::Instance().GraphicsResource.fctUpperBoard.Hgt, 0, 0, nullptr);

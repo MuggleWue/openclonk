@@ -1161,6 +1161,11 @@ protected:
 	{
 		const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const float w = rcBounds.Wdt, h = rcBounds.Hgt;
+		if (C4GUI::MenuDesign::IsEnabled())
+		{
+			C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, w, h, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke);
+			return;
+		}
 		const uint32_t line = C4GUI_FormPanelRuleClr;
 		C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0, w, h, ModsPanelBGClr, ModsPanelBGClr, ModsPanelBGClr, ModsPanelBGClr, nullptr);
 		if (iGapWdt > 0)
@@ -1211,8 +1216,17 @@ protected:
 		CStdFont &font = C4Application::Instance().GraphicsResource.TextFont;
 		const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const float w = rcBounds.Wdt, h = rcBounds.Hgt;
-		const uint32_t bg = fActive ? ModsPanelBGClr : ModsTabBGClr, line = C4GUI_FormPanelRuleClr;
 		const bool fHighlight = !fActive && fMouseOver && IsInActiveDlg(false);
+		if (C4GUI::MenuDesign::IsEnabled())
+		{
+			C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, w, h,
+			                             fActive ? C4GUI::MenuDesign::PanelStrong : C4GUI::MenuDesign::ButtonSecondary,
+			                             fActive || fHighlight ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke, 10.0f);
+			const uint32_t modern_clr = fActive ? C4GUI::MenuDesign::Accent : (fHighlight ? C4GUI::MenuDesign::TextPrimary : C4GUI::MenuDesign::TextSecondary);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + w / 2, y0 + (h - font.GetFontHeight()) / 2, modern_clr, ACenter, false);
+			return;
+		}
+		const uint32_t bg = fActive ? ModsPanelBGClr : ModsTabBGClr, line = C4GUI_FormPanelRuleClr;
 		C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0, w, h, bg, bg, bg, bg, nullptr);
 		C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0, w, 1, line, line, line, line, nullptr);
 		C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0 + 1, 1, h - 1, line, line, line, line, nullptr);
@@ -1242,7 +1256,7 @@ protected:
 		const C4GUI::FormColors &colors = C4GUI::GetFormColors(C4GUI::FormVariant::Panel);
 		C4GUI::DrawFormField(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, colors, fHighlight, fDown);
 		const int32_t iTxtOff = fDown ? 1 : 0;
-		C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2.0f + iTxtOff, y0 + (rcBounds.Hgt - font.GetFontHeight()) / 2 + iTxtOff, fEnabled ? colors.button_text : 0x80ffd23f, ACenter, false);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2.0f + iTxtOff, y0 + (rcBounds.Hgt - font.GetFontHeight()) / 2 + iTxtOff, C4GUI::MenuDesign::TextColor(fEnabled ? colors.button_text : 0x80ffd23f), ACenter, false);
 	}
 };
 

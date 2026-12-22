@@ -1419,7 +1419,11 @@ C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerL
 
 void C4StartupPlrPropertiesDlg::DrawElement(C4TargetFacet &cgo)
 {
-	C4Startup::Get()->Graphics.fctPlrPropBG.Draw(cgo.Surface, rcBounds.x+cgo.TargetX, rcBounds.y+cgo.TargetY);
+	if (C4GUI::MenuDesign::IsEnabled())
+		C4GUI::MenuDesign::DrawPanel(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt,
+		                             C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, 16.0f);
+	else
+		C4Startup::Get()->Graphics.fctPlrPropBG.Draw(cgo.Surface, rcBounds.x+cgo.TargetX, rcBounds.y+cgo.TargetY);
 }
 
 bool IsColorConflict(uint32_t dwClr1, uint32_t dwClr2);

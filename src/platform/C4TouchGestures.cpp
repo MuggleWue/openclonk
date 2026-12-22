@@ -17,6 +17,7 @@
 #include "gui/C4KeyboardInput.h"
 #include "gui/C4MouseControl.h"
 #include "player/C4Player.h"
+#include "player/C4PlayerList.h"
 
 #include <cmath>
 

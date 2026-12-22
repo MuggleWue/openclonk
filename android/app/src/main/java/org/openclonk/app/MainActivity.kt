@@ -18,15 +18,27 @@ import java.util.zip.ZipInputStream
  */
 class MainActivity : SDLActivity() {
 
+    companion object {
+        const val EXTRA_START_SCREEN = "org.openclonk.app.extra.START_SCREEN"
+        private val ENGINE_SCREENS = setOf("main", "scen", "netscen", "net", "mods", "options", "plrsel", "about")
+
+        fun buildArguments(base: String, startScreen: String?): Array<String> {
+            val arguments = mutableListOf(
+                "--user-data-path=$base/user/",
+                "--system-data-path=$base/game/"
+            )
+            if (startScreen != null && startScreen in ENGINE_SCREENS) {
+                arguments += "--startup"
+                arguments += startScreen
+            }
+            return arguments.toTypedArray()
+        }
+    }
+
     override fun getLibraries(): Array<String> = arrayOf("SDL3", "main")
 
-    override fun getArguments(): Array<String> {
-        val base = filesDir.absolutePath
-        return arrayOf(
-            "--user-data-path=$base/user/",
-            "--system-data-path=$base/game/"
-        )
-    }
+    override fun getArguments(): Array<String> =
+        buildArguments(filesDir.absolutePath, intent.getStringExtra(EXTRA_START_SCREEN))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Extract before super.onCreate(), which starts the native thread.

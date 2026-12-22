@@ -18,9 +18,8 @@
         android:allowBackup="false">
 
         <activity
-            android:name=".MainActivity"
-            android:screenOrientation="landscape"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|density"
+            android:name=".StartActivity"
+            android:screenOrientation="portrait"
             android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
@@ -28,5 +27,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".TutorialActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+
+        <activity
+            android:name=".PracticeActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|density"
+            android:launchMode="singleTask"
+            android:exported="false" />
     </application>
 </manifest>

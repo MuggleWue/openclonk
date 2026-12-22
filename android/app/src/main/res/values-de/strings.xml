@@ -17,4 +17,9 @@
     <string name="touch_control_jump">Springen</string>
     <string name="touch_control_dig">Graben</string>
     <string name="touch_control_next">Weiter</string>
+
+    <string name="log_export_success">Protokoll gespeichert.</string>
+    <string name="log_export_error">Das Protokoll konnte nicht gespeichert werden.</string>
+    <string name="release_notes_title">Neu in %1$s</string>
+    <string name="release_notes_text">• Unter „Einstellungen &gt; Protokoll“ kannst du Spielmeldungen, Fehler und Absturzdetails ansehen.\n• Protokolle bleiben jetzt auch nach einem Neustart erhalten.\n• Exportiere das vollständige Protokoll aus der Protokollanzeige und wähle den Speicherort.</string>
 </resources>

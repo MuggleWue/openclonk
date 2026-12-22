@@ -70,3 +70,12 @@ Packaging Notes for OpenClonk 9.0
 In OpenClonk 9.0, the following dependencies changed:
   - Epoxy replaces GLEW. This should resolve issues with Wayland.
   - curl is a new dependency.
+
+Logging
+-------
+OpenClonk writes game messages, errors and crash information to OpenClonk.log
+in the user data directory. Log entries are appended across launches so that
+crash details remain available after a restart. Open Settings > Log to view or
+reload the current log and to export the complete file. Desktop exports are
+written to OpenClonk-export.log in the user data directory. On Android, the
+system save dialog lets the user choose the download location.

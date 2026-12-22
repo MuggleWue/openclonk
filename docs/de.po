@@ -22249,6 +22249,18 @@ msgstr "c4group.exe (Windows) c4group (Linux) c4group (Mac)"
 msgid "This command line program is used for processing group files. A list of command line options is available by starting the program without parameters via command line (<em>not</em> by double clicking)."
 msgstr "Dieses Kommandozeilen-Programm dient zum Bearbeiten von Gruppendateien. Es kann <em>nicht</em> per Doppelklick, sondern nur per Kommandozeile (Eingabeaufforderung) gestartet werden. Auskunft über alle verfügbaren Kommandozeilenparameter erhält man, indem man das Programm ohne weitere Parameter startet."
 
+#: sdk/console.xml:33(h)
+msgid "Game log:"
+msgstr "Spielprotokoll:"
+
+#: sdk/console.xml:34(text)
+msgid "Open Settings &gt; Log to view game messages, errors and crash information. The log is appended across launches, so crash details remain available after a restart. Use Reload to refresh the view and Export log to save the complete file. On Android, the export opens the system save dialog; on other platforms, the copy is written to OpenClonk-export.log in the user data directory."
+msgstr "Unter „Einstellungen > Protokoll“ kannst du Spielmeldungen, Fehler und Absturzinformationen ansehen. Das Protokoll wird über mehrere Starts hinweg fortgeschrieben, sodass Absturzdetails nach einem Neustart erhalten bleiben. Mit „Aktualisieren“ wird die Ansicht neu geladen und mit „Protokoll exportieren“ die vollständige Datei gespeichert. Unter Android öffnet der Export den System-Speichern-Dialog; auf anderen Plattformen wird die Kopie als OpenClonk-export.log im Benutzerverzeichnis abgelegt."
+
+#: sdk/console.xml:35(text)
+msgid "Release notes for the current version are available through Settings &gt; News and are shown once on the first start of a new version."
+msgstr "Die Versionshinweise sind unter „Einstellungen > Neuigkeiten“ verfügbar und erscheinen beim ersten Start einer neuen Version einmalig."
+
 #~ msgid "Search the documentation"
 #~ msgstr "Suche in der Dokumentation"
 

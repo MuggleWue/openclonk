@@ -1,11 +1,14 @@
 package org.openclonk.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.RelativeLayout
+import android.widget.Toast
 import org.libsdl.app.SDLActivity
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -21,13 +24,16 @@ import java.util.zip.ZipOutputStream
  */
 class MainActivity : SDLActivity() {
     private var touchControls: TouchControlsOverlay? = null
+    private var pendingLogExport: File? = null
 
     companion object {
         const val EXTRA_START_SCREEN = "org.openclonk.app.extra.START_SCREEN"
         const val EXTRA_NATIVE_MENU = "org.openclonk.app.extra.NATIVE_MENU"
         const val EXTRA_TOUCH_PRACTICE = "org.openclonk.app.extra.TOUCH_PRACTICE"
         private const val PRACTICE_PLAYER_CORE = "[Player]\nName=Touch\n\n[Preferences]\nColor=2\nColorDw=0\nMouse=1\nControlSet=TouchPractice\n"
+        private const val REQUEST_EXPORT_LOG = 7341
         private val ENGINE_SCREENS = setOf("main", "scen", "netscen", "net", "mods", "options", "plrsel", "about")
+        private val LOG_FILENAME = Regex("OpenClonk(?:[0-9]+)?\\.log")
 
         fun buildArguments(
             base: String,
@@ -71,6 +77,56 @@ class MainActivity : SDLActivity() {
             intent.getBooleanExtra(EXTRA_NATIVE_MENU, false),
             intent.getBooleanExtra(EXTRA_TOUCH_PRACTICE, false)
         )
+
+    @Suppress("DEPRECATION")
+    fun exportLogFile(path: String): Boolean {
+        val source = File(path).canonicalFile
+        val userDir = File(filesDir, "user").canonicalFile
+        if (source.parentFile != userDir || !LOG_FILENAME.matches(source.name) || !source.isFile) {
+            return false
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, source.name)
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        return try {
+            runOnUiThread {
+                try {
+                    pendingLogExport = source
+                    startActivityForResult(intent, REQUEST_EXPORT_LOG)
+                } catch (e: Exception) {
+                    pendingLogExport = null
+                    Log.e("OpenClonk", "Could not open log export dialog", e)
+                    Toast.makeText(this, R.string.log_export_error, Toast.LENGTH_LONG).show()
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e("OpenClonk", "Could not schedule log export", e)
+            false
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_EXPORT_LOG) return
+        val source = pendingLogExport
+        pendingLogExport = null
+        if (resultCode != RESULT_OK || data?.data == null || source == null) return
+        try {
+            val output = contentResolver.openOutputStream(data.data!!, "w")
+                ?: throw IOException("Could not open export target")
+            source.inputStream().use { input ->
+                output.use { destination -> input.copyTo(destination) }
+            }
+            Toast.makeText(this, R.string.log_export_success, Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Log.e("OpenClonk", "Could not export log", e)
+            Toast.makeText(this, R.string.log_export_error, Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Extract before super.onCreate(), which starts the native thread.

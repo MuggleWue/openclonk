@@ -21,5 +21,5 @@
     <string name="log_export_success">Log saved.</string>
     <string name="log_export_error">The log could not be saved.</string>
     <string name="release_notes_title">What is new in %1$s</string>
-    <string name="release_notes_text">• View game logs, errors and crash details in Settings &gt; Log.\n• Logs now remain available across restarts.\n• Export the complete log from the log viewer and choose a download location.</string>
+    <string name="release_notes_text">• All startup, dialog, context and ingame menus now use a shared Liquid Glass-inspired design with translucent surfaces, light edges and clear focus states.\n• Text-heavy menus use stronger glass surfaces for readability; the persistent HUD keeps its existing presentation.\n• Android menu animations respect the system animation duration setting.</string>
 </resources>

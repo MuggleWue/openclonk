@@ -91,7 +91,7 @@ namespace C4GUI
 
 	void ListBox::DrawElement(C4TargetFacet &cgo)
 	{
-		const bool fModern = MenuDesign::IsEnabled();
+		const bool fModern = MenuDesign::IsEnabled(this);
 		if (fModern)
 		{
 			if (fDrawBackground || fDrawBorder)

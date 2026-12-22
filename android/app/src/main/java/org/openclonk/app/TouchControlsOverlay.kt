@@ -101,7 +101,7 @@ class TouchControlsOverlay(
         fun reset() {
             pointerId = MotionEvent.INVALID_POINTER_ID
             button.isPressed = false
-            button.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+            button.animate().scaleX(1f).scaleY(1f).setDuration(TouchTheme.motionDuration(context, 80)).start()
         }
         buttonResets += ::reset
         button.setOnTouchListener { view, event ->
@@ -111,7 +111,7 @@ class TouchControlsOverlay(
                         pointerId = event.getPointerId(0)
                         setKeyPressed(keyCode, true)
                         view.isPressed = true
-                        view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80).start()
+                        view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(TouchTheme.motionDuration(context, 80)).start()
                     }
                     true
                 }

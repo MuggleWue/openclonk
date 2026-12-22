@@ -1437,7 +1437,7 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	// tabular for different scenario selection designs
 	pScenSelStyleTabular = new C4GUI::Tabular(rcMap, C4GUI::Tabular::tbNone);
 	pScenSelStyleTabular->SetSheetMargin(0);
-	if (!C4GUI::MenuDesign::IsEnabled())
+	if (!C4GUI::MenuDesign::IsEnabled(this))
 		pScenSelStyleTabular->SetGfx(&C4Startup::Get()->Graphics.fctDlgPaper, &C4Startup::Get()->Graphics.fctOptionsTabClip, &C4Startup::Get()->Graphics.fctOptionsIcons, &C4Startup::Get()->Graphics.BookSmallFont, false);
 	AddElement(pScenSelStyleTabular);
 	C4GUI::Tabular::Sheet *pSheetBook = pScenSelStyleTabular->AddSheet(nullptr);
@@ -1551,7 +1551,7 @@ C4StartupScenSelDlg::~C4StartupScenSelDlg()
 
 void C4StartupScenSelDlg::DrawElement(C4TargetFacet &cgo)
 {
-	if (C4GUI::MenuDesign::IsEnabled())
+	if (C4GUI::MenuDesign::IsEnabled(this))
 		C4GUI::FullscreenDialog::DrawElement(cgo);
 	// draw background
 	if (pfctBackground)

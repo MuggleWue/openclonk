@@ -492,6 +492,43 @@ namespace C4GUI
 			DrawFormDot(cgo.Surface, dot_x, cy, 5.5f, colors.handle);
 			return;
 		}
+		if (MenuDesign::IsEnabled(this))
+		{
+			const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+			const float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
+			const float radius = std::min(8.0f, (fHorizontal ? hgt : wdt) / 3.0f);
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, wdt, hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, radius);
+			ScrollBarFacets &rUseGfx = pCustomGfx ? *pCustomGfx : C4Application::Instance().GraphicsResource.sfctScroll;
+			const float arrow_wdt = fHorizontal ? C4GUI_ScrollArrowWdt : wdt;
+			const float arrow_hgt = fHorizontal ? hgt : C4GUI_ScrollArrowHgt;
+			const float arrow_radius = std::min(6.0f, (fHorizontal ? arrow_wdt : arrow_hgt) / 3.0f);
+			const float thumb_wdt = fHorizontal ? std::max(1, iScrollThumbSize) : std::max(1.0f, wdt - 4);
+			const float thumb_hgt = fHorizontal ? std::max(1.0f, hgt - 4) : std::max(1, iScrollThumbSize);
+			const float thumb_x = fHorizontal ? x0 + C4GUI_ScrollArrowWdt + iScrollPos : x0 + 2;
+			const float thumb_y = fHorizontal ? y0 + 2 : y0 + C4GUI_ScrollArrowHgt + iScrollPos;
+			if (fScrolling && HasPin())
+				MenuDesign::DrawPanel(cgo.Surface, thumb_x, thumb_y, thumb_wdt, thumb_hgt, 0x664f46e5, MenuDesign::Accent,
+				                      std::min(6.0f, (fHorizontal ? thumb_hgt : thumb_wdt) / 3.0f));
+			if (fHorizontal)
+			{
+				MenuDesign::DrawPanel(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt, fTopDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+				                      fTopDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
+				MenuDesign::DrawPanel(cgo.Surface, x0 + wdt - arrow_wdt, y0, arrow_wdt, arrow_hgt, fBottomDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+				                      fBottomDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
+				rUseGfx.fctScrollDTop.DrawX(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt);
+				rUseGfx.fctScrollDBottom.DrawX(cgo.Surface, x0 + wdt - arrow_wdt, y0, arrow_wdt, arrow_hgt);
+			}
+			else
+			{
+				MenuDesign::DrawPanel(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt, fTopDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+				                      fTopDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
+				MenuDesign::DrawPanel(cgo.Surface, x0, y0 + hgt - arrow_hgt, arrow_wdt, arrow_hgt, fBottomDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+				                      fBottomDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
+				rUseGfx.fctScrollDTop.DrawX(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt);
+				rUseGfx.fctScrollDBottom.DrawX(cgo.Surface, x0, y0 + hgt - arrow_hgt, arrow_wdt, arrow_hgt);
+			}
+			return;
+		}
 		// draw bar
 		ScrollBarFacets &rUseGfx = pCustomGfx ? *pCustomGfx : C4Application::Instance().GraphicsResource.sfctScroll;
 		DynBarFacet bar = rUseGfx.barScroll;
@@ -702,7 +739,7 @@ namespace C4GUI
 
 	void GroupBox::DrawElement(C4TargetFacet &cgo)
 	{
-		const bool fModern = MenuDesign::IsEnabled();
+		const bool fModern = MenuDesign::IsEnabled(this);
 		if (fFormStyle)
 		{
 			// section heading with a line below it
@@ -710,7 +747,7 @@ namespace C4GUI
 			{
 				CStdFont *pTitleFont = GetTitleFont();
 				const int32_t x0 = cgo.TargetX+rcBounds.x, y0 = cgo.TargetY+rcBounds.y;
-				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0, y0, MenuDesign::TextColor(dwTitleClr));
+				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0, y0, MenuDesign::TextColor(dwTitleClr, this));
 				const float y_rule = y0 + pTitleFont->GetFontHeight() + 4;
 				const uint32_t rule_clr = fModern ? MenuDesign::Stroke : C4GUI_FormRuleClr;
 				C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y_rule, rcBounds.Wdt, 1, rule_clr, rule_clr, rule_clr, rule_clr, nullptr);
@@ -724,7 +761,7 @@ namespace C4GUI
 			if (HasTitle())
 			{
 				CStdFont *pTitleFont = GetTitleFont();
-				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0 + 12, y0 + 6, MenuDesign::TextColor(dwTitleClr));
+				C4Application::Instance().pDraw->TextOut(sTitle.c_str(), *pTitleFont, 1.0f, cgo.Surface, x0 + 12, y0 + 6, MenuDesign::TextColor(dwTitleClr, this));
 			}
 			return;
 		}

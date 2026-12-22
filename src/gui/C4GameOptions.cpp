@@ -62,8 +62,11 @@ void C4GameOptionsList::OptionHeading::DrawElement(C4TargetFacet &cgo)
 	CStdFont &rFont = C4Application::Instance().GraphicsResource.CaptionFont;
 	const int32_t x0 = cgo.TargetX + rcBounds.x, y1 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 3;
 	const int32_t iTextY = y1 - 4 - rFont.GetFontHeight();
-	C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rFont, 1.0f, cgo.Surface, x0 + C4GUI_FormRowPadding, iTextY, C4GUI_FormPanelHeadingClr, ALeft);
-	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0 + C4GUI_FormRowPadding, y1, rcBounds.Wdt - 2*C4GUI_FormRowPadding, 1, C4GUI_FormPanelRuleClr, C4GUI_FormPanelRuleClr, C4GUI_FormPanelRuleClr, C4GUI_FormPanelRuleClr, nullptr);
+	const bool fModern = C4GUI::MenuDesign::IsEnabled(this);
+	const uint32_t text_clr = fModern ? C4GUI::MenuDesign::TextPrimary : C4GUI_FormPanelHeadingClr;
+	const uint32_t rule_clr = fModern ? C4GUI::MenuDesign::Stroke : C4GUI_FormPanelRuleClr;
+	C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rFont, 1.0f, cgo.Surface, x0 + C4GUI_FormRowPadding, iTextY, text_clr, ALeft);
+	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0 + C4GUI_FormRowPadding, y1, rcBounds.Wdt - 2*C4GUI_FormRowPadding, 1, rule_clr, rule_clr, rule_clr, rule_clr, nullptr);
 }
 
 // ----------- C4GameOptionsList::OptionNote ----------------------------------------------------------------
@@ -90,10 +93,14 @@ void C4GameOptionsList::OptionNote::DrawElement(C4TargetFacet &cgo)
 	CStdFont &rFont = C4Application::Instance().GraphicsResource.TextFont;
 	const float x0 = cgo.TargetX + rcBounds.x + C4GUI_FormRowPadding, y0 = cgo.TargetY + rcBounds.y + C4GUI_FormRowSpacing;
 	const float wdt = rcBounds.Wdt - 2*C4GUI_FormRowPadding, hgt = rcBounds.Hgt - 2*C4GUI_FormRowSpacing;
-	C4GUI::DrawFormBox(cgo.Surface, x0, y0, wdt, hgt, C4GUI_FormNoteBGClr, C4GUI_FormNoteBorderClr);
+	const bool fModern = C4GUI::MenuDesign::IsEnabled(this);
+	if (fModern)
+		C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, wdt, hgt, C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, 8.0f);
+	else
+		C4GUI::DrawFormBox(cgo.Surface, x0, y0, wdt, hgt, C4GUI_FormNoteBGClr, C4GUI_FormNoteBorderClr);
 	// lock: body and shackle
 	const float lx = x0 + NotePadding, ly = y0 + NotePadding + rFont.GetFontHeight()/2.0f - 2;
-	const uint32_t clr = C4GUI_FormNoteTextClr;
+	const uint32_t clr = fModern ? C4GUI::MenuDesign::TextSecondary : C4GUI_FormNoteTextClr;
 	C4GUI::DrawFormBox(cgo.Surface, lx, ly, NoteLockWdt, 7, 0, clr);
 	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, lx + 2, ly - 5, 1, 5, clr, clr, clr, clr, nullptr);
 	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, lx + NoteLockWdt - 3, ly - 5, 1, 5, clr, clr, clr, clr, nullptr);

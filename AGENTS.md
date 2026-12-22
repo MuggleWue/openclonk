@@ -28,3 +28,7 @@
 ## Native scenario authoring
 
 For OpenClonk scenarios (`.ocs`), maps, materials, C4Script, and custom objects (`.ocd`), start at [tools/scenario-authoring/AGENTS.md](tools/scenario-authoring/AGENTS.md) and read only the task routes you need.
+
+## Menu design
+
+For changes to menus, dialogs, context menus, ingame menus or native menu shells, follow [docs/menu-design.md](docs/menu-design.md). The shared Liquid Glass-inspired rules apply on desktop, Android, iOS/iPadOS and SailfishOS; keep the persistent HUD as a separate content layer. Also check the Android integration notes in [docs/android/menu-design.md](docs/android/menu-design.md), app translations, README/help text and the release notes/version whenever the visible behavior changes.

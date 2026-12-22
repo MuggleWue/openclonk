@@ -332,7 +332,7 @@ void C4StartupAboutDlg::DoBack()
 
 void C4StartupAboutDlg::DrawElement(C4TargetFacet &cgo)
 {
-	if (C4GUI::MenuDesign::IsEnabled())
+	if (C4GUI::MenuDesign::IsEnabled(this))
 		C4GUI::FullscreenDialog::DrawElement(cgo);
 }
 

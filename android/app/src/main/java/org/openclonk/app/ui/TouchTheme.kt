@@ -1,13 +1,20 @@
 package org.openclonk.app.ui
 
+import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ViewGroup
+import android.view.Window
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Space
 import android.widget.TextView
 import kotlin.math.roundToInt
@@ -23,6 +30,9 @@ object TouchTheme {
     val Accent = 0xFF8AB4FF.toInt()
     val TextPrimary = 0xFFF4F7FB.toInt()
     val TextSecondary = 0xFFB8C4D4.toInt()
+    val Specular = 0x66FFFFFF.toInt()
+    val SpecularSoft = 0x2FFFFFFF.toInt()
+    val Shadow = 0x38070B12.toInt()
 
     const val PanelCornerDp = 24f
     const val ButtonCornerDp = 16f
@@ -30,6 +40,15 @@ object TouchTheme {
 
     fun dp(context: Context, value: Float): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
+
+    fun motionDuration(context: Context, durationMs: Long): Long {
+        val scale = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        return if (scale <= 0f) 0L else durationMs
+    }
 
     fun screenBackground(): GradientDrawable =
         GradientDrawable(
@@ -48,6 +67,8 @@ object TouchTheme {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = roundedBackground(context, Panel, PanelCornerDp)
+            elevation = dp(context, 3f).toFloat()
+            clipToOutline = true
             setPadding(dp(context, 22f), dp(context, 24f), dp(context, 22f), dp(context, 24f))
         }
 
@@ -90,6 +111,7 @@ object TouchTheme {
             isClickable = true
             isFocusable = true
             background = buttonBackground(context, secondary)
+            elevation = dp(context, 2f).toFloat()
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -100,13 +122,51 @@ object TouchTheme {
             setOnTouchListener { view, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN ->
-                        view.animate().scaleX(0.98f).scaleY(0.98f).setDuration(80).start()
+                        view.animate().scaleX(0.98f).scaleY(0.98f).setDuration(motionDuration(context, 80)).start()
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                        view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                        view.animate().scaleX(1f).scaleY(1f).setDuration(motionDuration(context, 120)).start()
                 }
                 false
             }
         }
+
+    fun showMessageDialog(context: Context, title: String, message: String) {
+        val dialog = Dialog(context)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val content = panel(context).apply {
+            background = roundedBackground(context, PanelStrong, PanelCornerDp)
+            val width = minOf(
+                context.resources.displayMetrics.widthPixels - dp(context, 32f),
+                dp(context, 560f)
+            )
+            layoutParams = ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        content.addView(text(context, title, 24f, TextPrimary, true))
+        content.addView(space(context, 16f))
+        val messageScroll = ScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val messageView = text(context, message, 16f, TextSecondary).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        messageScroll.addView(messageView)
+        content.addView(messageScroll)
+        content.addView(space(context, 20f))
+        content.addView(button(context, context.getString(android.R.string.ok)) { dialog.dismiss() })
+        dialog.setContentView(content)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setDimAmount(0.35f)
+            navigationBarColor = BackgroundBottom
+        }
+        dialog.show()
+    }
 
     private fun buttonBackground(context: Context, secondary: Boolean): RippleDrawable {
         val radius = dp(context, ButtonCornerDp).toFloat()
@@ -118,10 +178,26 @@ object TouchTheme {
         return RippleDrawable(ColorStateList.valueOf(0x558AB4FF.toInt()), content, mask)
     }
 
+    private fun mixColor(from: Int, to: Int, fraction: Float): Int {
+        fun mix(a: Int, b: Int): Int = (a + (b - a) * fraction).roundToInt()
+        return Color.argb(
+            mix(Color.alpha(from), Color.alpha(to)),
+            mix(Color.red(from), Color.red(to)),
+            mix(Color.green(from), Color.green(to)),
+            mix(Color.blue(from), Color.blue(to))
+        )
+    }
+
     private fun roundedBackground(context: Context, color: Int, radiusDp: Float): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                mixColor(color, Color.WHITE, 0.10f),
+                color,
+                mixColor(color, 0x00000000, 0.16f)
+            )
+        ).apply {
             cornerRadius = dp(context, radiusDp).toFloat()
-            setStroke(1, Stroke)
+            setStroke(dp(context, 1f), Stroke)
         }
 }

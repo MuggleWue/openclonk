@@ -65,7 +65,7 @@ namespace C4GUI
 			C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rUseFont, 1.0f, cgo.Surface, xCenter, yTop + pfctIcon->Hgt+iIconLabelSpacing, fActive ? C4GUI_GfxTabCaptActiveClr : C4GUI_GfxTabCaptInactiveClr , ACenter);
 		}
 		// focus highlight
-		if (fFocus && !MenuDesign::IsEnabled())
+		if (fFocus && !MenuDesign::IsEnabled(this))
 		{
 			C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 			C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, (fLarge ? x : x - iTxtWdt/2)+5, y+3, (fLarge ? iMaxWdt : iTxtWdt)-10, iTxtHgt-6);
@@ -97,7 +97,7 @@ namespace C4GUI
 			if (!fLarge && fHasCloseButton) x -= iTxtHgt/2;
 			uint32_t dwClr = dwCaptionClr;
 			if (!dwClr) dwClr = fActive ? C4GUI_CaptionFontClr : C4GUI_InactCaptionFontClr;
-			C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rUseFont, fLarge ? 1.2f : 1.0f, cgo.Surface, x, y, MenuDesign::TextColor(dwClr), fLarge ? ALeft : ACenter, fTitleMarkup);
+			C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rUseFont, fLarge ? 1.2f : 1.0f, cgo.Surface, x, y, MenuDesign::TextColor(dwClr, this), fLarge ? ALeft : ACenter, fTitleMarkup);
 			// close button
 			if (fHasCloseButton)
 			{
@@ -357,7 +357,7 @@ namespace C4GUI
 	void Tabular::DrawElement(C4TargetFacet &cgo)
 	{
 		if (!fDrawSelf) return;
-		const bool fModern = MenuDesign::IsEnabled();
+		const bool fModern = MenuDesign::IsEnabled(this);
 		bool fGfx = HasGfx() && !fModern;
 		// execute scrolling
 		bool fCaptionScrollDelayOver = C4TimeMilliseconds::Now() - tLastScrollTime >= C4GUI_TabCaptionScrollTime;

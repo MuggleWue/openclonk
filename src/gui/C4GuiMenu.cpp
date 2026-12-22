@@ -48,7 +48,7 @@ namespace C4GUI
 		if (fFormStyle)
 		{
 			if (!sText.empty())
-				C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+C4GUI_FormFieldPadding, cgo.TargetY+rcBounds.y+(rcBounds.Hgt-C4Application::Instance().GraphicsResource.TextFont.GetFontHeight())/2, MenuDesign::TextColor(C4GUI_FormListTextClr), ALeft);
+				C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+C4GUI_FormFieldPadding, cgo.TargetY+rcBounds.y+(rcBounds.Hgt-C4Application::Instance().GraphicsResource.TextFont.GetFontHeight())/2, MenuDesign::TextColor(C4GUI_FormListTextClr, this), ALeft);
 			if (pSubmenuHandler)
 			{
 				C4Facet &rSubFct = C4Application::Instance().GraphicsResource.fctSubmenu;
@@ -70,7 +70,7 @@ namespace C4GUI
 		}
 		// print out label
 		if (!sText.empty())
-			C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+GetIconIndent(), rcBounds.y + cgo.TargetY, MenuDesign::TextColor(C4GUI_ContextFontClr), ALeft);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, cgo.TargetX+rcBounds.x+GetIconIndent(), rcBounds.y + cgo.TargetY, MenuDesign::TextColor(C4GUI_ContextFontClr, this), ALeft);
 		// submenu arrow
 		if (pSubmenuHandler)
 		{
@@ -190,7 +190,7 @@ namespace C4GUI
 
 	void ContextMenu::DrawElement(C4TargetFacet &cgo)
 	{
-		if (MenuDesign::IsEnabled())
+		if (MenuDesign::IsEnabled(this))
 		{
 			MenuDesign::DrawPanel(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt,
 			                      MenuDesign::PanelStrong, MenuDesign::Stroke, 10.0f);
@@ -661,10 +661,16 @@ namespace C4GUI
 		if (!pScr || (iOpenMenu != pScr->GetContextMenuIndex())) iOpenMenu = 0;
 		// calc drawing bounds
 		int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+		const bool fModern = MenuDesign::IsEnabled(this);
+		const bool fHighlighted = HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)) || iOpenMenu;
+		if (fModern)
+			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
+			                      iOpenMenu ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
 		// draw button; down (phase 1) if a menu is open
 		C4Application::Instance().GraphicsResource.fctContext.Draw(cgo.Surface, x0, y0, iOpenMenu ? 1 : 0);
 		// draw selection highlight
-		if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)) || iOpenMenu)
+		if (!fModern && fHighlighted)
 		{
 			C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 			C4Application::Instance().GraphicsResource.fctButtonHighlight.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);

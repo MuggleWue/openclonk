@@ -2,7 +2,6 @@ package org.openclonk.app
 
 import android.app.Activity
 import android.app.ActivityOptions
-import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.transition.Fade
@@ -27,8 +26,8 @@ class StartActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
-        window.enterTransition = Fade().setDuration(250)
-        window.exitTransition = Fade().setDuration(200)
+        window.enterTransition = Fade().setDuration(TouchTheme.motionDuration(this, 250))
+        window.exitTransition = Fade().setDuration(TouchTheme.motionDuration(this, 200))
         window.navigationBarColor = TouchTheme.BackgroundBottom
 
         val scroll = ScrollView(this).apply {
@@ -103,7 +102,7 @@ class StartActivity : Activity() {
 
         card.alpha = 0f
         card.translationY = TouchTheme.dp(this, 24f).toFloat()
-        card.animate().alpha(1f).translationY(0f).setDuration(350).start()
+        card.animate().alpha(1f).translationY(0f).setDuration(TouchTheme.motionDuration(this, 350)).start()
         showReleaseNotesIfNeeded()
     }
 
@@ -113,11 +112,11 @@ class StartActivity : Activity() {
         val preferences = getSharedPreferences(RELEASE_NOTES_PREFS, MODE_PRIVATE)
         if (preferences.getInt(RELEASE_NOTES_VERSION, 0) == packageInfo.versionCode) return
         preferences.edit().putInt(RELEASE_NOTES_VERSION, packageInfo.versionCode).apply()
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.release_notes_title, packageInfo.versionName))
-            .setMessage(R.string.release_notes_text)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
+        TouchTheme.showMessageDialog(
+            this,
+            getString(R.string.release_notes_title, packageInfo.versionName),
+            getString(R.string.release_notes_text)
+        )
     }
 
     private fun addText(

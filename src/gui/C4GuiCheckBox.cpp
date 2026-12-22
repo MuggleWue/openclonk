@@ -114,16 +114,16 @@ namespace C4GUI
 		// left side: check facet (squared)
 		int x0 = rcBounds.x + cgo.TargetX;
 		int y0 = rcBounds.y + cgo.TargetY;
-		const bool fModern = MenuDesign::IsEnabled();
+		const bool fModern = MenuDesign::IsEnabled(this);
 		if (pForm)
 		{
 			// form style: field square with a check mark, label right of it
 			const float size = std::min<int32_t>(C4GUI_FormCheckSize, rcBounds.Hgt);
 			const float by = y0 + (rcBounds.Hgt - size) / 2;
 			DrawFormField(cgo.Surface, x0, by, size, size, *pForm, fEnabled && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()));
-			if (fChecked) DrawFormCheckMark(cgo.Surface, x0, by, size, fEnabled ? pForm->check : MenuDesign::TextColor(0xff8f7f5f));
+			if (fChecked) DrawFormCheckMark(cgo.Surface, x0, by, size, fEnabled ? pForm->check : MenuDesign::TextColor(0xff8f7f5f, this));
 			CStdFont *pUseFont = pFont ? pFont : &(C4Application::Instance().GraphicsResource.TextFont);
-			C4Application::Instance().pDraw->TextOut(sCaption.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + size + C4GUI_FormFieldPadding, y0 + (rcBounds.Hgt - pUseFont->GetFontHeight())/2, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr), ALeft, true);
+			C4Application::Instance().pDraw->TextOut(sCaption.c_str(), *pUseFont, 1.0f, cgo.Surface, x0 + size + C4GUI_FormFieldPadding, y0 + (rcBounds.Hgt - pUseFont->GetFontHeight())/2, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr, this), ALeft, true);
 			return;
 		}
 		if (fModern)
@@ -149,7 +149,7 @@ namespace C4GUI
 			fZoom = (float) rcBounds.Hgt / std::max(pUseFont->GetFontHeight(), 1);
 		}
 		C4Application::Instance().pDraw->TextOut(sCaption.c_str()
-, *pUseFont, fZoom, cgo.Surface, x0 + rcBounds.Hgt + C4GUI_CheckBoxLabelSpacing, y0 + yOff, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr), ALeft, true);
+, *pUseFont, fZoom, cgo.Surface, x0 + rcBounds.Hgt + C4GUI_CheckBoxLabelSpacing, y0 + yOff, MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr, this), ALeft, true);
 		// selection marker
 		if (!fModern && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()))
 		{

@@ -317,7 +317,8 @@ void C4StartupModsListEntry::DrawElement(C4TargetFacet &cgo)
 	C4GUI::Window::DrawElement(cgo);
 	// line between the rows
 	const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
-	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0, rcBounds.Wdt, 1, C4GUI_FormRowLineClr, C4GUI_FormRowLineClr, C4GUI_FormRowLineClr, C4GUI_FormRowLineClr, nullptr);
+	const uint32_t line_clr = C4GUI::MenuDesign::IsEnabled(this) ? C4GUI::MenuDesign::Stroke : C4GUI_FormRowLineClr;
+	C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x0, y0, rcBounds.Wdt, 1, line_clr, line_clr, line_clr, line_clr, nullptr);
 }
 
 void C4StartupModsListEntry::UpdateInstalledState(const C4StartupModsLocalModDiscovery::ModsInfo *modInfo, const std::string &onlineUpdatedAt)
@@ -1161,7 +1162,7 @@ protected:
 	{
 		const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const float w = rcBounds.Wdt, h = rcBounds.Hgt;
-		if (C4GUI::MenuDesign::IsEnabled())
+		if (C4GUI::MenuDesign::IsEnabled(this))
 		{
 			C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, w, h, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke);
 			return;
@@ -1217,7 +1218,7 @@ protected:
 		const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const float w = rcBounds.Wdt, h = rcBounds.Hgt;
 		const bool fHighlight = !fActive && fMouseOver && IsInActiveDlg(false);
-		if (C4GUI::MenuDesign::IsEnabled())
+		if (C4GUI::MenuDesign::IsEnabled(this))
 		{
 			C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, w, h,
 			                             fActive ? C4GUI::MenuDesign::PanelStrong : C4GUI::MenuDesign::ButtonSecondary,
@@ -1256,7 +1257,7 @@ protected:
 		const C4GUI::FormColors &colors = C4GUI::GetFormColors(C4GUI::FormVariant::Panel);
 		C4GUI::DrawFormField(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, colors, fHighlight, fDown);
 		const int32_t iTxtOff = fDown ? 1 : 0;
-		C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2.0f + iTxtOff, y0 + (rcBounds.Hgt - font.GetFontHeight()) / 2 + iTxtOff, C4GUI::MenuDesign::TextColor(fEnabled ? colors.button_text : 0x80ffd23f), ACenter, false);
+		C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2.0f + iTxtOff, y0 + (rcBounds.Hgt - font.GetFontHeight()) / 2 + iTxtOff, C4GUI::MenuDesign::TextColor(fEnabled ? colors.button_text : 0x80ffd23f, this), ACenter, false);
 	}
 };
 

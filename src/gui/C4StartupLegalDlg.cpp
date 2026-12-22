@@ -60,6 +60,12 @@ C4StartupLegalDlg::C4StartupLegalDlg() : C4StartupDlg(LoadResStr("IDS_DLG_DISPLA
 
 C4StartupLegalDlg::~C4StartupLegalDlg() = default;
 
+void C4StartupLegalDlg::DrawElement(C4TargetFacet &cgo)
+{
+	if (C4GUI::MenuDesign::IsEnabled(this))
+		C4GUI::FullscreenDialog::DrawElement(cgo);
+}
+
 void C4StartupLegalDlg::DoBack()
 {
 	C4Startup::Get()->SwitchDialog(C4Startup::SDID_About);

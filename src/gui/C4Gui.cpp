@@ -30,7 +30,6 @@
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4LoaderScreen.h"
 #include "gui/C4MouseControl.h"
-#include "gui/C4Startup.h"
 #include "platform/C4GamePadCon.h"
 
 namespace C4GUI
@@ -312,16 +311,20 @@ namespace C4GUI
 	{
 		bool IsEnabled()
 		{
-#ifdef OC_PLATFORM_ANDROID
-			return C4Application::Instance().fNativeMenu && C4Startup::IsOpen();
-#else
-			return false;
-#endif
+			return true;
 		}
 
-		uint32_t TextColor(uint32_t clr)
+		bool IsEnabled(Element *element)
 		{
-			if (!IsEnabled()) return clr;
+			if (!element) return false;
+			for (Element *current = element; current; current = current->GetParent())
+				if (current->IsMenu() || current->GetDlg()) return true;
+			return false;
+		}
+
+		uint32_t TextColor(uint32_t clr, Element *element)
+		{
+			if (!IsEnabled(element)) return clr;
 			const uint32_t alpha = clr & 0xff000000, rgb = clr & 0x00ffffff;
 			switch (rgb)
 			{
@@ -348,22 +351,44 @@ namespace C4GUI
 			}
 		}
 
-		static void DrawRoundedRect(C4Surface *sfc, float x, float y, float wdt, float hgt, float radius, uint32_t clr)
+		static uint32_t MixColor(uint32_t from, uint32_t to, float amount)
+		{
+			amount = std::max(0.0f, std::min(1.0f, amount));
+			const auto mix = [amount](uint32_t a, uint32_t b)
+			{
+				return static_cast<uint32_t>(a + (static_cast<int32_t>(b) - static_cast<int32_t>(a)) * amount);
+			};
+			return (mix(from >> 24, to >> 24) << 24) |
+			       (mix((from >> 16) & 0xff, (to >> 16) & 0xff) << 16) |
+			       (mix((from >> 8) & 0xff, (to >> 8) & 0xff) << 8) |
+			       mix(from & 0xff, to & 0xff);
+		}
+
+		static uint32_t GradientColor(uint32_t top, uint32_t bottom, float y, float y0, float hgt)
+		{
+			return MixColor(top, bottom, hgt > 0 ? (y - y0) / hgt : 0.0f);
+		}
+
+		static void DrawRoundedRect(C4Surface *sfc, float x, float y, float wdt, float hgt, float radius, uint32_t top, uint32_t bottom)
 		{
 			if (!sfc || wdt <= 0 || hgt <= 0) return;
 			C4Draw *draw = C4Application::Instance().pDraw;
 			radius = std::max(0.0f, std::min({radius, wdt / 2, hgt / 2}));
 			if (radius == 0)
 			{
-				draw->DrawBoxFade(sfc, x, y, wdt, hgt, clr, clr, clr, clr, nullptr);
+				draw->DrawBoxFade(sfc, x, y, wdt, hgt, top, top, bottom, bottom, nullptr);
 				return;
 			}
 			if (wdt > 2 * radius)
-				draw->DrawBoxFade(sfc, x + radius, y, wdt - 2 * radius, hgt, clr, clr, clr, clr, nullptr);
+				draw->DrawBoxFade(sfc, x + radius, y, wdt - 2 * radius, hgt, top, top, bottom, bottom, nullptr);
 			if (hgt > 2 * radius)
 			{
-				draw->DrawBoxFade(sfc, x, y + radius, radius, hgt - 2 * radius, clr, clr, clr, clr, nullptr);
-				draw->DrawBoxFade(sfc, x + wdt - radius, y + radius, radius, hgt - 2 * radius, clr, clr, clr, clr, nullptr);
+				draw->DrawBoxFade(sfc, x, y + radius, radius, hgt - 2 * radius,
+				                  GradientColor(top, bottom, y + radius, y, hgt), GradientColor(top, bottom, y + radius, y, hgt),
+				                  GradientColor(top, bottom, y + hgt - radius, y, hgt), GradientColor(top, bottom, y + hgt - radius, y, hgt), nullptr);
+				draw->DrawBoxFade(sfc, x + wdt - radius, y + radius, radius, hgt - 2 * radius,
+				                  GradientColor(top, bottom, y + radius, y, hgt), GradientColor(top, bottom, y + radius, y, hgt),
+				                  GradientColor(top, bottom, y + hgt - radius, y, hgt), GradientColor(top, bottom, y + hgt - radius, y, hgt), nullptr);
 			}
 			constexpr int segments = 8;
 			const float starts[4] = { float(M_PI), 1.5f * float(M_PI), 0.0f, 0.5f * float(M_PI) };
@@ -379,7 +404,9 @@ namespace C4GUI
 					const float x0 = cx + std::cos(a0) * radius, y0 = cy + std::sin(a0) * radius;
 					const float x1 = cx + std::cos(a1) * radius, y1 = cy + std::sin(a1) * radius;
 					float vtx[8] = { cx, cy, x0, y0, x1, y1, x1, y1 };
-					draw->DrawQuadDw(sfc, vtx, clr, clr, clr, clr, nullptr);
+					draw->DrawQuadDw(sfc, vtx,
+					                 GradientColor(top, bottom, cy, y, hgt), GradientColor(top, bottom, y0, y, hgt),
+					                 GradientColor(top, bottom, y1, y, hgt), GradientColor(top, bottom, y1, y, hgt), nullptr);
 				}
 			}
 		}
@@ -388,28 +415,54 @@ namespace C4GUI
 		{
 			if (!sfc || wdt <= 0 || hgt <= 0) return;
 			radius = std::max(0.0f, std::min({radius, wdt / 2, hgt / 2}));
-			DrawRoundedRect(sfc, x, y, wdt, hgt, radius, background);
-			if (wdt <= 2 || hgt <= 2) return;
 			C4Draw *draw = C4Application::Instance().pDraw;
-			draw->DrawLineDw(sfc, x + radius, y, x + wdt - radius, y, border);
-			draw->DrawLineDw(sfc, x + radius, y + hgt - 1, x + wdt - radius, y + hgt - 1, border);
-			draw->DrawLineDw(sfc, x, y + radius, x, y + hgt - radius, border);
-			draw->DrawLineDw(sfc, x + wdt - 1, y + radius, x + wdt - 1, y + hgt - radius, border);
-			if (radius <= 0) return;
-			constexpr int segments = 8;
-			const float starts[4] = { float(M_PI), 1.5f * float(M_PI), 0.0f, 0.5f * float(M_PI) };
-			const float arc_radius = std::max(0.0f, radius - 0.5f);
-			for (int corner = 0; corner < 4; ++corner)
+			if ((background & 0xff000000) && (border & 0xff000000) && wdt > 8 && hgt > 8)
 			{
-				const float cx = x + (corner == 0 || corner == 3 ? radius : wdt - radius);
-				const float cy = y + (corner < 2 ? radius : hgt - radius);
-				for (int segment = 0; segment < segments; ++segment)
+				const float shadow_offset = std::max(1.0f, std::min(3.0f, hgt * 0.035f));
+				DrawRoundedRect(sfc, x + 1, y + shadow_offset, wdt, hgt, radius, Shadow, Shadow);
+			}
+			const uint32_t top = (background & 0xff000000) ? MixColor(background, 0xffffffff, 0.10f) : background;
+			const uint32_t bottom = (background & 0xff000000) ? MixColor(background, 0x00000000, 0.16f) : background;
+			DrawRoundedRect(sfc, x, y, wdt, hgt, radius, top, bottom);
+			if (wdt <= 2 || hgt <= 2 || !(border & 0xff000000)) return;
+			if (wdt > 2 * radius)
+			{
+				draw->DrawLineDw(sfc, x + radius, y, x + wdt - radius, y, border);
+				draw->DrawLineDw(sfc, x + radius, y + hgt - 1, x + wdt - radius, y + hgt - 1, border);
+			}
+			if (hgt > 2 * radius)
+			{
+				draw->DrawLineDw(sfc, x, y + radius, x, y + hgt - radius, border);
+				draw->DrawLineDw(sfc, x + wdt - 1, y + radius, x + wdt - 1, y + hgt - radius, border);
+			}
+			if (radius > 0)
+			{
+				constexpr int segments = 8;
+				const float starts[4] = { float(M_PI), 1.5f * float(M_PI), 0.0f, 0.5f * float(M_PI) };
+				const float arc_radius = std::max(0.0f, radius - 0.5f);
+				for (int corner = 0; corner < 4; ++corner)
 				{
-					const float a0 = starts[corner] + float(segment) * float(M_PI) / (2 * segments);
-					const float a1 = starts[corner] + float(segment + 1) * float(M_PI) / (2 * segments);
-					draw->DrawLineDw(sfc, cx + std::cos(a0) * arc_radius, cy + std::sin(a0) * arc_radius,
-					                 cx + std::cos(a1) * arc_radius, cy + std::sin(a1) * arc_radius, border);
+					const float cx = x + (corner == 0 || corner == 3 ? radius : wdt - radius);
+					const float cy = y + (corner < 2 ? radius : hgt - radius);
+					for (int segment = 0; segment < segments; ++segment)
+					{
+						const float a0 = starts[corner] + float(segment) * float(M_PI) / (2 * segments);
+						const float a1 = starts[corner] + float(segment + 1) * float(M_PI) / (2 * segments);
+						draw->DrawLineDw(sfc, cx + std::cos(a0) * arc_radius, cy + std::sin(a0) * arc_radius,
+						                 cx + std::cos(a1) * arc_radius, cy + std::sin(a1) * arc_radius, border);
+					}
 				}
+			}
+			if (wdt > 2 * radius + 2)
+			{
+				draw->DrawLineDw(sfc, x + radius + 1, y + 1, x + wdt - radius - 1, y + 1, Specular);
+				draw->DrawLineDw(sfc, x + radius + 1, y + 2, x + wdt - radius - 1, y + 2, SpecularSoft);
+				draw->DrawLineDw(sfc, x + radius + 1, y + hgt - 2, x + wdt - radius - 1, y + hgt - 2, Shadow);
+			}
+			if (hgt > 2 * radius + 2)
+			{
+				draw->DrawLineDw(sfc, x + 1, y + radius + 1, x + 1, y + hgt - radius - 1, SpecularSoft);
+				draw->DrawLineDw(sfc, x + wdt - 2, y + radius + 1, x + wdt - 2, y + hgt - radius - 1, Shadow);
 			}
 		}
 	}
@@ -1334,10 +1387,13 @@ namespace C4GUI
 			if (y < cgo.Y+cgo.TargetY+tHgt+5) tY = std::min<int32_t>(y+5, cgo.TargetY+cgo.Hgt-tHgt); else tY = y-tHgt-5;
 			tX = Clamp<int32_t>(x-tWdt/2, cgo.TargetX+cgo.X, cgo.TargetX+cgo.Wdt-tWdt);
 			// draw tooltip box
-			DrawFormBox(cgo.Surface, tX, tY, tWdt, tHgt, C4GUI_ToolTipBGColor, C4GUI_ToolTipFrameColor);
+			if (MenuDesign::IsEnabled())
+				MenuDesign::DrawPanel(cgo.Surface, tX, tY, tWdt, tHgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 8.0f);
+			else
+				DrawFormBox(cgo.Surface, tX, tY, tWdt, tHgt, C4GUI_ToolTipBGColor, C4GUI_ToolTipFrameColor);
 			// draw tooltip
 			C4Application::Instance().pDraw->TextOut(sText.c_str()
-, *pUseFont, 1.0f, cgo.Surface, tX+3,tY+1, C4GUI_ToolTipColor, ALeft);
+, *pUseFont, 1.0f, cgo.Surface, tX+3,tY+1, MenuDesign::IsEnabled() ? MenuDesign::TextPrimary : C4GUI_ToolTipColor, ALeft);
 			// while there's a tooltip, redraw the bg, because it might overlap
 			C4Application::Instance().GraphicsSystem.InvalidateBg();
 		}

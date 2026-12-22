@@ -21,5 +21,5 @@
     <string name="log_export_success">Protokoll gespeichert.</string>
     <string name="log_export_error">Das Protokoll konnte nicht gespeichert werden.</string>
     <string name="release_notes_title">Neu in %1$s</string>
-    <string name="release_notes_text">• Unter „Einstellungen &gt; Protokoll“ kannst du Spielmeldungen, Fehler und Absturzdetails ansehen.\n• Protokolle bleiben jetzt auch nach einem Neustart erhalten.\n• Exportiere das vollständige Protokoll aus der Protokollanzeige und wähle den Speicherort.</string>
+    <string name="release_notes_text">• Alle Start-, Dialog-, Kontext- und Ingame-Menüs verwenden jetzt ein gemeinsames, von Liquid Glass inspiriertes Design mit transparenten Flächen, Lichtkanten und klaren Fokuszuständen.\n• Textlastige Menüs nutzen stärkere Glasflächen für bessere Lesbarkeit; das permanente HUD behält seine bisherige Darstellung.\n• Android-Menüanimationen berücksichtigen die Systemdauer für Animationen.</string>
 </resources>

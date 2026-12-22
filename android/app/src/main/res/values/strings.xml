@@ -11,40 +11,7 @@
     <string name="start_about">About OpenClonk</string>
     <string name="start_exit">Exit</string>
 
-    <string name="tutorial_title">Touch tutorial</string>
     <string name="tutorial_main_menu">Main menu</string>
-    <string name="tutorial_next">Next</string>
-    <string name="tutorial_back">Back</string>
-    <string name="tutorial_start_practice">Start practice</string>
-    <string name="tutorial_card_counter">%1$d/%2$d</string>
-    <string name="card_tap_title">Tap</string>
-    <string name="card_tap_text">Briefly tap an element to select it or activate a button.</string>
-    <string name="card_long_press_title">Long press</string>
-    <string name="card_long_press_text">Hold one finger on an element for about half a second to open its context menu.</string>
-    <string name="card_drag_title">Drag</string>
-    <string name="card_drag_text">Drag one finger across the game world to open a selection frame or move content.</string>
-    <string name="card_pan_title">Move the camera</string>
-    <string name="card_pan_text">Drag two fingers together across the screen to move the camera.</string>
-    <string name="card_pinch_title">Zoom</string>
-    <string name="card_pinch_text">Move two fingers apart or together to zoom out or in.</string>
-    <string name="card_menu_title">Menus and back</string>
-    <string name="card_menu_text">Use the large buttons at the screen edge and the Android back button to switch between menus.</string>
-
-    <string name="practice_title">Practice gestures</string>
-    <string name="practice_skip">Skip step</string>
-    <string name="practice_restart">Practice again</string>
-    <string name="practice_cards">Back to cards</string>
-    <string name="practice_step_counter">Step %1$d of %2$d</string>
-    <string name="practice_tap">Tap the area once.</string>
-    <string name="practice_long_press">Hold one finger still on the area.</string>
-    <string name="practice_drag">Drag one finger a short distance across the area.</string>
-    <string name="practice_pan">Move two fingers together across the area.</string>
-    <string name="practice_pinch">Move two fingers apart or together.</string>
-    <string name="practice_done">Well done!</string>
-    <string name="practice_done_text">You know the most important touch gestures. Repeat the exercise or return to the cards.</string>
-    <string name="practice_hint">Gestures are recognized directly on this area.</string>
-    <string name="practice_area_description">Interactive area for touch gestures</string>
-
     <string name="touch_control_left">Left</string>
     <string name="touch_control_right">Right</string>
     <string name="touch_control_jump">Jump</string>

@@ -5,7 +5,7 @@ Uses the host c4group with the same packing and validation as the Web port
 
   android/app/src/main/assets/game-data.zip      packed game groups
   android/app/src/main/assets/game-data.version  content stamp
-  android/app/src/main/assets/menu/              original menu/tutorial graphics
+  android/app/src/main/assets/menu/              original menu graphics
 
 The Kotlin shell (MainActivity) extracts the zip to the app-private game
 directory on first start and whenever the stamp changes; the engine is
@@ -28,9 +28,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 MENU_GRAPHICS = {
     "start-background.jpg": "Graphics.ocg/Loader1.jpg",
     "start-logo.png": "Graphics.ocg/StartupLogo.png",
-    "tutorial-hands.png": "Graphics.ocg/Hand.png",
-    "tutorial-cursor.png": "Graphics.ocg/Cursor.png",
-    "tutorial-menu.png": "Graphics.ocg/Menu.png",
 }
 
 
@@ -75,6 +72,9 @@ def main():
         (output.parent / "game-data.version").write_text(version + "\n", encoding="ascii")
     menu_output = args.menu_output.resolve()
     menu_output.mkdir(parents=True, exist_ok=True)
+    for old_file in menu_output.iterdir():
+        if old_file.is_file() and old_file.name not in MENU_GRAPHICS:
+            old_file.unlink()
     for target, source in MENU_GRAPHICS.items():
         shutil.copyfile(planet / source, menu_output / target)
     print(f"Packed {len(groups)} groups -> {output} (version {version[:12]})")

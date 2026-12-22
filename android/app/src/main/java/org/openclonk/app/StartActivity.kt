@@ -145,7 +145,9 @@ class StartActivity : Activity() {
     }
 
     private fun launchTutorial() {
-        val intent = Intent(this, TutorialActivity::class.java)
+        val intent = Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TOUCH_PRACTICE, true)
+            .putExtra(MainActivity.EXTRA_NATIVE_MENU, true)
         startActivity(intent, ActivityOptions.makeSceneTransitionAnimation(this).toBundle())
     }
 }

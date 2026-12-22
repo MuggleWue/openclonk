@@ -44,4 +44,10 @@
     <string name="practice_done_text">You know the most important touch gestures. Repeat the exercise or return to the cards.</string>
     <string name="practice_hint">Gestures are recognized directly on this area.</string>
     <string name="practice_area_description">Interactive area for touch gestures</string>
+
+    <string name="touch_control_left">Left</string>
+    <string name="touch_control_right">Right</string>
+    <string name="touch_control_jump">Jump</string>
+    <string name="touch_control_dig">Dig</string>
+    <string name="touch_control_next">Next</string>
 </resources>

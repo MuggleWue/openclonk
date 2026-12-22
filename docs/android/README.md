@@ -39,7 +39,8 @@ Implemented in `C4TouchGestures` (thresholds in density-independent points):
 | Long press (500 ms, resting finger) | Right click (button held while pressing, release on lift; moving afterwards right-drags) |
 | Single-finger drag | Left-button drag (select, drag & drop, sliders) |
 | Two-finger tap | Right click |
-| Two-finger vertical drag | Mouse wheel (scroll lists, menus) |
+| Two-finger drag in gameplay | Pan the local player camera; the world follows the fingers |
+| Two-finger vertical drag in a GUI | Mouse wheel (scroll lists, menus) |
 | Pinch (factor 1.3 per step) | Zoom keys F5/F6 (viewport zoom in/out) |
 
 SDL's synthetic touch→mouse events are disabled
@@ -148,9 +149,18 @@ established game logic remains in C++. The game itself stays in landscape
 assets by `tools/android/pack_game_data.py`.
 
 `TutorialActivity` provides swipeable gesture cards with original game icons
-and large navigation buttons, including a persistent main-menu button.
-`PracticeActivity` then lets the user try tap, long press, drag, two-finger
-pan and pinch directly on an interactive area; every step can also be skipped.
+and large navigation buttons, including a persistent main-menu button. Its
+practice button launches `Tutorials.ocf/TouchPractice.ocs` in the real engine.
+The scenario contains a Clonk, a diggable earth wall, a shovel and a chest.
+A translucent Android overlay provides large hold buttons for walking,
+jumping and digging plus a large guide-next button. The dedicated
+`TouchPractice` control set maps these buttons directly to the engine's normal
+`Left`, `Right`, `Jump` and `Use` controls; digging uses the current cursor
+position. The loose shovel can be dragged into the chest, and two-finger pan
+and pinch operate on the real camera. A dedicated app-private practice player
+is refreshed on every launch, so the exercise does not depend on a previously
+configured player or retain an outdated control set. The overlay's main-menu
+button returns to `StartActivity` and releases all held keys.
 Strings are provided in English and German. These screens use only Android
 framework APIs and add no library dependencies. Engine screens launched from
 the native menu receive `--android-native-menu`; navigating back to the classic

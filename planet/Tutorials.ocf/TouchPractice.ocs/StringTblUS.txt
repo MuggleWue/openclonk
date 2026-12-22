@@ -1,0 +1,7 @@
+MsgTouchWelcome=Welcome to the touch course! Tap your Clonk to select him. The large buttons at the bottom control his actions; Next shows the next hint.
+MsgTouchMove=Hold Left or Right to walk. Try walking over the small step.
+MsgTouchJump=Hold Jump to jump. You can hold a direction at the same time.
+MsgTouchDig=Touch the earth wall on the right to aim, then hold Dig. The Clonk uses his shovel for real digging.
+MsgTouchDrag=Drag the loose shovel next to the chest and drop it into the chest.
+MsgTouchCamera=Move two fingers together to pan the camera. Pinch them apart or together to zoom.
+MsgTouchDone=You can keep experimenting. Use Main menu at the top right whenever you want to leave the course.

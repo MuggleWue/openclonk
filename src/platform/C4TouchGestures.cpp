@@ -10,10 +10,14 @@
 
 #include <SDL3/SDL.h>
 
+#include "game/C4Application.h"
 #include "game/C4Game.h"
+#include "game/C4Viewport.h"
 #include "gui/C4Gui.h"
 #include "gui/C4KeyboardInput.h"
 #include "gui/C4MouseControl.h"
+#include "player/C4Player.h"
+#include "player/C4PlayerList.h"
 
 #include <cmath>
 
@@ -37,7 +41,11 @@ float Distance(float x1, float y1, float x2, float y2)
 
 void EmitMouse(int32_t button, float x, float y, uint32_t extra_flags = 0)
 {
-	C4GUI::MouseMove(button, static_cast<int32_t>(x), static_cast<int32_t>(y), SDL_GetModState() | extra_flags, nullptr);
+	const int32_t px = static_cast<int32_t>(x), py = static_cast<int32_t>(y);
+	const uint32_t flags = SDL_GetModState() | extra_flags;
+	if (button != C4MC_Button_None)
+		C4GUI::MouseMove(C4MC_Button_None, px, py, flags, nullptr);
+	C4GUI::MouseMove(button, px, py, flags, nullptr);
 }
 
 void EmitWheel(float x, float y, bool up)
@@ -45,6 +53,29 @@ void EmitWheel(float x, float y, bool up)
 	// Same encoding as SDL_EVENT_MOUSE_WHEEL in C4AbstractApp::HandleSDLEvent.
 	const uint32_t flags = up ? (+32) << 16 : static_cast<uint32_t>(-32) << 16;
 	EmitMouse(C4MC_Button_Wheel, x, y, flags);
+}
+
+bool CanPanCamera()
+{
+	if (!C4Game::Active().IsRunning) return false;
+	auto *screen = C4GUI::Screen::GetScreenS();
+	return !screen || !screen->IsActive();
+}
+
+void EmitPan(float x, float y)
+{
+	auto &game = C4Game::Active();
+	for (auto *viewport = C4Application::Instance().Viewports.GetFirstViewport(); viewport; viewport = viewport->GetNext())
+	{
+		const int32_t player_number = viewport->GetPlayer();
+		if (player_number == NO_OWNER) continue;
+		auto *player = game.Players.Get(player_number);
+		if (!player || !player->LocalControl) continue;
+		const float zoom = viewport->GetZoom();
+		if (zoom <= 0.0f) continue;
+		player->ScrollView(-x / zoom, -y / zoom, viewport->ViewWdt / zoom, viewport->ViewHgt / zoom);
+		return;
+	}
 }
 
 void EmitKeyTap(C4KeyCode key)
@@ -128,21 +159,30 @@ void C4TouchGestures::HandleTwoFingerMotion(float scale)
 		two_finger_moved_ = true;
 	}
 
-	// Two-finger drag pans: vertical movement scrolls via the mouse wheel.
-	// Fingers moving down pull content down, i.e. scroll towards the top.
-	two_finger_pan_accum_ += mid_y - two_finger_last_mid_y_;
-	const float step = kWheelStepPt * scale;
-	while (two_finger_pan_accum_ >= step)
+	const float delta_x = mid_x - two_finger_last_mid_x_;
+	const float delta_y = mid_y - two_finger_last_mid_y_;
+	if (CanPanCamera())
 	{
-		EmitWheel(mid_x, mid_y, true);
-		two_finger_pan_accum_ -= step;
-		two_finger_moved_ = true;
+		two_finger_pan_accum_ = 0;
+		if (delta_x != 0.0f || delta_y != 0.0f)
+			EmitPan(delta_x, delta_y);
 	}
-	while (two_finger_pan_accum_ <= -step)
+	else
 	{
-		EmitWheel(mid_x, mid_y, false);
-		two_finger_pan_accum_ += step;
-		two_finger_moved_ = true;
+		two_finger_pan_accum_ += delta_y;
+		const float step = kWheelStepPt * scale;
+		while (two_finger_pan_accum_ >= step)
+		{
+			EmitWheel(mid_x, mid_y, true);
+			two_finger_pan_accum_ -= step;
+			two_finger_moved_ = true;
+		}
+		while (two_finger_pan_accum_ <= -step)
+		{
+			EmitWheel(mid_x, mid_y, false);
+			two_finger_pan_accum_ += step;
+			two_finger_moved_ = true;
+		}
 	}
 	two_finger_last_mid_x_ = mid_x;
 	two_finger_last_mid_y_ = mid_y;

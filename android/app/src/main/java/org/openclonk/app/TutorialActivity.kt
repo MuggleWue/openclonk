@@ -256,7 +256,9 @@ class TutorialActivity : Activity() {
     }
 
     private fun startPractice() {
-        val intent = Intent(this, PracticeActivity::class.java)
+        val intent = Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TOUCH_PRACTICE, true)
+            .putExtra(MainActivity.EXTRA_NATIVE_MENU, true)
         startActivity(intent, ActivityOptions.makeSceneTransitionAnimation(this).toBundle())
     }
 

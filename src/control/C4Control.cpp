@@ -279,6 +279,7 @@ void C4ControlScript::Execute() const
 	}
 #endif
 	// show messages
+	C4LogOnScreen on_screen(LocalControl());
 	// print script
 	LogF("-> %s::%s", pPropList->GetName(), szScript);
 	// print result
@@ -1550,6 +1551,7 @@ void C4ControlMessage::Execute() const
 	// do not record message as control, because it is not synced!
 	// get lobby to forward to
 	C4GameLobby::MainDlg *pLobby = C4Application::Instance().Network.GetLobby();
+	C4LogOnScreen on_screen;
 	std::string str;
 	switch (eType)
 	{

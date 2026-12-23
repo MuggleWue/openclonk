@@ -24,6 +24,7 @@
 #include "player/C4PlayerList.h"
 
 #include <cmath>
+#include <utility>
 
 namespace
 {
@@ -42,6 +43,7 @@ constexpr uint64_t kTapMs = 280;
 constexpr uint64_t kUseDelayMs = 190;     // time to tell a fling from holding
 constexpr uint64_t kPickUpDelayMs = 380;
 constexpr uint64_t kSecondTapMs = 220;
+constexpr uint64_t kDoubleTapMs = 400;    // in menus, from lifting the finger to the second touch
 constexpr uint64_t kPairMs = 160;         // both fingers have to land within this time
 constexpr uint64_t kPeekDelayMs = 480;
 constexpr uint64_t kFallThroughMs = 420;
@@ -767,12 +769,21 @@ void C4TouchGestures::ZoomMenu()
 
 void C4TouchGestures::EndMenu(Finger &finger, bool cancel)
 {
+	const C4GUI::Element *tapped = std::exchange(tapped_item_, nullptr);
 	// The menu may close and delete the touched element at any of these calls.
 	if (finger.menu == MenuState::Dragging)
 		MenuPointer(finger, C4MC_Button_LeftUp);
 	else if (finger.menu == MenuState::Pressed && !cancel)
 	{
-		MenuPointer(finger, C4MC_Button_LeftDown);
+		// The second tap on the same list item opens it, like a double click.
+		const auto *item = finger.script_menu ? nullptr : C4GUI::Screen::GetScreenS()->GetDoubleTapTarget(int32_t(finger.x), int32_t(finger.y));
+		const bool opens = item && item == tapped && finger.down_time <= tapped_time_ + kDoubleTapMs;
+		if (!opens)
+		{
+			tapped_item_ = item;
+			tapped_time_ = event_time_;
+		}
+		MenuPointer(finger, opens ? C4MC_Button_LeftDouble : C4MC_Button_LeftDown);
 		MenuPointer(finger, C4MC_Button_LeftUp);
 	}
 	// Nothing stays highlighted where no finger is.

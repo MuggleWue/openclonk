@@ -16,6 +16,7 @@ struct SDL_TouchFingerEvent;
 class C4Player;
 class C4Surface;
 class C4Viewport;
+namespace C4GUI { class Element; }
 
 // Native touch control. In the game, gestures are recognized here and sent to
 // the player as game controls (walk, dig, throw, ...); no mouse or keyboard
@@ -142,6 +143,9 @@ private:
 	uint64_t event_time_ = 0; // time of the finger event that is being handled
 	// A tap in the movement area waits briefly: a second touch turns it into choosing the target.
 	uint64_t pending_tap_time_ = 0;
+	// List item in a menu that a second tap would open. Never dereferenced: it may be deleted by now.
+	const C4GUI::Element *tapped_item_ = nullptr;
+	uint64_t tapped_time_ = 0;
 
 	// The stick steers items such as the shovel while the action finger uses them.
 	bool steer_ready_ = false;            // the item in use can be steered, and the values below are set

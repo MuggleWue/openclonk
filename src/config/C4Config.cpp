@@ -143,6 +143,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(MenuTransparency,      "MenuTransparency",     1             ,false, true));
 	compiler->Value(mkNamingAdapt(UpperBoard,            "UpperBoard",           1             ,false, true));
 	compiler->Value(mkNamingAdapt(ShowClock,             "ShowClock",            0             ,false, true));
+	compiler->Value(mkNamingAdapt(ShowLog,               "ShowLog",              0             ));
 	compiler->Value(mkNamingAdapt(ShowCrewNames,         "ShowCrewNames",        1             ,false, true));
 	compiler->Value(mkNamingAdapt(ShowCrewCNames,        "ShowCrewCNames",       0             ,false, true));
 	compiler->Value(mkNamingAdapt(Windowed,              "Windowed",             0             ,false, true));

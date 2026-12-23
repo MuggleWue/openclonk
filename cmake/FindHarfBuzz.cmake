@@ -16,7 +16,7 @@
 #  HARFBUZZ_FOUND, if false, do not try to link to HarfBuzz
 #  HARFBUZZ_INCLUDE_DIRS, where to find headers.
 
-# Android and iOS: skip the config package. HarfBuzz' installed CMake config bakes
+# Android, iOS and SailfishOS: skip the config package. HarfBuzz' installed CMake config bakes
 # broken absolute include paths when cross-compiled; the plain library/header
 # search below works with the dependency prefix' find root path instead.
 if(NOT OC_PLATFORM_MOBILE)
@@ -31,7 +31,7 @@ if(harfbuzz_FOUND OR TARGET harfbuzz::harfbuzz)
 	endif()
 endif()
 
-# Android and iOS: no pkg-config either; it would find host libraries instead of the
+# Android, iOS and SailfishOS: no pkg-config either; it would find host libraries instead of the
 # cross-compiled ones in the dependency prefix.
 if(NOT HARFBUZZ_LIBRARIES AND NOT OC_PLATFORM_MOBILE)
 	find_package(PkgConfig QUIET)

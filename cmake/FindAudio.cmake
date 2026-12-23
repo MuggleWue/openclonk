@@ -15,7 +15,7 @@
 
 macro(__FINDAUDIO_FINDOPENAL)
 	set(HAVE_ALEXT FALSE)
-	# Android and iOS: no pkg-config; it would find host libraries instead of the
+	# Android, iOS and SailfishOS: no pkg-config; it would find host libraries instead of the
 	# cross-compiled ones in the dependency prefix.
 	if(NOT OC_PLATFORM_MOBILE)
 		find_package(PkgConfig QUIET)
@@ -64,7 +64,7 @@ macro(__FINDAUDIO_FINDOPENAL)
 			set(OggVorbis_LIBRARIES ${OggVorbis_LINK_LIBRARIES})
 		endif()
 	else()
-		if(MSVC OR APPLE OR OC_PLATFORM_ANDROID)
+		if(MSVC OR APPLE OR OC_PLATFORM_MOBILE)
 			if(APPLE AND NOT OpenAL_SOFT)
 				# No pkg-config: look for OpenAL Soft where Homebrew installs it (keg-only)
 				set(_oal_prefixes /opt/homebrew/opt/openal-soft /usr/local/opt/openal-soft)
@@ -110,7 +110,7 @@ macro(__FINDAUDIO_FINDOPENAL)
 					set(OpenAL_FOUND FALSE)
 				endif()
 			endif()
-			if(OC_PLATFORM_ANDROID)
+			if(OC_PLATFORM_ANDROID OR OC_PLATFORM_SAILFISH)
 				find_library(OpenAL_LIBRARIES NAMES openal)
 				if(NOT OpenAL_LIBRARIES)
 					set(OpenAL_FOUND FALSE)

@@ -30,6 +30,10 @@
 #include "gui/C4Startup.h"
 #include "platform/C4GamePadCon.h"
 #include "platform/C4Window.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "network/C4Network2.h"
+#include "platform/C4Sailfish.h"
+#endif
 
 #ifdef OC_PLATFORM_IOS
 #include "platform/C4AppIOS.h"
@@ -41,6 +45,9 @@
 // Here and not in PlatformAbstraction.cpp, as the server is not linked with SDL
 bool OpenURL(const char *szURL)
 {
+#ifdef OC_PLATFORM_SAILFISH
+	if (C4Sailfish::OpenURL(szURL)) return true;
+#endif
 	if (SDL_OpenURL(szURL)) return true;
 	LogF("Could not open %s: %s", szURL, SDL_GetError());
 	return false;
@@ -173,6 +180,13 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 	SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
 #endif
 
+#ifdef OC_PLATFORM_SAILFISH
+	SDL_SetAppMetadata(C4ENGINENAME, C4VERSION, "harbour-openclonk");
+	SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland");
+	// The volume keys control sounds with this role; others stay at a fixed volume.
+	setenv("PULSE_PROP_media.role", "x-maemo", 0);
+#endif
+
 	if (!SDL_Init(SDL_INIT_VIDEO))
 	{
 		LogF("SDL_Init: %s", SDL_GetError());
@@ -275,12 +289,23 @@ void C4AbstractApp::UpdateTextInput()
 			SDL_StopTextInput(window);
 	};
 	sync(main_window);
+#ifdef OC_PLATFORM_SAILFISH
+	// SDL cannot open the keyboard here.
+	if (main_window)
+	{
+		SDL_Rect field = {};
+		SDL_GetTextInputArea(main_window, &field, nullptr);
+		C4Sailfish::SetTextInput(want && SDL_TextInputActive(main_window), field, control && control->IsPasswordInput());
+	}
+#endif
 	if (main_window && want && SDL_TextInputActive(main_window)) text_input_open = true;
 	if (text_input_requested && TouchGestures.IsEnabled() && main_window && want && SDL_TextInputActive(main_window))
 	{
 		// The system can hide the keyboard without telling SDL, which then takes it for open.
 #ifdef OC_PLATFORM_ANDROID
 		SDL_SendAndroidMessage(ANDROID_COMMAND_SHOW_KEYBOARD, 0);
+#elif defined(OC_PLATFORM_SAILFISH)
+		C4Sailfish::ShowKeyboardAgain();
 #else
 		SDL_StartTextInput(main_window);
 #endif
@@ -306,6 +331,15 @@ bool C4AbstractApp::FlushMessages()
 		HandleSDLEvent(event);
 		UpdateTextInput();
 	}
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::Execute(C4Game::HasActive() && C4Game::Active().IsRunning && !C4Game::Active().IsPaused());
+	// As on Android, the game stands still in the background. Only network games go on, because others would have to wait.
+	while (C4Sailfish::IsInBackground() && !C4Application::Instance().Network.isEnabled() && !fQuitMsgReceived)
+	{
+		if (SDL_WaitEventTimeout(&event, 1000)) HandleSDLEvent(event);
+	}
+	if (fQuitMsgReceived) return false;
+#endif
 #ifdef OC_PLATFORM_IOS
 	// iOS ends apps that draw in the background, so wait here until the player returns. (Android stops the
 	// main thread by itself.) The network thread goes on until the system suspends the app a few seconds later.
@@ -571,6 +605,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 	{
 		TouchGestures.OnMouseUsed();
 		const float density = WindowPixelDensity(e.motion.windowID);
+#ifdef OC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.motion.x, e.motion.y);
+#endif
 		C4GUI::MouseMove(C4MC_Button_None, static_cast<int32_t>(e.motion.x * density), static_cast<int32_t>(e.motion.y * density), 0, nullptr);
 		break;
 	}
@@ -581,6 +618,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		int32_t button;
 		sdlToC4MCBtn(e.button, button, flags);
 		const float density = WindowPixelDensity(e.button.windowID);
+#ifdef OC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.button.x, e.button.y);
+#endif
 		C4GUI::MouseMove(button, static_cast<int32_t>(e.button.x * density), static_cast<int32_t>(e.button.y * density), flags, nullptr);
 		break;
 	}
@@ -590,6 +630,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		flags = e.wheel.y > 0 ? (+32) << 16 : (uint32_t) (-32) << 16;
 		flags += SDL_GetModState();
 		const float density = WindowPixelDensity(e.wheel.windowID);
+#ifdef OC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.wheel.mouse_x, e.wheel.mouse_y);
+#endif
 		C4GUI::MouseMove(C4MC_Button_Wheel, static_cast<int32_t>(e.wheel.mouse_x * density), static_cast<int32_t>(e.wheel.mouse_y * density), flags, nullptr);
 		break;
 	}
@@ -597,6 +640,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 	case SDL_EVENT_FINGER_MOTION:
 	case SDL_EVENT_FINGER_UP:
 	case SDL_EVENT_FINGER_CANCELED:
+#ifdef OC_PLATFORM_SAILFISH
+		C4Sailfish::TurnFinger(e.tfinger);
+#endif
 		TouchGestures.HandleFingerEvent(e.tfinger);
 		break;
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
@@ -666,6 +712,13 @@ int32_t C4AbstractApp::GetDisplayRefreshRate(uint32_t iMonitor) const
 
 bool C4AbstractApp::SetVideoMode(int iXRes, int iYRes, unsigned int RefreshRate,  unsigned int iMonitor, bool fFullScreen)
 {
+#ifdef OC_PLATFORM_SAILFISH
+	// There is only one size.
+	int width = 0, height = 0;
+	C4Sailfish::GetGameSize(width, height);
+	OnResolutionChanged(width, height);
+	return true;
+#endif
 	SDL_DisplayID display = GetDisplayID(iMonitor);
 	// Only the first video mode set after window creation may rely on the creation flags
 	const bool created_borderless_fullscreen = std::exchange(pWindow->created_borderless_fullscreen, false);

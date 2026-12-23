@@ -928,8 +928,9 @@ bool CStdGL::EnsureMainContextSelected()
 bool CStdGL::RestoreDeviceObjects()
 {
 	assert(pMainCtx);
-	// delete any previous objects
-	InvalidateDeviceObjects();
+	// delete any previous objects, but keep the textures of a running game: the context is still the same
+	// if only the size of the screen has changed
+	DeleteDeviceObjects();
 
 	// set states
 	Active = pMainCtx->Select();
@@ -973,7 +974,17 @@ bool CStdGL::RestoreDeviceObjects()
 
 bool CStdGL::InvalidateDeviceObjects()
 {
-	bool fSuccess=true;
+	DeleteDeviceObjects();
+
+	// invalidate cross-round GL caches before context destruction / MSAA recreation
+	C4Application::Instance().GraphicsSystem.MeshMaterialManager.ClearShaderCache();
+	C4LandscapeRenderGL::ClearMaterialTextureCache();
+	C4MaterialTextureCache::ClearSurfaces();
+	return true;
+}
+
+void CStdGL::DeleteDeviceObjects()
+{
 	FlushSprites();
 	Glass.Clear();
 	// deactivate
@@ -998,11 +1009,6 @@ bool CStdGL::InvalidateDeviceObjects()
 			FreeVAOID(GenericVAO);
 	}
 
-	// invalidate cross-round GL caches before context destruction / MSAA recreation
-	C4Application::Instance().GraphicsSystem.MeshMaterialManager.ClearShaderCache();
-	C4LandscapeRenderGL::ClearMaterialTextureCache();
-	C4MaterialTextureCache::ClearSurfaces();
-
 	// invalidate shaders
 
 	// TODO: We don't do this here because we cannot re-validate them in
@@ -1024,7 +1030,6 @@ bool CStdGL::InvalidateDeviceObjects()
 	SpriteShaderLightBaseNormalMod2.Clear();
 	SpriteShaderLightBaseNormalOverlay.Clear();
 	SpriteShaderLightBaseNormalOverlayMod2.Clear();*/
-	return fSuccess;
 }
 
 bool CStdGL::Error(const char *szMsg)

@@ -319,8 +319,13 @@ void C4StartupPortraitDlg::OnIdle()
 	}
 	else if (state == C4ImagePicker::State::Failed)
 	{
-		// Some desktop systems have no file dialog of their own.
-		if (C4GUI::MenuDesign::IsTouch())
+		// Some desktop systems and SailfishOS have no file dialog of their own.
+#ifdef OC_PLATFORM_SAILFISH
+		const bool use_own_dialog = true;
+#else
+		const bool use_own_dialog = !C4GUI::MenuDesign::IsTouch();
+#endif
+		if (!use_own_dialog)
 			GetScreen()->ShowErrorMessage(LoadResStr("IDS_ERR_LOADPICTURE"));
 		else if (C4PortraitSelDlg::SelectPortrait(GetScreen(), &path) && !path.empty())
 			LoadPicture(path.c_str());

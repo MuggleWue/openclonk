@@ -44,6 +44,11 @@
 
 #include "game/C4Application.h"
 
+#ifdef OC_PLATFORM_SAILFISH
+// Matches OrganizationName and ApplicationName in packaging/sailfishos/harbour-openclonk.desktop
+#define SailfishDataPath ".local/share/org.openclonk/openclonk"
+#endif
+
 void C4ConfigGeneral::CompileFunc(StdCompiler *compiler)
 {
 	// For those without the ability to intuitively guess what the falses and trues mean:
@@ -347,7 +352,12 @@ std::string C4Config::GetConfigFileName(const char *config_file)
 #ifdef __APPLE__
 		filename += "Library/Preferences/" C4ENGINEID ".config";
 #else
+#ifdef OC_PLATFORM_SAILFISH
+		// Apps may only write to their own directories
+		filename += SailfishDataPath "/config";
+#else
 		filename += ".clonk/" C4ENGINENICK "/config";
+#endif
 #endif
 		return filename;
 #endif
@@ -386,7 +396,11 @@ bool C4Config::Load(const char *config_file)
 						filename = home;
 						filename += "/";
 					}
+#ifdef OC_PLATFORM_SAILFISH
+					filename += SailfishDataPath;
+#else
 					filename += ".clonk/" C4ENGINENICK;
+#endif
 					CreatePath(filename);
 				}
 #endif
@@ -562,6 +576,10 @@ void C4ConfigGeneral::DeterminePaths()
 			TempPath = "user";
 		AppendBackslash(TempPath);
 		TempPath += "tmp/";
+#elif defined(OC_PLATFORM_SAILFISH)
+		TempPath = "$HOME/.cache/org.openclonk/openclonk/";
+		C4Config::ExpandEnvironmentVariables(&TempPath);
+		CreatePath(TempPath);
 #else
 		TempPath = "/tmp/";
 #endif
@@ -621,6 +639,8 @@ void C4ConfigGeneral::DeterminePaths()
 		// No $HOME on Android; the shell passes --user-data-path=.
 		// Fall back to a relative directory for command line starts.
 		UserDataPath = "user";
+#elif defined(OC_PLATFORM_SAILFISH)
+		UserDataPath = "$HOME/" SailfishDataPath;
 #else
 		UserDataPath = "$HOME/.clonk/" C4ENGINENICK;
 #endif

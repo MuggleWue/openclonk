@@ -1,0 +1,104 @@
+name: SailfishOS
+
+# The app for SailfishOS: the libraries are built from source (and cached),
+# then the RPM package. The app from the package runs on a computer with the
+# same kind of processor and a stand-in for the home screen.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sailfishos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: sailfishos (package)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache meson rpm g++-aarch64-linux-gnu zlib1g-dev \
+            libwayland-dev libxkbcommon-dev libegl-dev libgles-dev libpulse-dev libdbus-1-dev
+      - name: Restore libraries
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: build/sailfishos/prefix
+          key: sailfishos-deps-${{ hashFiles('tools/sailfishos/build_dependencies.sh', 'tools/sailfishos/toolchain.cmake', 'tools/android/build_dependencies.sh') }}
+      - name: Build libraries
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: OC_SAILFISH_PREFIX="$PWD/build/sailfishos/prefix" OC_DEPS_WORK="$PWD/build/sailfishos/deps" tools/sailfishos/build_dependencies.sh
+      - name: Save libraries
+        # Right away: they are worth keeping even if the app does not build
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: build/sailfishos/prefix
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+      - name: Restore compiler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ccache
+          key: ccache-sailfishos-${{ github.sha }}
+          restore-keys: ccache-sailfishos-
+      - name: Build the app
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          tools/sailfishos/build.sh
+          ccache -s
+      - name: Check the package
+        run: |
+          rpm -qip --requires build/sailfishos/*.rpm
+          rpm -qlp build/sailfishos/*.rpm
+      - name: Upload the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: OpenClonk-SailfishOS
+          path: build/sailfishos/*.rpm
+          retention-days: 30
+
+  test:
+    name: sailfishos (test)
+    needs: package
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm2cpio cpio gcc pkg-config dbus libwayland-dev libwayland-bin libpng-dev python3-gi python3-pil \
+            libwayland-egl1 libwayland-cursor0 libxkbcommon0 libpulse0 libegl1 libgles2 libgl1-mesa-dri
+      - name: Download the app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: OpenClonk-SailfishOS
+      - name: Unpack the app
+        run: rpm2cpio harbour-openclonk-*.rpm | sudo cpio -idm --quiet -D /
+      - name: Test
+        run: |
+          /usr/bin/python3 tools/sailfishos/test/run.py /usr/bin/harbour-openclonk --game-data /usr/share/harbour-openclonk/game \
+            --screen phone --screen "small phone" --screen tablet --screenshots screenshots
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sailfishos-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 14

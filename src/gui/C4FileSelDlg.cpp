@@ -36,12 +36,6 @@
 #endif
 #endif
 
-// def 1 if gfx loading works in background thread. Right now, it doesn't
-// C4Group and C4Surface just don't like it
-// So for now, the loading will be done in 1/10 of the frames in OnIdle of the dialog
-#define USE_BACKGROUND_THREAD_LOAD 0
-
-
 // ---------------------------------------------------
 // C4FileSelDlg::ListItem
 
@@ -257,22 +251,24 @@ C4FileSelDlg::ListItem *C4FileSelDlg::CreateListItem(const char *szFilename)
 
 void C4FileSelDlg::UpdateFileList()
 {
-	BeginFileListUpdate();
 	// reload files
 	C4GUI::Element *pEl;
 	while ((pEl = pFileListBox->GetFirst())) delete pEl;
 	// file items
 	const char *szFileMask = GetFileMask();
+	std::vector<std::string> files;
 	for (DirectoryIterator iter(sPath.c_str()); *iter; ++iter)
 		if (!szFileMask || WildcardListMatch(szFileMask, *iter))
-			pFileListBox->AddElement(CreateListItem(*iter));
+			files.emplace_back(*iter);
+	SortFiles(files);
+	for (const std::string &file : files)
+		pFileListBox->AddElement(CreateListItem(file.c_str()));
 	// none-item?
 	if (HasNoneItem())
 	{
 		pFileListBox->AddElement(CreateListItem(nullptr));
 	}
 	// list now done
-	EndFileListUpdate();
 	// path into title
 	const char *szPath = sPath.c_str();
 	SetTitle(*szPath ? FormatString("%s [%s]", sTitle.c_str(), szPath).c_str() : sTitle.c_str());
@@ -431,7 +427,6 @@ bool C4DefinitionSelDlg::SelectDefinitions(C4GUI::Screen *pOnScreen, std::string
 // C4PortraitSelDlg::ListItem
 
 C4PortraitSelDlg::ListItem::ListItem(const char *szFilename) : C4FileSelDlg::ListItem(szFilename)
-		, fError(false), fLoaded(false)
 {
 	CStdFont *pUseFont = &(C4Application::Instance().GraphicsResource.MiniFont);
 	// determine label text
@@ -456,37 +451,41 @@ C4PortraitSelDlg::ListItem::ListItem(const char *szFilename) : C4FileSelDlg::Lis
 
 void C4PortraitSelDlg::ListItem::Load()
 {
-	if (!sFilename.empty())
-	{
-		// safety
-		fLoaded = false;
-		// load image file
-		C4Group SrcGrp;
-		std::optional<std::string> sParentPath = GetParentPath(sFilename.c_str());
-		bool fLoadError = true;
-		if (sParentPath && SrcGrp.Open(sParentPath->c_str()))
-			if (fctLoadedImage.Load(SrcGrp, ::GetFilename(sFilename.c_str()), C4FCT_Full, C4FCT_Full, false, 0))
-			{
-				// image loaded. Can only be put into facet by main thread, because those operations aren't thread safe
-				fLoaded = true;
-				fLoadError = false;
-			}
-		SrcGrp.Close();
-		fError = fLoadError;
-	}
+	fWanted = false;
+	// Photos are large. Keep only as much as is shown, or a folder with many of them would fill the memory.
+	C4DecodedImage image;
+	fError = !C4Surface::DecodeImageFromFile(sFilename.c_str(), GetExtension(sFilename.c_str()), image) || image.Wdt <= 0 || image.Hgt <= 0;
+	if (fError) return;
+	const int size = std::max(1, static_cast<int>(ImagePreviewSize * C4GUI::GetZoom()));
+	const float scale = std::max(1.0f, static_cast<float>(std::max(image.Wdt, image.Hgt)) / size);
+	const int width = std::max(1, static_cast<int>(image.Wdt / scale)), height = std::max(1, static_cast<int>(image.Hgt / scale));
+	std::vector<uint32_t> pixels(static_cast<size_t>(width) * height);
+	for (int y = 0; y < height; ++y)
+		for (int x = 0; x < width; ++x)
+		{
+			// Average of the pixels that this one stands for, at most 8x8 of them
+			const int left = static_cast<int>(x * scale), top = static_cast<int>(y * scale);
+			const int right = std::clamp(static_cast<int>((x + 1) * scale), left + 1, std::max(left + 1, image.Wdt));
+			const int bottom = std::clamp(static_cast<int>((y + 1) * scale), top + 1, std::max(top + 1, image.Hgt));
+			const int step_x = std::max(1, (right - left) / 8), step_y = std::max(1, (bottom - top) / 8);
+			uint32_t sum[4] = {}, count = 0;
+			for (int from_y = top; from_y < bottom; from_y += step_y)
+				for (int from_x = left; from_x < right; from_x += step_x, ++count)
+				{
+					const uint32_t color = image.Pixels[static_cast<size_t>(from_y) * image.Wdt + from_x];
+					for (int channel = 0; channel < 4; ++channel) sum[channel] += (color >> (8 * channel)) & 0xff;
+				}
+			for (int channel = 0; channel < 4; ++channel)
+				pixels[static_cast<size_t>(y) * width + x] |= (sum[channel] / count) << (8 * channel);
+		}
+	if (fctImage.GetFace().CreateFromPixels(width, height, 0, pixels.data()))
+		fctImage.Set(&fctImage.GetFace(), 0, 0, width, height);
+	else
+		fError = true;
 }
 
 void C4PortraitSelDlg::ListItem::DrawElement(C4TargetFacet &cgo)
 {
-	// Scale down newly loaded image?
-	if (fLoaded)
-	{
-		fLoaded = false;
-		if (!fctImage.CopyFromSfcMaxSize(fctLoadedImage.GetFace(), ImagePreviewSize))
-			fError = true;
-		fctLoadedImage.GetFace().Clear();
-		fctLoadedImage.Clear();
-	}
 	// Draw picture
 	CStdFont *pUseFont = &(C4Application::Instance().GraphicsResource.MiniFont);
 	C4Facet cgoPicture(cgo.Surface, cgo.TargetX+rcBounds.x, cgo.TargetY+rcBounds.y, ImagePreviewSize, ImagePreviewSize);
@@ -500,6 +499,7 @@ void C4PortraitSelDlg::ListItem::DrawElement(C4TargetFacet &cgo)
 		if (!fctImage.Surface)
 		{
 			// not loaded yet
+			fWanted = true;
 			C4Application::Instance().pDraw->TextOut(LoadResStr("IDS_PRC_INITIALIZE"), C4Application::Instance().GraphicsResource.MiniFont, 1.0f, cgo.Surface, cgoPicture.X+cgoPicture.Wdt/2, cgoPicture.Y+(cgoPicture.Hgt-C4Application::Instance().GraphicsResource.MiniFont.GetFontHeight())/2, C4GUI_StatusFontClr, ACenter, false);
 		}
 		else
@@ -513,39 +513,6 @@ void C4PortraitSelDlg::ListItem::DrawElement(C4TargetFacet &cgo)
 
 
 // ---------------------------------------------------
-// C4PortraitSelDlg::LoaderThread
-
-void C4PortraitSelDlg::LoaderThread::ClearLoadItems()
-{
-	// stop thread so list can be accessed
-	Stop();
-	// clear list
-	LoadItems.clear();
-}
-
-void C4PortraitSelDlg::LoaderThread::AddLoadItem(ListItem *pItem)
-{
-	// not to be called when thread is running!
-	assert(!IsStarted());
-	LoadItems.push_back(pItem);
-}
-
-void C4PortraitSelDlg::LoaderThread::Execute()
-{
-	// list empty?
-	if (!LoadItems.size())
-	{
-		// then we're done!
-		SignalStop();
-		return;
-	}
-	// load one item at the time
-	ListItem *pLoadItem = LoadItems.front();
-	pLoadItem->Load();
-	LoadItems.erase(LoadItems.begin());
-}
-
-// ---------------------------------------------------
 // C4PortraitSelDlg
 
 C4PortraitSelDlg::C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback)
@@ -554,6 +521,13 @@ C4PortraitSelDlg::C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback)
 	std::string path;
 	// add common picture locations
 	std::string strLocation;
+#ifdef OC_PLATFORM_SAILFISH
+	// The folders that the app is allowed to read
+	const std::string home = getenv("HOME") ? getenv("HOME") : "";
+	AddCheckedLocation(LoadResStr("IDS_TEXT_CAMERA"), (home + "/Pictures/Camera").c_str());
+	AddCheckedLocation(LoadResStr("IDS_TEXT_MYPICTURES"), (home + "/Pictures").c_str());
+	AddCheckedLocation(LoadResStr("IDS_TEXT_DOWNLOADS"), (home + "/Downloads").c_str());
+#endif
 	path = C4Config::Active().General.UserDataPath;
 	if (!path.empty() && path.back() == DirectorySeparator) path.pop_back();
 	strLocation = FormatString("%s %s", C4ENGINECAPTION, LoadResStr("IDS_TEXT_USERPATH"));
@@ -594,33 +568,31 @@ void C4PortraitSelDlg::OnClosed(bool fOK)
 C4FileSelDlg::ListItem *C4PortraitSelDlg::CreateListItem(const char *szFilename)
 {
 	// use own list item type
-	ListItem *pNew = new ListItem(szFilename);;
-	// schedule image loading
-	ImageLoader.AddLoadItem(pNew);
-	return pNew;
+	return new ListItem(szFilename);
 }
 
-void C4PortraitSelDlg::BeginFileListUpdate()
+void C4PortraitSelDlg::SortFiles(std::vector<std::string> &files)
 {
-	// new file list. Stop loading current
-	ImageLoader.ClearLoadItems();
-}
-
-void C4PortraitSelDlg::EndFileListUpdate()
-{
-#if USE_BACKGROUND_THREAD_LOAD
-	// Begin loading images
-	ImageLoader.Start();
-#endif
+	std::vector<std::pair<int, std::string>> dated_files;
+	for (std::string &file : files)
+	{
+		const int time = FileTime(file.c_str());
+		dated_files.emplace_back(time, std::move(file));
+	}
+	std::stable_sort(dated_files.begin(), dated_files.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+	std::transform(dated_files.begin(), dated_files.end(), files.begin(), [](auto &file) { return std::move(file.second); });
 }
 
 void C4PortraitSelDlg::OnIdle()
 {
-#if !USE_BACKGROUND_THREAD_LOAD
-	// no multithreading? Workaround for image loading then...
-	static int32_t i = 0;
-	if (!(i++%10)) ImageLoader.Execute();
-#endif
+	// Load one of the visible images at a time
+	for (C4GUI::Element *element = pFileListBox->GetFirst(); element; element = element->GetNext())
+	{
+		ListItem *item = static_cast<ListItem *>(element);
+		if (!item->IsWanted()) continue;
+		item->Load();
+		return;
+	}
 }
 
 bool C4PortraitSelDlg::SelectPortrait(C4GUI::Screen *pOnScreen, std::string *pSelection)

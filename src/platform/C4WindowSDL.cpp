@@ -20,6 +20,9 @@
 #include "config/C4Config.h"
 #include "c4group/C4Language.h"
 #include "platform/C4Window.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 #include <SDL3/SDL.h>
 #ifdef OC_PLATFORM_ANDROID
 #include <jni.h>
@@ -75,7 +78,7 @@ static int ClampMultiSamples(int requested)
 
 static bool ShouldPreferGLES()
 {
-#if defined(OC_PLATFORM_GLES) || defined(OC_PREFER_GLES)
+#if defined(OC_PLATFORM_GLES) || defined(OC_PLATFORM_SAILFISH) || defined(OC_PREFER_GLES)
 	return true;
 #else
 	const char *env = std::getenv("OPENCLONK_GLES");
@@ -114,6 +117,26 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 #endif
 /*	    SDL_GL_MULTISAMPLEBUFFERS,
 	    SDL_GL_MULTISAMPLESAMPLES,*/
+#ifdef OC_PLATFORM_SAILFISH
+	// The game is drawn into a texture (see C4Sailfish.h), so the window needs neither depth nor multisampling.
+	SetGLContextAttributes(true);
+	SetMultisamplingAttributes(0);
+	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+	window = C4Sailfish::CreateGameWindow(Title);
+	if (!window)
+	{
+		Log(SDL_GetError());
+		return nullptr;
+	}
+	C4Config::Active().Graphics.MultiSampling = 0;
+	SDL_SetPointerProperty(SDL_GetWindowProperties(window), "C4Window", this);
+	Active = true;
+	SDL_HideCursor();
+	return this;
+#else
 	const bool prefer_gles = ShouldPreferGLES();
 	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
@@ -187,6 +210,7 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 	Active = true;
 	SDL_HideCursor();
 	return this;
+#endif
 }
 
 bool C4Window::ReInit(C4AbstractApp* pApp)
@@ -199,6 +223,9 @@ bool C4Window::ReInit(C4AbstractApp* pApp)
 
 void C4Window::Clear()
 {
+#ifdef OC_PLATFORM_SAILFISH
+	if (window) C4Sailfish::WindowDestroyed();
+#endif
 	if (window) SDL_DestroyWindow(window);
 	window = nullptr;
 
@@ -214,8 +241,8 @@ void C4Window::Clear()
 void C4Window::EnumerateMultiSamples(std::vector<int>& samples, int min_expected) const
 {
 	samples.clear();
-#ifdef OC_PLATFORM_IOS
-	return; // see ClampMultiSamples
+#if defined(OC_PLATFORM_IOS) || defined(OC_PLATFORM_SAILFISH)
+	return; // see ClampMultiSamples and Init
 #endif
 	GLint max_samples = 0;
 	if (SDL_GL_GetCurrentContext())
@@ -241,7 +268,11 @@ bool C4Window::RestorePosition(const char *, const char *, bool) { return true; 
 bool C4Window::GetSize(C4Rect * pRect)
 {
 	pRect->x = pRect->y = 0;
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::GetGameSize(pRect->Wdt, pRect->Hgt);
+#else
 	SDL_GetWindowSizeInPixels(window, &pRect->Wdt, &pRect->Hgt);
+#endif
 	return true;
 }
 
@@ -257,6 +288,9 @@ float C4Window::GetDisplayScale()
 	if (const char *scale_env = std::getenv("OPENCLONK_DISPLAY_SCALE"))
 		if (const float scale = std::strtof(scale_env, nullptr); scale > 0.0f)
 			return scale;
+#ifdef OC_PLATFORM_SAILFISH
+	return C4Sailfish::GetDisplayScale();
+#endif
 	if (display_scale > 0.0f) return display_scale;
 	const float scale = window ? SDL_GetWindowDisplayScale(window) : 0.0f;
 	return scale > 0.0f ? scale : 1.0f;
@@ -293,6 +327,9 @@ C4SafeInsets C4Window::GetSafeInsets()
 			*inset = std::max<int32_t>(0, std::lround(*inset * scale));
 		return result;
 	}
+#ifdef OC_PLATFORM_SAILFISH
+	return C4Sailfish::GetSafeInsets();
+#endif
 	SDL_Rect safe;
 	int width = 0, height = 0;
 	if (!window || !SDL_GetWindowSafeArea(window, &safe) || !SDL_GetWindowSize(window, &width, &height)) return result;
@@ -336,6 +373,9 @@ void C4Window::HandleSDLEvent(SDL_WindowEvent &e)
 	switch (e.type)
 	{
 	case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+#ifdef OC_PLATFORM_SAILFISH
+		break; // The window always fills the screen; the event has the size of the unturned screen.
+#endif
 		// Drawable size in pixels, as returned by GetSize. Ignore events that don't change the
 		// size (e.g. already applied by C4AbstractApp::SyncVideoMode).
 		if (C4Application::Instance().pWindow && C4Application::Instance().pWindow->pSurface

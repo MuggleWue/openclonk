@@ -72,6 +72,8 @@ endif()
 if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 	find_package(OpenGL)
 	find_package(Epoxy REQUIRED)
+elseif(OC_PLATFORM_SAILFISH)
+	find_package(Epoxy REQUIRED) # finds OpenGL ES at runtime
 endif()
 
 if(NOT C4GROUP_TOOL_ONLY)
@@ -110,7 +112,7 @@ if(WIN32)
 endif()
 
 if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
-	if(NOT OC_PLATFORM_IOS)
+	if(NOT OC_PLATFORM_IOS AND NOT OC_PLATFORM_SAILFISH)
 		find_package(Readline)
 	endif()
 	set(HAVE_LIBREADLINE ${READLINE_FOUND} CACHE INTERNAL "libreadline available")
@@ -129,7 +131,7 @@ if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB)
 	set(HAVE_SDL ${SDL3_FOUND})
 
 	# Qt6 for editor and mape
-	if(NOT OC_PLATFORM_IOS)
+	if(NOT OC_PLATFORM_IOS AND NOT OC_PLATFORM_SAILFISH)
 		find_package(Qt6 6.2 CONFIG COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets)
 	endif()
 	if(TARGET Qt6::Widgets AND TARGET Qt6::OpenGLWidgets)

@@ -100,7 +100,6 @@ private:
 	std::unique_ptr<C4KeyBinding> pKeyRefresh, pKeyEnterOverride;
 
 	C4GUI::ComboBox *pLocationComboBox;
-	C4GUI::ListBox *pFileListBox;
 	C4GUI::TextWindow *pSelectionInfoBox;
 	C4GUI::Button *btnOK;
 
@@ -123,6 +122,8 @@ private:
 	void UpdateFileList(); // rebuild file listbox from sPath
 
 protected:
+	C4GUI::ListBox *pFileListBox;
+
 	void OnShown() override;
 	void UserClose(bool fOK) override; // allow OK only if something is sth is selected
 	void OnClosed(bool fOK) override; // callback when dlg got closed
@@ -150,8 +151,7 @@ protected:
 	void SetCurrentLocation(int32_t idx, bool fRefresh);
 
 	virtual ListItem *CreateListItem(const char *szFilename);
-	virtual void BeginFileListUpdate() {}
-	virtual void EndFileListUpdate() {}
+	virtual void SortFiles(std::vector<std::string> &) {} // full paths
 
 public:
 	C4FileSelDlg(const char *szRootPath, const char *szTitle, C4FileSel_BaseCB *pSelCallback, bool fInitElements=true);
@@ -203,10 +203,9 @@ private:
 	class ListItem : public C4FileSelDlg::ListItem
 	{
 	private:
-		bool fError; // loading error
-		bool fLoaded; // image loaded but not yet scaled
-		C4FacetSurface fctImage; // portrait, if loaded
-		C4FacetSurface fctLoadedImage; // image as loaded by background thread. Must be scaled by main thread
+		bool fError{false}; // loading error
+		bool fWanted{false}; // has been on the screen without its image
+		C4FacetSurface fctImage; // small portrait, if loaded
 		std::string sFilenameLabelText;
 
 	protected:
@@ -216,27 +215,8 @@ private:
 		ListItem(const char *szFilename);
 
 		void Load();
+		bool IsWanted() const { return fWanted; }
 	};
-
-	// portrait loader thread
-	class LoaderThread : public StdThread
-	{
-	private:
-		std::list<ListItem *> LoadItems; // items to be loaded by this thread
-
-	public:
-		LoaderThread() = default;
-		~LoaderThread() override { Stop(); }
-
-		void ClearLoadItems(); // stops thread
-		void AddLoadItem(ListItem *pItem); // not to be called when thread is running!
-
-	public:
-		void Execute() override;
-	};
-
-private:
-	LoaderThread ImageLoader;
 
 protected:
 	void OnClosed(bool fOK) override;
@@ -246,8 +226,7 @@ protected:
 	int32_t GetFileSelColWidth() const override { return ImagePreviewSize; } // width of each file selection element
 
 	C4FileSelDlg::ListItem *CreateListItem(const char *szFilename) override;
-	void BeginFileListUpdate() override;
-	void EndFileListUpdate() override;
+	void SortFiles(std::vector<std::string> &files) override; // newest first
 
 	void OnIdle() override;
 

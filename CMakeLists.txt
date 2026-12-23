@@ -66,8 +66,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 		message(FATAL_ERROR "The iOS client needs a separate native tools build.")
 	endif()
 endif()
+option(OC_PLATFORM_SAILFISH "Build the client for SailfishOS (see docs/sailfishos/README.md). Can also be tested on a Linux desktop." OFF)
 # Apps for phones and tablets: no command line tools, tests, editor or desktop packaging
-if(OC_PLATFORM_ANDROID OR OC_PLATFORM_IOS)
+if(OC_PLATFORM_ANDROID OR OC_PLATFORM_IOS OR OC_PLATFORM_SAILFISH)
 	set(OC_PLATFORM_MOBILE ON)
 endif()
 
@@ -337,6 +338,10 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 		else()
 			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Epoxy::Epoxy)
 		endif()
+		if(OC_PLATFORM_SAILFISH)
+			include(Sailfish)
+			oc_configure_sailfish_client(${OC_CLIENT_TARGET})
+		endif()
 	endif()
 	if(WIN32)
 		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE cfgmgr32)
@@ -555,7 +560,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake ${CMAKE_CURRENT_BINARY
 
 # Desktop packaging (install rules, group packing); Android packages the app
 # via Gradle and tools/android/pack_game_data.py instead, iOS via
-# tools/ios/build.sh.
+# tools/ios/build.sh, SailfishOS via tools/sailfishos/build.sh.
 if(NOT OC_PLATFORM_MOBILE)
 	include(Packaging)
 endif()

@@ -329,9 +329,4 @@ tools/android/build_dependencies.sh
 The app for iPhone and iPad shares the engine, the libraries and the game data with
 this one; see [docs/ios/README.md](../ios/README.md).
 
-SailfishOS is not started. It can reuse the same approach (engine stays C++, SDL
-platform layer) with a small shell for the system. The touch gestures, the search for
-games in the same Wi-Fi and moving and cropping the player picture are part of the
-engine. The shell needs the Sailjail permissions `Internet`, `Audio` and `Pictures`, and
-`C4ImagePicker` one more implementation (`ImagePickerPage` of `Sailfish.Pickers`).
-Native parts must follow `docs/menu-design.md`.
+So does the app for SailfishOS; see [docs/sailfishos/README.md](../sailfishos/README.md).

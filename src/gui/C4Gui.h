@@ -1187,6 +1187,7 @@ namespace C4GUI
 		bool HasFocus() { return pParent && pParent->IsFocused(this); }
 		bool HasDrawFocus();
 		virtual bool WantsTextInput() const { return false; }
+		virtual bool IsPasswordInput() const { return false; } // the typed text is not shown
 
 		friend class Dialog; friend class ListBox;
 	};
@@ -1461,6 +1462,7 @@ namespace C4GUI
 
 	public:
 		bool WantsTextInput() const override { return true; }
+		bool IsPasswordInput() const override { return cPasswordMask != 0; }
 		void MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam) override; // input: mouse movement or buttons
 
 		const char *GetText() { return Text.c_str(); }

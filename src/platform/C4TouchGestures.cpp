@@ -22,6 +22,9 @@
 #include "object/C4ObjectMenu.h"
 #include "player/C4Player.h"
 #include "player/C4PlayerList.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 
 #include <cmath>
 #include <utility>
@@ -171,7 +174,11 @@ void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 	SDL_Window *window = SDL_GetWindowFromID(event.windowID);
 	if (!window) return;
 	int width = 0, height = 0;
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::GetGameSize(width, height); // see C4Sailfish::TurnFinger
+#else
 	SDL_GetWindowSizeInPixels(window, &width, &height);
+#endif
 	if (width <= 0 || height <= 0) return;
 	Phase phase;
 	switch (event.type)

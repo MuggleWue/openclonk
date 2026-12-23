@@ -140,7 +140,7 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `src/gui/C4HelpDlg.cpp` shows the help, `src/gui/C4HelpContent.cpp` reads it from `planet/System.ocg/Help*.txt`.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
 - `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview. Pictures that menus draw larger than their own size, such as ranks and awards, need a version with enough pixels for a list row on a phone (about 130).
-- `docs/android/menu-design.md` records Android-specific integration notes. On iOS/iPadOS all menus are drawn by the engine; only the photo picker and the save dialog come from the system and bring its own Liquid Glass (see `docs/ios/README.md`). A SailfishOS shell is not yet implemented; it must reuse this document and the shared engine implementation rather than create a divergent menu style.
+- `docs/android/menu-design.md` records Android-specific integration notes. On iOS/iPadOS all menus are drawn by the engine; only the photo picker and the save dialog come from the system and bring its own Liquid Glass (see `docs/ios/README.md`). On SailfishOS, only the keyboard comes from the system (see `docs/sailfishos/README.md`).
 
 ## Research sources
 

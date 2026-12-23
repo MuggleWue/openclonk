@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=OpenClonk
+Comment=Multiplayer action game about mining, settling and fast-paced melees
+Comment[de]=Mehrspieler-Actionspiel mit Bergbau, Siedeln und schnellen Kämpfen
+Icon=harbour-openclonk
+Exec=harbour-openclonk
+X-Nemo-Application-Type=no-invoker
+
+[X-Sailjail]
+OrganizationName=org.openclonk
+ApplicationName=openclonk
+Permissions=Internet;Audio;Pictures;Downloads

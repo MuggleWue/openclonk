@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start the app in simulators of an iPhone and an iPad and check that it works.
+"""Start the app in simulators of iPhones and an iPad and check that it works.
 
   tools/ios/build.sh simulator
   tools/ios/simulator_test.py --screenshots /tmp/screenshots
@@ -134,7 +134,7 @@ def test_device(name, device, app_path, language, screenshots):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--app", type=Path, default=REPO / "build/ios/simulator/RelWithDebInfo-iphonesimulator/OpenClonk.app")
-    parser.add_argument("--device", action="append", help="name of a simulator, e.g. 'iPad mini (A17 Pro)'; default: an iPhone and an iPad")
+    parser.add_argument("--device", action="append", help="name of a simulator, e.g. 'iPad mini (A17 Pro)'; default: an iPhone, the iPhone Duo (if installed) and an iPad")
     parser.add_argument("--language", default="de")
     parser.add_argument("--screenshots", type=Path, help="folder for screenshots")
     parser.add_argument("--list", action="store_true", help="only list the simulators")
@@ -148,7 +148,8 @@ def main():
     if args.device:
         chosen = [next((d for d in devices if d[0] == name), None) or sys.exit(f"No simulator named {name}") for name in args.device]
     else:
-        chosen = [next(d for d in devices if d[0].startswith(kind)) for kind in ("iPhone", "iPad")]
+        chosen = [next((d for d in devices if d[0].startswith(kind)), None) for kind in ("iPhone 1", "iPhone Duo", "iPad")]
+        chosen = [device for device in chosen if device] or sys.exit("No simulator of an iPhone or iPad")
     failed = []
     for name, device in chosen:
         try:

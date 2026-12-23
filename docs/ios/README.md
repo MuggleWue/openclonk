@@ -20,7 +20,8 @@ tools/ios/build.sh device --project-only           # prepare all, then build in 
 
 The first run builds the libraries (`tools/ios/build_dependencies.sh`); they have the
 versions and checksums of `tools/android/build_dependencies.sh`. Build with a recent
-Xcode: iOS decides by the SDK of an app whether it gets the full screen of new devices.
+Xcode: iOS decides by the SDK of an app whether it gets the full screen of new devices
+such as the iPhone Duo. GitHub uses the newest Xcode of its image `xcode-27`.
 
 ## Installing on a device
 
@@ -44,7 +45,7 @@ tools/ios/simulator_test.py --list
 tools/ios/simulator_test.py --device "iPad mini (A17 Pro)"
 ```
 
-This starts the app on an iPhone and an iPad, visits another app and returns, and plays
+This starts the app on an iPhone, the iPhone Duo and an iPad, visits another app and returns, and plays
 the first tutorial. GitHub does the same for every change. The simulator does not show
 how fast the game is on a device, and it has neither silent mode nor the question about
 the local network.

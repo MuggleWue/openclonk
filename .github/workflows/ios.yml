@@ -17,7 +17,7 @@ concurrency:
 jobs:
   ios:
     name: ios (${{ matrix.platform }})
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -26,9 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Choose the newest Xcode
-        # Apps get the full screen of new devices only if they are built with a recent SDK
+        # Apps get the full screen of new devices, such as the iPhone Duo, only if they are
+        # built with a recent SDK. (The links next to the real folders hide previews.)
         run: |
-          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | grep -vi 'beta\|candidate' | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           xcodebuild -version
           xcodebuild -showsdks | grep -i ios

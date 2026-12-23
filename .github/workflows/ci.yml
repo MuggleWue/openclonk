@@ -169,7 +169,7 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
-          sdl=$(echo "$PWD"/android-deps/src/SDL3-*)
+          sdl=$(dirname "$PWD"/android-deps/src/SDL3-*/android-project)
           cd android
           ./gradlew --no-daemon assembleDebug -PopenclonkDepsPrefix="$PWD/../android-prefix" -PopenclonkSdl3Sources="$sdl"
           ccache -s

@@ -246,8 +246,9 @@ tools/android/build_dependencies.sh
   desktop-GL-only functions/constants (Epoxy, `GL_BGRA`, `glGetTexImage`,
   `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output, primitive
   restart, base-vertex drawing). Android conservatively follows the Web
-  code path for GL capabilities (e.g. `HasBaseVertex=false`,
-  software-transform fallback); web-specific behavior (emscripten, JS
+  code path for GL capabilities (e.g. `HasBaseVertex=false`, so meshes are
+  skinned on the GPU with adjusted vertex buffer offsets and three uniform
+  rows per bone); web-specific behavior (emscripten, JS
   callbacks, metadata texture tiling, single-threaded particles,
   browser screenshot readback) stays web-only.
 - `src/lib/StdFormatAndroid.h` provides a small `std::format` replacement
@@ -264,8 +265,8 @@ tools/android/build_dependencies.sh
 
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
-  asset extraction, and the conservative GLES code paths (software transform,
-  no primitive restart) during real playtests.
+  asset extraction, and the conservative GLES code paths (GPU skinning
+  without base-vertex drawing, no primitive restart) during real playtests.
 - **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
   (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
   pause/resume.

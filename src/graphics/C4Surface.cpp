@@ -422,6 +422,7 @@ bool C4Surface::ReadBMP(CStdStream &hGroup, int iFlags)
 #ifndef USE_CONSOLE
 void C4ReadFramebufferBGRRow(int x, int y, int width, void *pixels, bool alpha)
 {
+	if (C4Application::Instance().pGL) C4Application::Instance().pGL->FlushSprites();
 	std::vector<uint8_t> rgba(static_cast<size_t>(width) * 4);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glReadPixels(x, y, width, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
@@ -555,6 +556,7 @@ uint32_t C4Surface::GetPixDw(int iX, int iY, bool fApplyModulation)
 #ifndef USE_CONSOLE
 		if (!PrimarySurfaceLockBits)
 		{
+			if (C4Application::Instance().pGL) C4Application::Instance().pGL->FlushSprites();
 			PrimarySurfaceLockPitch = Wdt * 4;
 			PrimarySurfaceLockBits.reset(new unsigned char[static_cast<size_t>(PrimarySurfaceLockPitch) * Hgt]);
 			glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -734,7 +736,11 @@ C4TexRef::~C4TexRef()
 	fIntLock=false;
 	// free texture
 #ifndef USE_CONSOLE
-	if (C4Application::Instance().pGL && C4Application::Instance().pGL->pCurrCtx) glDeleteTextures(1, &texName);
+	if (C4Application::Instance().pGL && C4Application::Instance().pGL->pCurrCtx)
+	{
+		C4Application::Instance().pGL->FlushSprites();
+		glDeleteTextures(1, &texName);
+	}
 #endif
 	if (C4Application::Instance().pDraw) texLock.pBits = nullptr;
 	// remove from texture manager
@@ -745,6 +751,7 @@ void C4TexRef::CreateTexture(const void *initial_pixels)
 {
 #ifndef USE_CONSOLE
 	assert(texName == 0);
+	if (C4Application::Instance().pGL) C4Application::Instance().pGL->FlushSprites();
 
 	const bool fTileable = (iFlags & C4SF_Tileable) != 0;
 	const bool fMipMap = (iFlags & C4SF_MipMap) != 0;
@@ -854,6 +861,7 @@ bool C4TexRef::Lock()
 		// get texture
 		texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(iSizeX) * iSizeY * C4Draw::COLOR_DEPTH_BYTES);
 		texLock.Pitch = iSizeX * C4Draw::COLOR_DEPTH_BYTES;
+		C4Application::Instance().pGL->FlushSprites();
 		glBindTexture(GL_TEXTURE_2D, texName);
 		glGetTexImage(GL_TEXTURE_2D, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, texLock.pBits.get());
 		return true;
@@ -869,6 +877,7 @@ void C4TexRef::Unlock()
 	// locked?
 	if (!texLock.pBits || fIntLock) return;
 #ifndef USE_CONSOLE
+	if (C4Application::Instance().pGL) C4Application::Instance().pGL->FlushSprites();
 			if (!C4Application::Instance().pGL->pCurrCtx)
 			{
 //      BREAKPOINT_HERE;
@@ -1012,6 +1021,7 @@ void C4TexMgr::IntLock()
 			// context recreation.
 			if(C4Application::Instance().pGL)
 			{
+				C4Application::Instance().pGL->FlushSprites();
 				glDeleteTextures(1, &pRef->texName);
 				pRef->texName = 0;
 			}

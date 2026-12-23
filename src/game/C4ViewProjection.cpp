@@ -199,6 +199,7 @@ bool C4ViewProjection::Draw(C4Viewport &viewport, C4TargetFacet &output)
 	source.Surface = &renderer->target;
 
 	GLint previous;
+	app.pGL->FlushSprites();
 	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
 	if (!renderer->BindTarget(w, h) || !draw.PrepareRendering(source.Surface))
 	{
@@ -213,6 +214,7 @@ bool C4ViewProjection::Draw(C4Viewport &viewport, C4TargetFacet &output)
 	draw.FillBG(0);
 	viewport.DrawWorld(source, true, this);
 
+	app.pGL->FlushSprites();
 	// The FBO belongs to the context, the attachments to this viewport.
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);

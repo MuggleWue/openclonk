@@ -463,6 +463,7 @@ public:
 
 	// Remove all uniforms.
 	void Clear();
+	bool IsEmpty() const { return uniformStack.top().empty(); }
 	// Walk the proplist `proplist.Uniforms` and add uniforms. Automatically pops when the return value is destroyed.
 	std::unique_ptr<Popper> Push(C4PropList* proplist);
 	// Apply uniforms to a shader call.

@@ -196,6 +196,7 @@ void C4FoWRegion::Update(C4Rect r, const FLOAT_RECT& vp)
 bool C4FoWRegion::Render(const C4TargetFacet *pOnScreen)
 {
 #ifndef USE_CONSOLE
+	C4Application::Instance().pGL->FlushSprites();
 	GLint prev_fb;
 	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fb);
 

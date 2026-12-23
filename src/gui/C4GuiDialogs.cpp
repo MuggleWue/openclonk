@@ -207,6 +207,7 @@ namespace C4GUI
 			pSurface->Hgt = r.Hgt;
 #ifndef USE_CONSOLE
 			C4Application::Instance().pGL->PrepareRendering(pSurface.get());
+			C4Application::Instance().pGL->FlushSprites();
 			glClear(GL_COLOR_BUFFER_BIT);
 #endif
 		}

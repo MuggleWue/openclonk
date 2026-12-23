@@ -717,7 +717,28 @@ namespace
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 	}
 
-	void RenderSubMeshImpl(const StdProjectionMatrix& projectionMatrix, const StdMeshMatrix& modelviewMatrix, const StdMeshMatrix& normalMatrixTranspose, const StdMeshInstance& mesh_instance, const StdSubMeshInstance& instance, uint32_t dwModClr, uint32_t dwBlitMode, uint32_t dwPlayerColor, const MeshRenderContext& ctx, bool parity, int bone_ssc, const float* bones_data, size_t bone_count)
+	// Describes the vertices in the currently bound buffer. Positions and normals
+	// come from another buffer if the vertices are transformed in software.
+	void SetMeshVertexAttributes(size_t offset, bool with_bones)
+	{
+		const auto pointer = [offset](size_t field) { return reinterpret_cast<const void *>(offset + field); };
+		const auto attribute = [&pointer](GLuint index, GLint size, GLenum type, size_t field)
+		{
+			glVertexAttribPointer(index, size, type, GL_FALSE, sizeof(StdMeshVertex), pointer(field));
+			glEnableVertexAttribArray(index);
+		};
+		attribute(C4SSA_TexCoord, 2, GL_FLOAT, offsetof(StdMeshVertex, u));
+		if (!with_bones) return;
+		constexpr size_t weights = offsetof(StdMeshVertex, bone_weight), indices = offsetof(StdMeshVertex, bone_index);
+		attribute(C4SSA_Position, 3, GL_FLOAT, offsetof(StdMeshVertex, x));
+		attribute(C4SSA_Normal, 3, GL_FLOAT, offsetof(StdMeshVertex, nx));
+		attribute(C4SSA_BoneWeights0, 4, GL_FLOAT, weights);
+		attribute(C4SSA_BoneWeights1, 4, GL_FLOAT, weights + 4 * sizeof(StdMeshVertex::bone_weight[0]));
+		attribute(C4SSA_BoneIndices0, 4, GL_SHORT, indices);
+		attribute(C4SSA_BoneIndices1, 4, GL_SHORT, indices + 4 * sizeof(StdMeshVertex::bone_index[0]));
+	}
+
+	void RenderSubMeshImpl(const StdProjectionMatrix& projectionMatrix, const StdMeshMatrix& modelviewMatrix, const StdMeshMatrix& normalMatrixTranspose, const StdMeshInstance& mesh_instance, const StdSubMeshInstance& instance, uint32_t dwModClr, uint32_t dwBlitMode, uint32_t dwPlayerColor, const MeshRenderContext& ctx, bool parity, int bone_ssc, const float* bones_data, size_t bone_count, size_t &bound_vertex_offset)
 	{
 		const StdMeshMaterial& material = instance.GetMaterial();
 		assert(material.BestTechniqueIndex != -1);
@@ -734,6 +755,16 @@ namespace
 		{
 			glGenBuffers(1, &pretransform_vbo);
 			PretransformMeshVertices(mesh_instance, instance, pretransform_vbo);
+		}
+
+		// Indices are relative to the shared or local vertices. Without
+		// glDrawElementsBaseVertex, the attributes have to start there.
+		if (!C4Application::Instance().pGL->HasBaseVertex && vertex_buffer_offset != bound_vertex_offset)
+		{
+			glBindBuffer(GL_ARRAY_BUFFER, mesh_instance.GetMesh().GetVBO());
+			SetMeshVertexAttributes(vertex_buffer_offset, !ForceSoftwareTransform);
+			glBindBuffer(GL_ARRAY_BUFFER, 0);
+			bound_vertex_offset = vertex_buffer_offset;
 		}
 
 		// Render each pass
@@ -838,24 +869,6 @@ namespace
 				else
 					glUniformMatrix4x3fv(shader->GetUniform(C4SSU_Bones), static_cast<GLsizei>(upload_count), GL_TRUE, upload_bones);
 			}
-			if (!C4Application::Instance().pGL->HasBaseVertex)
-			{
-				// Indices are relative to the shared or local vertex range. Without
-				// glDrawElementsBaseVertex, draw indices directly and offset the static UV attribute.
-				glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh_instance.GetIBO());
-				glBindBuffer(GL_ARRAY_BUFFER, mesh_instance.GetMesh().GetVBO());
-				const GLint uv = shader->GetAttribute(C4SSA_TexCoord);
-				if (uv >= 0)
-				{
-					const auto offset = vertex_buffer_offset + offsetof(StdMeshVertex, u);
-					glVertexAttribPointer(uv, 2, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex),
-					                      reinterpret_cast<const void *>(offset));
-					glEnableVertexAttribArray(uv);
-				}
-				else
-					glDisableVertexAttribArray(C4SSA_TexCoord);
-			}
-
 			if (ForceSoftwareTransform)
 			{
 				glBindBuffer(GL_ARRAY_BUFFER, pretransform_vbo);
@@ -1030,26 +1043,7 @@ namespace
 			{
 				glBindBuffer(GL_ARRAY_BUFFER, mesh.GetVBO());
 				glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, instance.GetIBO());
-#define VERTEX_OFFSET(field) reinterpret_cast<const uint8_t *>(offsetof(StdMeshVertex, field))
-				glVertexAttribPointer(C4SSA_TexCoord, 2, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(u));
-				glEnableVertexAttribArray(C4SSA_TexCoord);
-				if (!ForceSoftwareTransform)
-				{
-					glVertexAttribPointer(C4SSA_Position, 3, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(x));
-					glVertexAttribPointer(C4SSA_Normal, 3, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(nx));
-					glEnableVertexAttribArray(C4SSA_Position);
-					glEnableVertexAttribArray(C4SSA_Normal);
-
-					glVertexAttribPointer(C4SSA_BoneWeights0, 4, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(bone_weight));
-					glVertexAttribPointer(C4SSA_BoneWeights1, 4, GL_FLOAT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(bone_weight) + 4 * sizeof(std::remove_all_extents<decltype(StdMeshVertex::bone_weight)>::type));
-					glVertexAttribPointer(C4SSA_BoneIndices0, 4, GL_SHORT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(bone_index));
-					glVertexAttribPointer(C4SSA_BoneIndices1, 4, GL_SHORT, GL_FALSE, sizeof(StdMeshVertex), VERTEX_OFFSET(bone_index) + 4 * sizeof(std::remove_all_extents<decltype(StdMeshVertex::bone_index)>::type));
-					glEnableVertexAttribArray(C4SSA_BoneWeights0);
-					glEnableVertexAttribArray(C4SSA_BoneWeights1);
-					glEnableVertexAttribArray(C4SSA_BoneIndices0);
-					glEnableVertexAttribArray(C4SSA_BoneIndices1);
-				}
-#undef VERTEX_OFFSET
+				SetMeshVertexAttributes(0, !ForceSoftwareTransform);
 			}
 
 			// Check if we should draw in wireframe or normal mode
@@ -1059,8 +1053,16 @@ namespace
 #endif
 
 			// Render each submesh
+			size_t bound_vertex_offset = 0;
 			for (unsigned int i = 0; i < mesh.GetNumSubMeshes(); ++i)
-				RenderSubMeshImpl(projectionMatrix, modelviewMatrix, normalMatrixTranspose, instance, instance.GetSubMeshOrdered(i), dwModClr, dwBlitMode, dwPlayerColor, ctx, parity, bone_ssc, bones_data, bone_count);
+				RenderSubMeshImpl(projectionMatrix, modelviewMatrix, normalMatrixTranspose, instance, instance.GetSubMeshOrdered(i), dwModClr, dwBlitMode, dwPlayerColor, ctx, parity, bone_ssc, bones_data, bone_count, bound_vertex_offset);
+			if (bound_vertex_offset != 0)
+			{
+				// The vertex array object is reused in the next frame
+				glBindBuffer(GL_ARRAY_BUFFER, mesh.GetVBO());
+				SetMeshVertexAttributes(0, !ForceSoftwareTransform);
+				glBindBuffer(GL_ARRAY_BUFFER, 0);
+			}
 
 			// reset old mode to prevent rendering errors
 #ifndef OC_PLATFORM_GLES
@@ -1080,6 +1082,7 @@ namespace
 void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float twdt, float thgt, uint32_t dwPlayerColor, C4BltTransform* pTransform)
 {
 	if (!pCurrCtx) return;
+	FlushSprites();
 
 	// Field of View for perspective projection, in degrees
 	static const float FOV = 60.0f;
@@ -1111,30 +1114,24 @@ void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float tw
 	const StdMeshVector MeshCenter = (v1 + v2)/2.0f;
 
 	// Lazily query depth buffer precision on the currently bound draw framebuffer.
-	// Without GL_DEPTH_CLAMP (e.g. WebGL 2 / GLES 3.0), narrow Z-slices would clip
-	// orthographic meshes whose depth extends outside the slice, so fall back to 1 slice.
+	// Clipping happens before the depth range is applied, so the slices also work without
+	// GL_DEPTH_CLAMP (WebGL 2, OpenGL ES). Clearing the whole depth buffer for every mesh
+	// instead is slow, most of all on the tile-based graphics chips of phones.
 	if (pCurrCtx->DepthSliceCount == 0)
 	{
-		if (!has_depth_clamp)
-		{
-			pCurrCtx->DepthSliceCount = 1;
-		}
+		// Drain any unrelated pre-existing GL error so we only test our attachment query
+		while (glGetError() != GL_NO_ERROR) {}
+		GLint fbo = 0;
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fbo);
+		GLint depth_bits = 0;
+		glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, fbo == 0 ? GL_DEPTH : GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE, &depth_bits);
+		if (glGetError() != GL_NO_ERROR) depth_bits = 0;
+		if (depth_bits >= 24)
+			pCurrCtx->DepthSliceCount = 256;
+		else if (depth_bits >= 16)
+			pCurrCtx->DepthSliceCount = 16;
 		else
-		{
-			// Drain any unrelated pre-existing GL error so we only test our attachment query
-			while (glGetError() != GL_NO_ERROR) {}
-			GLint fbo = 0;
-			glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fbo);
-			GLint depth_bits = 0;
-			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, fbo == 0 ? GL_DEPTH : GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE, &depth_bits);
-			if (glGetError() != GL_NO_ERROR) depth_bits = 0;
-			if (depth_bits >= 24)
-				pCurrCtx->DepthSliceCount = 256;
-			else if (depth_bits >= 16)
-				pCurrCtx->DepthSliceCount = 16;
-			else
-				pCurrCtx->DepthSliceCount = 1;
-		}
+			pCurrCtx->DepthSliceCount = 1;
 		pCurrCtx->DepthSliceIndex = 0;
 		pCurrCtx->DepthBufferNeedsClear = true;
 	}

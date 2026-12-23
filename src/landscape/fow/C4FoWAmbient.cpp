@@ -21,6 +21,7 @@
 #include "landscape/fow/C4FoW.h"
 #include "graphics/C4Draw.h"
 #ifndef USE_CONSOLE
+#include "graphics/C4DrawGL.h"
 #include "graphics/C4GL.h"
 #endif
 
@@ -129,6 +130,7 @@ void C4FoWAmbient::CreateFromLandscape(const C4Landscape& landscape, double reso
 	SizeY = std::min<unsigned int>(static_cast<unsigned int>(ceil(LandscapeY / resolution)), C4Application::Instance().pDraw->MaxTexSize);
 
 #ifndef USE_CONSOLE
+	C4Application::Instance().pGL->FlushSprites();
 	glGenTextures(1, &Tex);
 	glBindTexture(GL_TEXTURE_2D, Tex);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -203,6 +205,7 @@ void C4FoWAmbient::UpdateFromLandscape(const C4Landscape& landscape, const C4Rec
 #endif
 
 		// Update the texture
+		C4Application::Instance().pGL->FlushSprites();
 		glBindTexture(GL_TEXTURE_2D, Tex);
 		glTexSubImage2D(GL_TEXTURE_2D, 0, left, top, (right - left), (bottom - top), GL_RED, GL_FLOAT, ambient.get());
 	});

@@ -659,6 +659,14 @@ void C4Network2ClientList::ResetReady()
 			pClient->SetStatus(NCS_NotReady);
 }
 
+bool C4Network2ClientList::HasInactiveClients() const
+{
+	for (C4Network2Client *pClient = pFirst; pClient; pClient = pClient->getNext())
+		if (!pClient->isLocal() && !pClient->isActivated())
+			return true;
+	return false;
+}
+
 bool C4Network2ClientList::AllClientsReady() const
 {
 	for (C4Network2Client *pClient = pFirst; pClient; pClient = pClient->getNext())

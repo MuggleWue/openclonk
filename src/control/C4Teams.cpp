@@ -132,6 +132,8 @@ void C4Team::CompileFunc(StdCompiler *pComp)
 	if (pComp->isDeserializer() && Name.size() > C4MaxName) Name.resize(C4MaxName);
 	pComp->Value(mkNamingAdapt(iPlrStartIndex,       "PlrStartIndex",  0));
 	pComp->Value(mkNamingAdapt(iPlayerCount,         "PlayerCount", 0));
+	if (iPlayerCount < 0 || iPlayerCount > C4MaxPlayer)
+		{ iPlayerCount = 0; pComp->excCorrupt("player count out of range"); return; }
 	if (pComp->isDeserializer()) { piPlayers = std::make_unique<int32_t[]>(iPlayerCapacity = iPlayerCount); }
 	pComp->Value(mkNamingAdapt(mkArrayAdapt(piPlayers.get(), iPlayerCount, -1), "Players"));
 	pComp->Value(mkNamingAdapt(dwClr,                "Color",        0u));
@@ -551,6 +553,7 @@ void C4TeamList::CompileFunc(StdCompiler *pComp)
 
 	int32_t iTeamCount = ppList.size();
 	pComp->Value(mkNamingCountAdapt(iTeamCount,  "Team"));
+	pComp->CheckCount(iTeamCount);
 
 	if (pComp->isDeserializer())
 	{

@@ -489,6 +489,9 @@ void C4GameControlNetwork::HandlePacket(char cStatus, const C4PacketBase *pPacke
 	case PID_Control: // control
 	{
 		GETPKT(C4GameControlPacket, rPkt)
+		// Clients send their own control only. The host also sends that of
+		// others (complete control, or forwarded: it checks before it forwards).
+		if (!pConn->isHost() && !IsControlBy(rPkt, pConn->getClientID())) break;
 		HandleControl(pConn->getClientID(), rPkt);
 	}
 	break;
@@ -508,14 +511,12 @@ void C4GameControlNetwork::HandlePacket(char cStatus, const C4PacketBase *pPacke
 		// security
 		if (!fEnabled) break;
 		if (rPkt.getCtrl().getPktType() < CID_First) break;
+		if (!pConn->isHost() && !IsControlBy(rPkt, pConn->getClientID(), fHost)) break;
 		// create copy (HandleControlPkt will store or delete)
 		C4IDPacket Copy(rPkt.getCtrl());
 		C4PacketType eCtrlType = Copy.getPktType();
 		std::unique_ptr<C4ControlPacket> pCtrlPkt(static_cast<C4ControlPacket *>(Copy.getPkt()));
 		Copy.Default();
-		// some sanity checks
-		if (!pConn->isHost() && pConn->getClientID() != pCtrlPkt->getByClient())
-			break;
 		// handle
 		HandleControlPkt(eCtrlType, std::move(pCtrlPkt), rPkt.getDelivery());
 	}
@@ -525,7 +526,7 @@ void C4GameControlNetwork::HandlePacket(char cStatus, const C4PacketBase *pPacke
 	{
 		GETPKT(C4PacketExecSyncCtrl, rPkt)
 		// security
-		if (!fEnabled) break;
+		if (!fEnabled || fHost || !pConn->isHost()) break;
 		// handle
 		ExecSyncControl(rPkt.getControlTick());
 	}
@@ -542,6 +543,38 @@ void C4GameControlNetwork::OnResComplete(C4Network2Res *pRes)
 	if (pRes->getType() == NRT_Player)
 		// check for ctrl ready
 		CheckCompleteCtrl(true);
+}
+
+bool C4GameControlNetwork::IsControlBy(const C4GameControlPacket &rPkt, int32_t iClientID)
+{
+	if (rPkt.getClientID() != iClientID) return false;
+	const C4Control &rCtrl = rPkt.getControl();
+	for (C4IDPacket *pPkt = rCtrl.firstPkt(); pPkt; pPkt = rCtrl.nextPkt(pPkt))
+	{
+		if (pPkt->getPktType() < CID_First || !pPkt->getPkt()) return false;
+		if (static_cast<const C4ControlPacket *>(pPkt->getPkt())->getByClient() != iClientID) return false;
+	}
+	return true;
+}
+
+bool C4GameControlNetwork::IsControlBy(const C4PacketControlPkt &rPkt, int32_t iClientID, bool fToHost)
+{
+	const C4IDPacket &rCtrl = rPkt.getCtrl();
+	if (rCtrl.getPktType() < CID_First || !rCtrl.getPkt()) return false;
+	const C4ControlPacket *pCtrl = static_cast<const C4ControlPacket *>(rCtrl.getPkt());
+	if (pCtrl->getByClient() != iClientID) return false;
+	switch (rPkt.getDelivery())
+	{
+	case CDT_Direct:
+	case CDT_Private:
+		// is executed at once, so it must not affect the game
+		return !pCtrl->Sync();
+	case CDT_Sync:
+		// the host decides when to execute it
+		return fToHost;
+	default:
+		return false;
+	}
 }
 
 void C4GameControlNetwork::HandleControl(int32_t iByClientID, const C4GameControlPacket &rPkt)
@@ -563,13 +596,16 @@ void C4GameControlNetwork::HandleControlReq(const C4PacketControlReq &rPkt, C4Ne
 	for (int iTick = rPkt.getCtrlTick(); ; iTick++)
 	{
 		// search complete control
-		C4GameControlPacket *pCtrl = getCtrl(C4ClientIDAll, iTick);
+		C4GameControlPacket *pCtrl = getCtrl(fHost ? static_cast<int32_t>(C4ClientIDAll) : iClientID, iTick);
 		if (pCtrl)
 		{
 			// send
 			pConn->Send(MkC4NetIOPacket(PID_Control, *pCtrl));
 			continue;
 		}
+		// clients are asked for their own control only: nobody accepts that of
+		// others from them (the host has it and gets the same request)
+		if (!fHost) break;
 		// send everything we have for this tick (this is an emergency case, so efficiency
 		// isn't that important for now).
 		bool fFound = false;

@@ -159,3 +159,41 @@ TEST(StringSerializationTest, HexAdaptRoundTrip)
 	CompileFromBuf<StdCompilerBinRead>(read_bin, bin);
 	EXPECT_EQ(0, std::memcmp(written.Sha, read_bin.Sha, sizeof(written.Sha)));
 }
+
+TEST(DataSerializationTest, RejectsSizesBeyondTheData)
+{
+	const char content[] = "content";
+	StdBuf written(content, sizeof(content), true);
+	StdBuf packed = DecompileToBuf<StdCompilerBinWrite>(written);
+	StdBuf read;
+	CompileFromBuf<StdCompilerBinRead>(read, packed);
+	EXPECT_EQ(written, read);
+
+	// The data is cut off: the size at the start is larger than what follows
+	StdBuf cut(packed.getData(), packed.getSize() - 1, true);
+	EXPECT_THROW(CompileFromBuf<StdCompilerBinRead>(read, cut), StdCompiler::Exception);
+	// Must fail without allocating that much
+	uint32_t size = 0xffffffff;
+	StdBuf huge = DecompileToBuf<StdCompilerBinWrite>(mkIntPackAdapt(size));
+	EXPECT_THROW(CompileFromBuf<StdCompilerBinRead>(read, huge), StdCompiler::Exception);
+}
+
+TEST(DataSerializationTest, ChecksCounts)
+{
+	StdCompilerBinRead comp;
+	comp.setInput(StdBuf("1234", 4, true));
+	comp.Begin();
+	EXPECT_NO_THROW(comp.CheckCount(0));
+	EXPECT_NO_THROW(comp.CheckCount(4));
+	EXPECT_THROW(comp.CheckCount(5), StdCompiler::Exception);
+	EXPECT_THROW(comp.CheckCount(-1), StdCompiler::Exception);
+	EXPECT_THROW(comp.CheckCount(3, 2), StdCompiler::Exception);
+}
+
+TEST(DataSerializationTest, UnusedSections)
+{
+	// Sections and values that nobody reads are skipped with everything below them
+	StringHolder read;
+	ReadIni(read, "[Test]\nText=\"a\"\n  [Unknown]\n  Value=1\n    [Deeper]\n    Value=2\n");
+	EXPECT_EQ("a", read.Text);
+}

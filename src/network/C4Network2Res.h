@@ -26,11 +26,13 @@
 #include <atomic>
 
 const uint32_t C4NetResChunkSize = 10U * 1024U;
+const uint32_t C4NetResMaxChunkSize = 1024U * 1024U;
 
 const int32_t C4NetResDiscoverTimeout = 10, // (s)
               C4NetResDiscoverInterval = 1, // (s)
               C4NetResStatusInterval = 1, // (s)
               C4NetResMaxLoad = 5,
+              C4NetResMaxBadLoads = 3, // give up if a file was damaged this many times
               C4NetResLoadTimeout = 60, // (s)
               C4NetResDeleteTime = 60, // (s)
               C4NetResMaxBigicon = 20; // maximum size, in KB, of bigicon
@@ -144,14 +146,14 @@ protected:
 	int32_t iChunkCnt{0}, iPresentChunkCnt{0};
 
 	// present chunk ranges
-	struct ChunkRange { int32_t Start, Length; ChunkRange *Next; };
+	struct ChunkRange { int32_t Start{0}, Length{0}; ChunkRange *Next{nullptr}; };
 	ChunkRange *pChunkRanges{nullptr};
 	int32_t iChunkRangeCnt{0};
 
 public:
 	int32_t getChunkCnt()         const { return iChunkCnt; }
 	int32_t getPresentChunkCnt()  const { return iPresentChunkCnt; }
-	int32_t getPresentPercent()   const { return iPresentChunkCnt * 100 / iChunkCnt; }
+	int32_t getPresentPercent()   const { return iChunkCnt > 0 ? static_cast<int32_t>(int64_t{iPresentChunkCnt} * 100 / iChunkCnt) : 100; }
 	bool isComplete()         const { return iPresentChunkCnt == iChunkCnt; }
 
 	void SetIncomplete(int32_t iChunkCnt);
@@ -229,6 +231,7 @@ protected:
 	time_t iDiscoverStartTime;
 	C4Network2ResLoad *pLoads;
 	int32_t iLoadCnt;
+	int32_t iBadLoadCnt{0}; // number of times the loaded file was damaged
 
 	// list (C4Network2ResList)
 	C4Network2Res *pNext;
@@ -277,7 +280,7 @@ public:
 	// events
 	void OnDiscover(C4Network2IOConnection *pBy);
 	void OnStatus(const C4Network2ResChunkData &rChunkData, C4Network2IOConnection *pBy);
-	void OnChunk(const C4Network2ResChunk &rChunk);
+	void OnChunk(const C4Network2ResChunk &rChunk, int32_t iByClient);
 	bool DoLoad();
 
 	bool NeedsDiscover();
@@ -292,6 +295,7 @@ protected:
 
 	void StartNewLoads();
 	bool StartLoad(int32_t iFromClient, const C4Network2ResChunkData &Chunks);
+	bool CheckLoadedFile();
 	void EndLoad();
 	void ClearLoad();
 

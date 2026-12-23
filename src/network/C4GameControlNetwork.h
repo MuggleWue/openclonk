@@ -98,6 +98,11 @@ protected:
 	C4Network2 *pNetwork{nullptr};
 
 public:
+	// Security check for control that comes from a client other than the host:
+	// does it contain only control of that client?
+	static bool IsControlBy(const C4GameControlPacket &rPkt, int32_t iClientID);
+	static bool IsControlBy(const class C4PacketControlPkt &rPkt, int32_t iClientID, bool fToHost);
+
 	bool IsEnabled() const { return fEnabled; }
 	bool IsRunning() const { return fRunning; }
 	bool IsActivated() const { return fActivated; }

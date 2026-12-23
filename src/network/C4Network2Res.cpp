@@ -177,14 +177,9 @@ void C4Network2ResChunkData::SetIncomplete(int32_t inChunkCnt)
 
 void C4Network2ResChunkData::SetComplete(int32_t inChunkCnt)
 {
-	Clear();
-	// set total chunk count
-	iPresentChunkCnt = iChunkCnt = inChunkCnt;
-	// create one range
-	ChunkRange *pRange = new ChunkRange;
-	pRange->Start = 0; pRange->Length = iChunkCnt;
-	pRange->Next = nullptr;
-	pChunkRanges = pRange;
+	SetIncomplete(inChunkCnt);
+	// one range with everything
+	AddChunkRange(0, inChunkCnt);
 }
 
 void C4Network2ResChunkData::AddChunk(int32_t iChunk)
@@ -195,7 +190,7 @@ void C4Network2ResChunkData::AddChunk(int32_t iChunk)
 void C4Network2ResChunkData::AddChunkRange(int32_t iStart, int32_t iLength)
 {
 	// security
-	if (iStart < 0 || iStart + iLength > iChunkCnt || iLength <= 0) return;
+	if (iStart < 0 || iLength <= 0 || int64_t{iStart} + iLength > iChunkCnt) return;
 	// find position
 	ChunkRange *pRange, *pPrev;
 	for (pRange = pChunkRanges, pPrev = nullptr; pRange; pPrev = pRange, pRange = pRange->Next)
@@ -310,28 +305,42 @@ void C4Network2ResChunkData::CompileFunc(StdCompiler *pComp)
 	if (deserializing) Clear();
 	// Data
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iChunkCnt), "ChunkCnt", 0));
-	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iChunkRangeCnt), "ChunkRangeCnt", 0));
+	int32_t iRangeCnt = iChunkRangeCnt;
+	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iRangeCnt), "ChunkRangeCnt", 0));
+	if (iChunkCnt < 0 || iRangeCnt < 0 || iRangeCnt > iChunkCnt)
+		{ if (deserializing) Clear(); pComp->excCorrupt("ResChunk count out of range!"); return; }
 	// Ranges
 	if (!pComp->Name("Ranges"))
 		pComp->excCorrupt("ResChunk ranges expected!");
 	ChunkRange *pRange = nullptr;
-	for (int32_t i = 0; i < iChunkRangeCnt; i++)
+	int32_t iLastEnd = 0;
+	for (int32_t i = 0; i < iRangeCnt; i++)
 	{
-		// Create new range / go to next range
-		if (deserializing)
-			pRange = (pRange ? pRange->Next : pChunkRanges) = new ChunkRange;
-		else
+		// Go to next range
+		if (!deserializing)
 			pRange = pRange ? pRange->Next : pChunkRanges;
+		ChunkRange Range;
+		if (!deserializing) Range = *pRange;
 		// Separate
 		if (i) pComp->Separator();
 		// Compile range
-		pComp->Value(mkIntPackAdapt(pRange->Start));
+		pComp->Value(mkIntPackAdapt(Range.Start));
 		pComp->Separator(StdCompiler::SEP_PART2);
-		pComp->Value(mkIntPackAdapt(pRange->Length));
+		pComp->Value(mkIntPackAdapt(Range.Length));
+		if (deserializing)
+		{
+			// Ranges must be in order and within the resource
+			if (Range.Start < iLastEnd || Range.Length <= 0 || int64_t{Range.Start} + Range.Length > iChunkCnt)
+				{ Clear(); pComp->excCorrupt("ResChunk range out of range!"); return; }
+			iLastEnd = Range.Start + Range.Length;
+			// Append (this also counts the present chunks)
+			ChunkRange *pNew = new ChunkRange(Range);
+			pNew->Next = nullptr;
+			pRange = (pRange ? pRange->Next : pChunkRanges) = pNew;
+			++iChunkRangeCnt;
+			iPresentChunkCnt += Range.Length;
+		}
 	}
-	// Terminate list
-	if (deserializing)
-		(pRange ? pRange->Next : pChunkRanges) = nullptr;
 	pComp->NameEnd();
 }
 
@@ -478,6 +487,9 @@ bool C4Network2Res::SetLoad(const C4Network2ResCore &nCore) // by main thread
 	CStdLock FileLock(&FileCSec);
 	// must be loadable
 	if (!nCore.isLoadable()) return false;
+	// security: chunk numbers and file offsets have to fit
+	if (nCore.getFileSize() > static_cast<uint32_t>(INT32_MAX) || !nCore.getChunkSize() || nCore.getChunkSize() > C4NetResMaxChunkSize)
+		return false;
 	// save core, set chunks
 	Core = nCore;
 	Chunks.SetIncomplete(Core.getChunkCnt());
@@ -497,6 +509,7 @@ bool C4Network2Res::SetLoad(const C4Network2ResCore &nCore) // by main thread
 	fRemoved = false;
 	iLastReqTime = time(nullptr);
 	fLoading = true;
+	iBadLoadCnt = 0;
 	// No discovery yet
 	iDiscoverStartTime = 0;
 	return true;
@@ -870,14 +883,20 @@ void C4Network2Res::OnStatus(const C4Network2ResChunkData &rChunkData, C4Network
 	pChunks->Chunks = rChunkData;
 	// check load
 	if (!StartLoad(pChunks->ClientID, pChunks->Chunks))
-		RemoveCChunks(pCChunks);
+		RemoveCChunks(pChunks);
 }
 
-void C4Network2Res::OnChunk(const C4Network2ResChunk &rChunk)
+void C4Network2Res::OnChunk(const C4Network2ResChunk &rChunk, int32_t iByClient)
 {
 	if (!fLoading) return;
 	// correct resource?
 	if (rChunk.getResID() != getResID()) return;
+	// accept only what was requested
+	bool fRequested = false;
+	for (C4Network2ResLoad *pLoad = pLoads; pLoad; pLoad = pLoad->Next())
+		if (static_cast<uint32_t>(pLoad->getChunk()) == rChunk.getChunkNr() && pLoad->getByClient() == iByClient)
+			fRequested = true;
+	if (!fRequested) return;
 	// add resource data
 	CStdLock FileLock(&FileCSec);
 	bool fSuccess = rChunk.AddTo(this, pParent->getIOClass());
@@ -898,7 +917,7 @@ void C4Network2Res::OnChunk(const C4Network2ResChunk &rChunk)
 		}
 	}
 	// complete?
-	if (Chunks.isComplete())
+	if (Chunks.isComplete() && CheckLoadedFile())
 		EndLoad();
 	// check: start new loads?
 	else
@@ -908,6 +927,8 @@ void C4Network2Res::OnChunk(const C4Network2ResChunk &rChunk)
 bool C4Network2Res::DoLoad()
 {
 	if (!fLoading) return true;
+	// file was damaged each time? give up
+	if (iBadLoadCnt >= C4NetResMaxBadLoads) return false;
 	// any loads currently active?
 	if (iLoadCnt)
 	{
@@ -1076,6 +1097,28 @@ bool C4Network2Res::StartLoad(int32_t iFromClient, const C4Network2ResChunkData 
 	return true;
 }
 
+bool C4Network2Res::CheckLoadedFile()
+{
+	CStdLock FileLock(&FileCSec);
+	// The file came in pieces from several computers: use it only if it is
+	// exactly the file that the host described.
+	uint32_t iCRC32;
+	bool fOK = FileSize(Standalone.c_str()) == Core.getFileSize()
+	        && GetFileCRC(Standalone.c_str(), &iCRC32) && iCRC32 == Core.getFileCRC();
+	if (fOK && Core.hasFileSHA())
+	{
+		uint8_t hash[SHA_DIGEST_LENGTH];
+		fOK = GetFileSHA1(Standalone.c_str(), hash) && !memcmp(hash, Core.getFileSHA(), SHA_DIGEST_LENGTH);
+	}
+	if (fOK) return true;
+	// load it again from the start
+	C4Application::Instance().InteractiveThread.ThreadLog("Network: %s was damaged during transfer.", Core.getFileName());
+	++iBadLoadCnt;
+	EraseFile(Standalone.c_str());
+	Chunks.SetIncomplete(Core.getChunkCnt());
+	return false;
+}
+
 void C4Network2Res::EndLoad()
 {
 	// clear loading data
@@ -1176,8 +1219,8 @@ bool C4Network2ResChunk::Set(C4Network2Res *pRes, uint32_t inChunk)
 	iChunk = inChunk;
 	// calculate offset and size
 	int32_t iOffset = iChunk * Core.getChunkSize(),
-	                  iSize = std::min<int32_t>(Core.getFileSize() - iOffset, C4NetResChunkSize);
-	if (iSize < 0) { LogF("Network: could not get chunk from offset %d from resource file %s: File size is only %d!", iOffset, pRes->getFile(), Core.getFileSize()); return false; }
+	                  iSize = std::min<int32_t>(Core.getFileSize() - iOffset, Core.getChunkSize());
+	if (iOffset < 0 || iSize < 0) { LogF("Network: could not get chunk from offset %d from resource file %s: File size is only %d!", iOffset, pRes->getFile(), Core.getFileSize()); return false; }
 	// open file
 	int32_t f = pRes->OpenFileRead();
 	if (f == -1) { LogF("Network: could not open resource file %s!", pRes->getFile()); return false; }
@@ -1210,11 +1253,12 @@ bool C4Network2ResChunk::AddTo(C4Network2Res *pRes, C4Network2IO *pIO) const
 		return false;
 	}
 	// calculate offset and size
-	int32_t iOffset = iChunk * Core.getChunkSize();
-	if (iOffset + Data.getSize() > Core.getFileSize())
+	// (the file size has been checked in SetLoad, so all valid offsets fit)
+	const int64_t iOffset = int64_t{iChunk} * Core.getChunkSize();
+	if (iChunk >= Core.getChunkCnt() || Data.getSize() != std::min<int64_t>(Core.getFileSize() - iOffset, Core.getChunkSize()))
 	{
 #ifdef C4NET2RES_DEBUG_LOG
-		C4Application::Instance().InteractiveThread.ThreadLogS("C4Network2ResChunk(%d)::AddTo(%s [%d]): Adding %d bytes at offset %d exceeds expected file size of %d!", (int) iResID, (const char *) Core.getFileName(), (int) pRes->getResID(), (int) Data.getSize(), (int) iOffset, (int) Core.getFileSize());
+		C4Application::Instance().InteractiveThread.ThreadLogS("C4Network2ResChunk(%d)::AddTo(%s [%d]): Adding %d bytes at offset %d does not match expected file size of %d!", (int) iResID, (const char *) Core.getFileName(), (int) pRes->getResID(), (int) Data.getSize(), (int) iOffset, (int) Core.getFileSize());
 #endif
 		return false;
 	}
@@ -1530,6 +1574,8 @@ void C4Network2ResList::HandlePacket(char cStatus, const C4PacketBase *pPacket, 
 	{
 		auto Core = GetPkt<C4Network2ResCore>(pPacket);
 		if (Core.getDerID() < 0) break;
+		// only the owner of the new resource and the host may announce it
+		if (!pConn->isHost() && pConn->getClientID() != (Core.getID() >> 16)) break;
 		// Check if there is a anonymous derived resource with matching parent.
 		CStdShareLock ResListLock(&ResListCSec);
 		for (C4Network2Res *pRes = pFirst; pRes; pRes = pRes->pNext)
@@ -1556,7 +1602,7 @@ void C4Network2ResList::HandlePacket(char cStatus, const C4PacketBase *pPacket, 
 		CStdShareLock ResListLock(&ResListCSec);
 		C4Network2Res *pRes = getRes(Chunk.getResID());
 		// send requested chunk
-		if (pRes) pRes->OnChunk(Chunk);
+		if (pRes) pRes->OnChunk(Chunk, pConn->getClientID());
 	}
 	break;
 	}

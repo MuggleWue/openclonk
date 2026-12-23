@@ -46,6 +46,11 @@ public:
 
 	void SetByClient(int32_t iByClient);
 
+	// Controls come from other computers: check that the sender may do this.
+	// (All clients get the same result, so the game stays synchronous.)
+	bool MayControlPlayer(int32_t iPlayer) const;
+	bool MayUseEditor() const;
+
 	virtual bool PreExecute() const { return true; }
 	virtual void Execute() const = 0;
 	virtual void PreRec(C4Record *pRecord) { }

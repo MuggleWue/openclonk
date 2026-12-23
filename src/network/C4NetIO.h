@@ -58,6 +58,9 @@
 #endif
 
 
+// Nothing we send is bigger than that. Bigger sizes in received data are wrong.
+const uint32_t C4NetMaxPacketSize = 32U * 1024U * 1024U;
+
 // net i/o base class
 class C4NetIO : public StdSchedulerProc
 {
@@ -813,6 +816,10 @@ protected:
 		static const unsigned int iAckCoalesceInterval; // = 10 (ms)
 		static const unsigned int iAckCoalesceCount; // = 2
 		static const unsigned int iMaxRetransmitBurst; // = 2
+		static const unsigned int iMaxPacketWindow; // = twice the largest packet
+
+		// number up to which packets are accepted at the moment
+		static unsigned int GetWindowEnd(unsigned int iCounter);
 
 		// parent class
 		C4NetIOUDP *const pParent;

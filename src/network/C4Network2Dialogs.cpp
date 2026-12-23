@@ -744,7 +744,7 @@ void C4GameOptionButtons::OnBtnPassword(C4GUI::Control *btn)
 	}
 	// password button pressed: Show dialog to set/change current password
 	C4GUI::InputDialog *pDlg;
-	GetScreen()->ShowRemoveDlg(pDlg=new C4GUI::InputDialog(LoadResStr("IDS_MSG_ENTERPASSWORD"), LoadResStr("IDS_DLG_PASSWORD"), C4GUI::Ico_Ex_LockedFrontal, new C4GUI::InputCallback<C4GameOptionButtons>(this, &C4GameOptionButtons::OnPasswordSet), false));
+	GetScreen()->ShowRemoveDlg(pDlg=new C4GUI::InputDialog(LoadResStr("IDS_MSG_ENTERNEWPASSWORD"), LoadResStr("IDS_DLG_PASSWORD"), C4GUI::Ico_Ex_LockedFrontal, new C4GUI::InputCallback<C4GameOptionButtons>(this, &C4GameOptionButtons::OnPasswordSet), false));
 	pDlg->SetMaxText(CFG_MaxString);
 	const char *szPassPreset = C4Application::Instance().Network.GetPassword();
 	if (!szPassPreset || !*szPassPreset) szPassPreset = C4Config::Active().Network.LastPassword.c_str();

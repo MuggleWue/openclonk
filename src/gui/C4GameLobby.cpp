@@ -565,7 +565,7 @@ namespace C4GameLobby
 		// output message should be prefixed with client already
 		const char *szMsgBuf = szMessage;
 		// 2do: log with player colors?
-		if (pChatBox && !pOfClient->IsIgnored())
+		if (pChatBox && (!pOfClient || !pOfClient->IsIgnored()))
 		{
 			pChatBox->AddTextLine(szMsgBuf, &C4Application::Instance().GraphicsResource.TextFont, C4Application::Instance().Network.Players.GetClientChatColor(pOfClient ? pOfClient->getID() : C4Game::Active().Clients.getLocalID(), true) | C4GUI_MessageFontAlpha, true, true);
 			pChatBox->ScrollToBottom();

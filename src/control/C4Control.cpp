@@ -84,6 +84,20 @@ bool C4ControlPacket::LocalControl() const
 	return iByClient == C4Application::Instance().Control.ClientID();
 }
 
+bool C4ControlPacket::MayControlPlayer(int32_t iPlayer) const
+{
+	// the host may do that for everybody (e.g. for script players)
+	if (HostControl()) return true;
+	const C4Player *pPlr = C4Game::Active().Players.Get(iPlayer);
+	return pPlr && pPlr->AtClient == iByClient;
+}
+
+bool C4ControlPacket::MayUseEditor() const
+{
+	// same rule as for scripts: other clients only if this is an editor game
+	return HostControl() || C4Application::Instance().Console.Active || C4Application::Instance().Control.isLocal();
+}
+
 void C4ControlPacket::SetByClient(int32_t inByClient)
 {
 	iByClient = inByClient;
@@ -243,7 +257,7 @@ void C4ControlScript::Execute() const
 {
 	const char *szScript = Script.c_str();
 	// user script: from host only
-	if ((iByClient != C4ClientIDHost) && !C4Application::Instance().Console.Active) return;
+	if (!MayUseEditor()) return;
 	// only allow scripts when debug mode is not forbidden
 	if (!C4Game::Active().Parameters.AllowDebug) return;
 
@@ -318,7 +332,7 @@ void C4ControlMsgBoardReply::Execute() const
 	C4Player *target_player = C4Game::Active().Players.Get(player);
 
 	// remove query
-	if (!target_player) return;
+	if (!target_player || !MayControlPlayer(player)) return;
 	if (!target_player->RemoveMessageBoardQuery(target_object)) return;
 
 	// execute callback if answer present
@@ -343,6 +357,8 @@ void C4ControlMsgBoardCmd::Execute() const
 {
 	// don't handle this if the game isn't actually running
 	if (!C4Game::Active().IsRunning) return;
+	// not in the name of somebody else
+	if (player != NO_OWNER && !MayControlPlayer(player)) return;
 
 	// fetch command script
 	C4MessageBoardCommand *cmd = C4Game::Active().MessageInput.GetCommand(command.c_str());
@@ -386,7 +402,7 @@ void C4ControlPlayerSelect::Execute() const
 {
 	// get player
 	C4Player *pPlr = C4Game::Active().Players.Get(iPlr);
-	if (!pPlr) return;
+	if (!pPlr || !MayControlPlayer(iPlr)) return;
 
 	// Check object list
 	C4Object *pObj;
@@ -413,6 +429,7 @@ void C4ControlPlayerSelect::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(iPlr, "Player", -1));
 	pComp->Value(mkNamingAdapt(fIsAlt, "IsAlt", false));
 	pComp->Value(mkNamingAdapt(iObjCnt, "ObjCnt", 0));
+	pComp->CheckCount(iObjCnt);
 	// Compile array
 	if (pComp->isDeserializer())
 		{ pObjNrs = std::make_unique<int32_t[]>(iObjCnt); }
@@ -435,7 +452,7 @@ void C4ControlPlayerControl::Execute() const
 	{
 		// player-based control: Execute on control owned by player
 		C4Player *pPlr=C4Game::Active().Players.Get(iPlr);
-		if (pPlr)
+		if (pPlr && MayControlPlayer(iPlr))
 		{
 			pTargetCtrl = &(pPlr->Control);
 		}
@@ -488,6 +505,7 @@ std::unique_ptr<C4ControlPlayerMouse> C4ControlPlayerMouse::DragDrop(const C4Pla
 
 void C4ControlPlayerMouse::Execute() const
 {
+	if (player != NO_OWNER && !MayControlPlayer(player)) return;
 	const char *callback_name = nullptr;
 	C4AulParSet pars(player);
 
@@ -524,6 +542,7 @@ void C4ControlPlayerMouse::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(target_obj, "TargetObj"));
 	pComp->Value(mkNamingAdapt(drag_obj, "DragObj"));
 	pComp->Value(mkNamingAdapt(old_obj, "OldObj"));
+	C4ControlPacket::CompileFunc(pComp);
 }
 
 // *** C4ControlMenuCommand
@@ -543,6 +562,7 @@ void C4ControlMenuCommand::Execute() const
 		Log("Warning: invalid action type for C4ControlMenuCommand!");
 		return;
 	}
+	if (player != NO_OWNER && !MayControlPlayer(player)) return;
 	C4ScriptGuiWindow *menu = C4Game::Active().ScriptGuiRoot->GetChildByID(menuID);
 	// menu was closed?
 	if (!menu) return;
@@ -649,7 +669,7 @@ void C4ControlPlayerAction::Execute() const
 {
 	// The originating player must exist
 	C4Player *source_player = C4Game::Active().Players.Get(source);
-	if (!source_player) return;
+	if (!source_player || !MayControlPlayer(source)) return;
 
 	switch (action)
 	{
@@ -910,7 +930,8 @@ void C4ControlClientJoin::CompileFunc(StdCompiler *pComp)
 void C4ControlClientUpdate::Execute() const
 {
 	// host only
-	if (iByClient != C4ClientIDHost && eType != CUT_SetReady) return;
+	// (everybody else may only tell that they are ready themselves)
+	if (iByClient != C4ClientIDHost && (eType != CUT_SetReady || iID != iByClient)) return;
 	// find client
 	C4Client *pClient = C4Game::Active().Clients.getClientByID(iID);
 	if (!pClient) return;
@@ -1085,6 +1106,8 @@ C4ControlJoinPlayer::C4ControlJoinPlayer(const char *szFilename, int32_t iAtClie
 
 void C4ControlJoinPlayer::Execute() const
 {
+	// host only
+	if (C4Application::Instance().Control.isNetwork() && !HostControl()) return;
 	const char *szFilename = Filename.c_str();
 
 	// get client
@@ -1275,6 +1298,7 @@ void C4ControlEMMoveObject::MoveObject(C4Object *moved_object, bool move_forced)
 
 void C4ControlEMMoveObject::Execute() const
 {
+	if (!MayUseEditor()) return;
 	bool fLocalCall = LocalControl();
 	switch (eAction)
 	{
@@ -1422,6 +1446,7 @@ void C4ControlEMMoveObject::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(ty, "ty", 0));
 	pComp->Value(mkNamingAdapt(iTargetObj, "TargetObj", -1));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iObjectNum), "ObjectNum", 0));
+	pComp->CheckCount(iObjectNum);
 	if (pComp->isDeserializer()) { pObjects = std::make_unique<int32_t[]>(iObjectNum); }
 	pComp->Value(mkNamingAdapt(mkArrayAdapt(pObjects.get(), iObjectNum), "Objs", -1));
 	if (eAction == EMMO_Script)
@@ -1445,6 +1470,7 @@ C4ControlEMDrawTool::C4ControlEMDrawTool(C4ControlEMDrawAction eAction, Landscap
 
 void C4ControlEMDrawTool::Execute() const
 {
+	if (!MayUseEditor()) return;
 	// set new mode
 	if (eAction == EMDT_SetMode)
 	{
@@ -1642,6 +1668,8 @@ void C4ControlMessage::CompileFunc(StdCompiler *pComp)
 
 void C4ControlPlayerInfo::Execute() const
 {
+	// host only: it checks all requests of the clients
+	if (C4Application::Instance().Control.isNetwork() && !HostControl()) return;
 	// join to player info list
 	// replay and local control: direct join
 	if (C4Application::Instance().Control.isReplay() || !C4Application::Instance().Control.isNetwork())
@@ -1693,6 +1721,7 @@ void C4ControlDebugRec::Execute() const
 void C4ControlDebugRec::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(Data);
+	C4ControlPacket::CompileFunc(pComp);
 }
 
 // *** C4ControlVote
@@ -1745,6 +1774,7 @@ void C4ControlVote::Execute() const
 {
 	// Log
 	C4Client *pClient = C4Game::Active().Clients.getClientByID(iByClient);
+	if (!pClient) return;
 	if (fApprove)
 		LogF(LoadResStr("IDS_VOTE_WANTSTO"), pClient->getName(), getDesc().c_str());
 	else
@@ -1932,12 +1962,13 @@ C4ControlReInitScenario::C4ControlReInitScenario()
 void C4ControlReInitScenario::CompileFunc(StdCompiler *comp)
 {
 	comp->Value(data);
+	C4ControlPacket::CompileFunc(comp);
 }
 
 void C4ControlReInitScenario::Execute() const
 {
 	// Valid?
-	if (!data.getSize()) return;
+	if (!data.getSize() || !MayUseEditor()) return;
 	// Store section group to temp file
 	std::string tmp_fn = C4Config::Active().AtTempPath("ReinitSection.ocs");
 	MakeTempFilename(&tmp_fn);
@@ -1965,6 +1996,7 @@ void C4ControlEditGraph::CompileFunc(StdCompiler *comp)
 
 void C4ControlEditGraph::Execute() const
 {
+	if (!MayUseEditor()) return;
 	// Forward to console for execution
 	C4Application::Instance().Console.EditGraphControl(this);
 }

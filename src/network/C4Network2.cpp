@@ -995,6 +995,8 @@ void C4Network2::HandleLobbyPacket(char cStatus, const C4PacketBase *pBasePkt, C
 	// find associated client
 	C4Network2Client *pClient = Clients.GetClient(pConn);
 	if (!pClient) pClient = Clients.GetClientByID(pConn->getClientID());
+	// countdown and scenario parameters are set by the host only
+	if (isHost() || !pClient || !pClient->isHost()) return;
 	// forward directly to lobby
 	if (pLobby) pLobby->HandlePacket(cStatus, pBasePkt, pClient);
 }

@@ -103,6 +103,8 @@ public:
 	~C4Network2RefServer() override;
 
 private:
+	static constexpr size_t MaxRequestSize = 16 * 1024;
+
 	CStdCSec RefCSec;
 	std::unique_ptr<C4Network2Reference> pReference;
 

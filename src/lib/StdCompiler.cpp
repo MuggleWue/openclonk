@@ -126,7 +126,13 @@ void StdCompilerBinRead::Word(int16_t &rShort)  { ReadValue(rShort); }
 void StdCompilerBinRead::Word(uint16_t &rShort) { ReadValue(rShort); }
 void StdCompilerBinRead::Byte(int8_t &rByte)    { ReadValue(rByte); }
 void StdCompilerBinRead::Byte(uint8_t &rByte)   { ReadValue(rByte); }
-void StdCompilerBinRead::Boolean(bool &rBool)   { ReadValue(rBool); }
+void StdCompilerBinRead::Boolean(bool &rBool)
+{
+	// (the data can contain any value, a bool cannot)
+	uint8_t value = 0;
+	ReadValue(value);
+	rBool = value != 0;
+}
 void StdCompilerBinRead::Character(char &rChar) { ReadValue(rChar); }
 
 void StdCompilerBinRead::String(std::string &str, RawCompileType type)
@@ -149,8 +155,9 @@ void StdCompilerBinRead::String(std::string &str, RawCompileType type)
 
 void StdCompilerBinRead::Raw(void *pData, size_t iSize, RawCompileType eType)
 {
-	if (iPos + iSize > Buf.getSize())
+	if (iSize > Buf.getSize() - iPos)
 		{ excEOF(); return; }
+	if (!iSize) return;
 	// Copy data
 	memcpy(pData, Buf.getPtr(iPos), iSize);
 	iPos += iSize;
@@ -445,9 +452,9 @@ void StdCompilerINIRead::NameEnd(bool fBreak)
 			// Report unused entries
 			if (pNode->Pos && !fBreak)
 				Warn(R"(Unexpected %s "%s"!)", pNode->Section ? "section" : "value", pNode->Name.c_str());
-			// delete node
+			// delete node (and the nodes below it, which nobody has read)
 			pNext = pNode->NextChild;
-			delete pNode;
+			FreeNameNode(pNode);
 		}
 		// Remove name so it won't be found again
 		NameNode *pParent = pName->Parent;

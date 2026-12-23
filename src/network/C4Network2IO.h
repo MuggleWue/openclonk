@@ -193,6 +193,7 @@ protected:
 
 	// packet handling (some are really handled here)
 	void HandlePacket(char cStatus, const C4PacketBase *pPacket, C4Network2IOConnection *pConn);
+	static bool IsForwardAllowed(const StdBuf &rData, int iByClient);
 	void HandleFwdReq(const class C4PacketFwd &rFwd, C4Network2IOConnection *pBy);
 	void HandlePuncherPacket(const C4NetIOPacket &rPacket);
 

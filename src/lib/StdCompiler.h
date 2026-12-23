@@ -164,6 +164,16 @@ public:
 	}
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) = 0;
 
+	// Upper bound for the number of bytes that can still be read. Sizes and
+	// counts from the input that exceed it are wrong, so check them before
+	// allocating memory.
+	virtual size_t getRemainingSize()       const { return SIZE_MAX; }
+	void CheckCount(int64_t iCount, int64_t iMax = INT32_MAX)
+	{
+		if (iCount < 0 || iCount > iMax || (isDeserializer() && static_cast<uint64_t>(iCount) > getRemainingSize()))
+			excCorrupt("count out of range");
+	}
+
 	// * Position
 	// May return information about the current position of compilation (used for errors and warnings)
 	virtual std::string getPosition()       const { return std::string(); }
@@ -526,6 +536,7 @@ public:
 	// Data
 	size_t getPosition() { return iPos; }
 	size_t getRemainingBytes() { return Buf.getSize() - iPos; }
+	size_t getRemainingSize() const override { return Buf.getSize() - iPos; }
 
 protected:
 	// Process data
@@ -668,6 +679,8 @@ public:
 
 	// Position
 	std::string getPosition() const override;
+	// (named values may be in any order, so only the whole text is a limit)
+	size_t getRemainingSize() const override { return Buf.size(); }
 
 	// Passes
 	void Begin() override;

@@ -385,6 +385,8 @@ void C4Network2Players::HandlePacket(char cStatus, const C4PacketBase *pPacket, 
 		GETPKT(C4PacketPlayerInfoUpdRequest, pkPlrInfo);
 		// this packet is sent to the host only, and thus cannot have been sent from the host
 		if (!C4Application::Instance().Network.isHost()) return;
+		// clients may change their own players only
+		if (pkPlrInfo.Info.GetClientID() != pConn->getClientID()) return;
 		// handle this packet
 		HandlePlayerInfoUpdRequest(&pkPlrInfo.Info, false);
 	}

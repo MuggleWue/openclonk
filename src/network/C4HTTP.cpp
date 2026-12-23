@@ -24,6 +24,36 @@
 // Enable to have curl print out all HTTP requests and responses to the console.
 //#define C4HTTP_DEBUG
 
+#ifdef __ANDROID__
+// curl does not know where Android keeps its certificates. The names of the
+// files are made for old OpenSSL versions, so the folder itself cannot be used:
+// pass their content.
+static const std::string &GetSystemCertificates()
+{
+	static const std::string certificates = []
+	{
+		std::string result;
+		// (Android 14 and later: updated with the system modules)
+		for (const char *folder : { "/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts" })
+		{
+			for (DirectoryIterator file(folder); *file; ++file)
+			{
+				StdBuf data;
+				if (data.LoadFromFile(*file) && data.getSize())
+				{
+					result.append(static_cast<const char *>(data.getData()), data.getSize());
+					result += '\n';
+				}
+			}
+			if (!result.empty()) break;
+		}
+		if (result.empty()) LogF("HTTP: no system certificates found");
+		return result;
+	}();
+	return certificates;
+}
+#endif
+
 // *** C4HTTPClient
 
 C4HTTPClient::C4HTTPClient()
@@ -172,6 +202,7 @@ bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 		Cancel("Cancelled");
 	// No result known yet
 	ResultString.clear();
+	ResultBin.Clear();
 	// store mode
 	this->fBinary = fBinary;
 	// Create request
@@ -181,6 +212,14 @@ bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 	curl_easy_setopt(curl, CURLOPT_VERBOSE, 1);
 #endif
 	curl_easy_setopt(curl, CURLOPT_URL, URL.c_str());
+	// no local files or other protocols, whatever address a server gives us
+#if CURL_AT_LEAST_VERSION(7, 85, 0)
+	curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http,https");
+	curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+#else
+	curl_easy_setopt(curl, CURLOPT_PROTOCOLS, static_cast<long>(CURLPROTO_HTTP | CURLPROTO_HTTPS));
+	curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTP | CURLPROTO_HTTPS));
+#endif
 #if defined(_WIN32) && defined(CURLSSLOPT_NATIVE_CA)
 	// OpenSSL-based Windows packages may carry a CA path from the build machine.
 	// Use Windows roots and avoid loading that build-time file or directory.
@@ -190,6 +229,14 @@ bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 	{
 		curl_easy_setopt(curl, CURLOPT_CAINFO, nullptr);
 		curl_easy_setopt(curl, CURLOPT_CAPATH, nullptr);
+	}
+#endif
+#ifdef __ANDROID__
+	const std::string &certificates = GetSystemCertificates();
+	if (!certificates.empty())
+	{
+		curl_blob blob{ const_cast<char *>(certificates.data()), certificates.size(), CURL_BLOB_NOCOPY };
+		curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &blob);
 	}
 #endif
 	curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
@@ -240,6 +287,9 @@ size_t C4HTTPClient::SWriteCallback(char *ptr, size_t size, size_t nmemb, void *
 
 size_t C4HTTPClient::WriteCallback(char *ptr, size_t realsize)
 {
+	// too big? returning something else than the size cancels the request
+	if (realsize > (fBinary ? C4HTTPMaxBinarySize - ResultBin.getSize() : C4HTTPMaxTextSize - ResultString.size()))
+		return 0;
 	if (fBinary)
 		ResultBin.Append(ptr, realsize);
 	else

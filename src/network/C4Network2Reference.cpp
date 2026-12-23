@@ -202,13 +202,21 @@ void C4Network2RefServer::PackPacket(const C4NetIOPacket &rPacket, StdBuf &rOutB
 
 size_t C4Network2RefServer::UnpackPacket(const StdBuf &rInBuf, const C4NetIO::addr_t &addr)
 {
-	const char *pData = getBufPtr<char>(rInBuf);
+	// (the data is not null-terminated)
+	const std::string_view Request(getBufPtr<char>(rInBuf), rInBuf.getSize());
 	// Check for complete header
-	const char *pHeaderEnd = strstr(pData, "\r\n\r\n");
-	if (!pHeaderEnd)
+	if (Request.find("\r\n\r\n") == std::string_view::npos)
+	{
+		// Nobody needs that much for a request
+		if (Request.size() > MaxRequestSize)
+		{
+			Close(addr);
+			return rInBuf.getSize();
+		}
 		return 0;
+	}
 	// Check method (only GET is allowed for now)
-	if (!SEqual2(pData, "GET "))
+	if (!Request.starts_with("GET "))
 	{
 		RespondNotImplemented(addr, "Method not implemented");
 		return rInBuf.getSize();
@@ -322,6 +330,7 @@ bool C4Network2RefClient::GetReferences(std::vector<std::unique_ptr<C4Network2Re
 		// Read reference count
 		int32_t iRefCount;
 		Comp.Value(mkNamingCountAdapt(iRefCount, "Reference"));
+		Comp.CheckCount(iRefCount);
 		// Create references
 		new_references.resize(iRefCount);
 		for (auto &reference : new_references)
@@ -335,6 +344,12 @@ bool C4Network2RefClient::GetReferences(std::vector<std::unique_ptr<C4Network2Re
 	catch (const StdCompiler::Exception &pExc)
 	{
 		SetError(pExc.Msg.c_str());
+		return false;
+	}
+	catch (const std::exception &e)
+	{
+		// (e.g. out of memory)
+		SetError(e.what());
 		return false;
 	}
 	// Set source ip

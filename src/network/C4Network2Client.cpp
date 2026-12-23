@@ -596,6 +596,8 @@ void C4Network2ClientList::HandlePacket(char cStatus, const C4PacketBase *pBaseP
 	case PID_Addr: // address propagation
 	{
 		GETPKT(C4PacketAddr, rPkt)
+		// only the host knows the addresses of other clients
+		if (!pClient->isHost() && rPkt.getClientID() != pClient->getID()) break;
 		// find client
 		pClient = GetClientByID(rPkt.getClientID());
 		if (pClient)
@@ -617,8 +619,8 @@ void C4Network2ClientList::HandlePacket(char cStatus, const C4PacketBase *pBaseP
 	case PID_TCPSimOpen:
 	{
 		GETPKT(C4PacketTCPSimOpen, rPkt)
-		pClient = GetClientByID(rPkt.getClientID());
-		if (pClient)
+		// always about the connection to the sender
+		if (rPkt.getClientID() == pClient->getID())
 		{
 			C4Network2Address addr = rPkt.getAddr();
 			pClient->DoTCPSimultaneousOpen(pIO, addr);

@@ -113,7 +113,7 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `src/gui/C4StartupRail.cpp` contains the navigation rail, the cards and chips of the home screen and the line symbols.
 - `src/gui/C4HelpDlg.cpp` shows the help, `src/gui/C4HelpContent.cpp` reads it from `planet/System.ocg/Help*.txt`.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
-- `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview.
+- `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview. Pictures that menus draw larger than their own size, such as ranks and awards, need a version with enough pixels for a list row on a phone (about 130).
 - `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
 
 ## Research sources

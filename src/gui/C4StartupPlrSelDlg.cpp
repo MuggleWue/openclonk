@@ -315,7 +315,7 @@ void C4StartupPlrSelDlg::CrewListItem::Load(C4Group &rGrp, const std::string &rs
 	else
 	{
 		// no custom icon: create default by rank system
-		if (C4RankSystem::DrawRankSymbol(&fctIcon, Core.Rank, &C4Application::Instance().GraphicsResource.fctRank, C4Application::Instance().GraphicsResource.iNumRanks, true))
+		if (C4RankSystem::DrawRankSymbol(&fctIcon, Core.Rank, &C4Application::Instance().GraphicsResource.fctRank, C4Application::Instance().GraphicsResource.iNumRanks, false))
 			GrabIcon(fctIcon);
 	}
 	// backup group loaded from - assumes it stays valid!

@@ -719,6 +719,24 @@ def pinwheel(c, clr=WHITE):
         c.line(p(0, 0), p(.42, 0), p(.42, .15), p(.14, .15), clr=clr, w=.065)
 
 
+def sand_castle(c, clr=GOLD):
+    """Two towers with battlements, a gate and a flag; same shape as StartupSymbol::SandCastle"""
+    c.shape([(.08, .92), (.08, .5), (.22, .5), (.22, .6), (.36, .6), (.36, .34), (.64, .34), (.64, .6), (.78, .6), (.78, .5), (.92, .5), (.92, .92)], clr, .3)
+    c.line((.42, .92), (.42, .8), *arc_points(.5, .8, .08, PI, PI * 2), (.58, .8), (.58, .92), clr=clr)
+    c.line((.5, .34), (.5, .06), (.72, .13), (.5, .21), clr=RED)
+
+
+def egg(c, clr=GREEN):
+    c.shape(path("M.5 .06 C.7 .06 .86 .38 .86 .6 C.86 .82 .7 .94 .5 .94 C.3 .94 .14 .82 .14 .6 C.14 .38 .3 .06 .5 .06"), clr, .35)
+    c.line((.18, .56), (.34, .46), (.5, .56), (.66, .46), (.82, .56), clr=clr, w=.07)
+
+
+def ingot(c, clr=GOLD):
+    c.shape([(.04, .8), (.16, .5), (.58, .5), (.7, .8)], clr, .4)
+    c.line((.16, .5), (.42, .26), (.82, .26), (.96, .54), (.7, .8), clr=clr)
+    c.line((.58, .5), (.82, .26), clr=clr)
+
+
 def plane(c, clr=WHITE):
     c.line(*path("M.92 .08 C.8 .04 .74 .1 .6 .24 L.14 .14 L.06 .22 L.44 .42 L.26 .62 L.1 .6 L.04 .68 L.24 .76 L.32 .96 L.4 .9 "
                  "L.38 .74 L.58 .56 L.78 .94 L.86 .86 L.76 .4 C.9 .26 .96 .2 .92 .08"), clr=clr)
@@ -1038,8 +1056,8 @@ def add(name, make):
     OUTPUT[PLANET / name] = make
 
 
-def sheet(name, columns, rows, cell, symbols, scales=(1, 2, 4), **args):
-    """Icon sheet of Graphics.ocg with its high-resolution versions; None keeps a cell empty"""
+def sheet(name, columns, rows, cell, symbols, scales=(1, 2, 4), folder="Graphics.ocg/", **args):
+    """Icon sheet (of Graphics.ocg) with its high-resolution versions; None keeps a cell empty"""
     def make(scale):
         size = cell * scale
         im = Image.new("RGBA", (columns * size, rows * size))
@@ -1048,7 +1066,7 @@ def sheet(name, columns, rows, cell, symbols, scales=(1, 2, 4), **args):
                 im.paste(render(symbol, size, **args), (i % columns * size, i // columns * size))
         return im
     for scale in scales:
-        add(f"Graphics.ocg/{name}{'' if scale == 1 else f'.{scale}'}.png", lambda scale=scale: make(scale))
+        add(f"{folder}{name}{'' if scale == 1 else f'.{scale}'}.png", lambda scale=scale: make(scale))
 
 
 def picture_file(name, symbol, wdt, hgt=None, box=None, scales=(1,), **args):
@@ -1094,13 +1112,18 @@ def define_sheets():
     sheet("Menu", 10, 3, 35, [save, None, None, None, tinted(star, GOLD, alpha=.5), notes, white_flag, swords, monitor, None,
                               *[lambda c, i=i: slot(c, i, WHITE, ACCENT) for i in range(1, 11)],
                               *[lambda c, i=i: slot(c, i, DIM) for i in range(1, 11)]])
-    sheet("Rank", 28, 1, 16, [rank(i) for i in range(28)])
+    # The engine takes the large version: the crew list draws it larger than its own size
+    sheet("Rank", 28, 1, 16, [rank(i) for i in range(28)], scales=(1, 8))
     sheet("StartupOptionIcons", 6, 1, 32, [settings, monitor, headphones, keyboard, gamepad, network])
     sheet("Arrow", 4, 1, 64, [tinted(arrow_to(*d), GREEN if i == 0 else RED if i == 1 else WHITE) for i, d in enumerate(((0, -1), (0, 1), (-1, 0), (1, 0)))], scales=(1,))
-    sheet("AchvDone", 3, 1, 24, [tinted(star, k, alpha=.55) for k in (BRONZE, SILVER, GOLD)], scales=(1,))
+    sheet("AchvDone", 3, 1, 48, [tinted(star, k, alpha=.55) for k in (BRONZE, SILVER, GOLD)])
+    for name, symbol in {"Missions.ocf/TreasureHunt.ocs/AchvBars": ingot, "Parkour.ocf/Boomshire.ocs/AchvChests": chest}.items():
+        sheet(name, 3, 1, 48, [tinted(symbol, k) for k in (BRONZE, SILVER, GOLD)], scales=(4,), folder="")
+    sheet("Tutorials.ocf/AchvEasterEgg", 1, 1, 48, [egg], scales=(4,), folder="")
 
-    # Categories of scenarios. Animals, plants, vehicles and minerals show things of the game and stay as they are.
-    scenario = {0: book, 1: closed_book, 12: shield, 13: flag, 14: network, 16: tinted(star, GOLD, alpha=.5), 18: settings,
+    # Categories of scenarios. Animals, plants, vehicles and minerals show things of the game and stay as they are,
+    # and so do the pictures of single scenarios (Icon.png).
+    scenario = {0: book, 1: closed_book, 12: shield, 13: flag, 14: network, 16: tinted(star, GOLD, alpha=.5), 17: sand_castle, 18: settings,
                 21: snowflake, 23: volcano, 24: mountain, 27: storm, 28: cloud, 29: save, 32: tinted(bolt, RED), 33: tinted(bolt, ACCENT),
                 41: question, 42: tinted(notice, RED), 43: prohibited, 44: folder}
     scenario.update({i: number(str(i - 1), max_width=.86) for i in range(2, 12)})

@@ -24,7 +24,7 @@ macro(__FINDAUDIO_FINDOPENAL)
 		# Built by tools/ios/build_dependencies.sh; Apple's OpenAL framework lacks the effects
 		set(OpenAL_SOFT TRUE)
 	endif()
-	if(APPLE AND PKG_CONFIG_FOUND)
+	if(APPLE AND PKG_CONFIG_FOUND AND NOT OC_PLATFORM_IOS)
 		# Prefer OpenAL Soft over Apple's deprecated OpenAL framework. Homebrew
 		# installs it keg-only, so pkg-config does not see it by default.
 		foreach(_prefix /opt/homebrew/opt/openal-soft /usr/local/opt/openal-soft)
@@ -35,7 +35,7 @@ macro(__FINDAUDIO_FINDOPENAL)
 		pkg_check_modules(OpenALSoft QUIET "openal>=1.13")
 		set(OpenAL_SOFT ${OpenALSoft_FOUND})
 	endif()
-	if(PKG_CONFIG_FOUND AND (NOT(APPLE) OR OpenAL_SOFT))
+	if(PKG_CONFIG_FOUND AND NOT OC_PLATFORM_IOS AND (NOT(APPLE) OR OpenAL_SOFT))
 		pkg_check_modules(OpenAL "openal>=1.13")
 		# OpenAL pkg-config data before 1.15 doesn't have .../AL in the include
 		# path. But we don't want to have to specify <AL/al.h> because some

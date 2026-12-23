@@ -94,6 +94,20 @@ The engine parses these in `C4Application::DoInit` into
 `<user-data-path>/tmp/`, and the configuration is `<user-data-path>/config`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
+## Games in the same Wi-Fi
+
+`C4Network2Discover.cpp` finds games in the local network with IPv6 multicast and
+IPv4 broadcasts on UDP port 11114; the game itself uses ports 11111 (reference), 11112 (TCP)
+and 11113 (UDP). `MainActivity` holds a `MulticastLock` while the game is visible, because many
+devices drop these packets otherwise (`CHANGE_WIFI_MULTICAST_STATE`, granted at
+installation).
+
+With `targetSdk` 37 or higher, Android 17 blocks the local network until the player
+grants `ACCESS_LOCAL_NETWORK`; declare and request it before raising `targetSdk`
+([documentation](https://developer.android.com/privacy-and-security/local-network-permission)).
+Routers can keep Wi-Fi devices apart ("guest network", "AP isolation"); then no
+game is found.
+
 ## Logging and release notes
 
 **Settings > Log** shows the active `OpenClonk.log`, filtered by all entries,
@@ -248,7 +262,12 @@ Not started. Both reuse the same approach (engine stays C++, SDL platform
 layer): iOS via SDL3's iOS backend (Objective-C app shell instead of
 Kotlin), SailfishOS via its Qt/Silica shell. The touch gesture layer is
 platform-independent and can be enabled there with the same
-`C4TouchGestures` mechanism. The shared engine menu design is already
+`C4TouchGestures` mechanism. The search for games in the same Wi-Fi is part of
+the engine, too, but the app shells need permission for it: iOS/iPadOS the entitlement
+`com.apple.developer.networking.multicast` (Apple has to approve it) and
+`NSLocalNetworkUsageDescription`
+([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
+SailfishOS the Sailjail permission `Internet`. The shared engine menu design is already
 platform-independent; future native shells must follow `docs/menu-design.md`
 and use native Liquid Glass materials where available instead of creating a
 separate visual language.

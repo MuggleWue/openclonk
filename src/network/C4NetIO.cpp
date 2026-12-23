@@ -724,6 +724,61 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetLocalAddresses()
 	return result;
 }
 
+std::vector<C4NetIO::HostAddress> C4NetIO::GetBroadcastAddresses()
+{
+	std::vector<HostAddress> result;
+	auto add = [&result](const sockaddr_in &address)
+	{
+		HostAddress host(reinterpret_cast<const sockaddr *>(&address));
+		if (!host.IsNull() && std::find(result.begin(), result.end(), host) == result.end())
+			result.push_back(host);
+	};
+
+#ifdef HAVE_WINSOCK
+	ULONG size = 16000;
+	std::vector<char> buffer;
+	ULONG rv = ERROR_BUFFER_OVERFLOW;
+	for (int i = 0; i < 3 && rv == ERROR_BUFFER_OVERFLOW; ++i)
+	{
+		buffer.resize(size);
+		rv = GetAdaptersAddresses(AF_INET,
+			GAA_FLAG_SKIP_ANYCAST|GAA_FLAG_SKIP_MULTICAST|GAA_FLAG_SKIP_DNS_SERVER|GAA_FLAG_SKIP_FRIENDLY_NAME,
+			nullptr, reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()), &size);
+	}
+	if (rv != NO_ERROR) return result;
+	for (auto adapter = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()); adapter; adapter = adapter->Next)
+	{
+		if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK ||
+		    adapter->IfType == IF_TYPE_PPP || adapter->IfType == IF_TYPE_TUNNEL)
+			continue;
+		for (auto unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next)
+		{
+			// (networks of one or two addresses have no broadcast address)
+			const unsigned int prefix = unicast->OnLinkPrefixLength;
+			if (unicast->Address.lpSockaddr->sa_family != AF_INET || prefix < 1 || prefix > 30) continue;
+			sockaddr_in address = *reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
+			address.sin_addr.s_addr |= htonl(0xffffffffu >> prefix);
+			add(address);
+		}
+	}
+#else
+	struct ifaddrs *addrs;
+	if (getifaddrs(&addrs) < 0)
+		return result;
+	for (struct ifaddrs *a = addrs; a; a = a->ifa_next)
+	{
+		const unsigned int need = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+		if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET || (a->ifa_flags & need) != need) continue;
+		// (null for networks without broadcast address)
+		if (const sockaddr *broadcast = a->ifa_broadaddr)
+			add(*reinterpret_cast<const sockaddr_in *>(broadcast));
+	}
+	freeifaddrs(addrs);
+#endif
+
+	return result;
+}
+
 // *** C4NetIO
 
 // construction / destruction
@@ -2572,6 +2627,17 @@ bool C4NetIOSimpleUDP::SetMCLoopback(int fLoopback)
 	if (getsockopt(sock, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, reinterpret_cast<char *>(&fLoopback), &iSize) == SOCKET_ERROR)
 		return false;
 	fMCLoopback = !! fLoopback;
+	return true;
+}
+
+bool C4NetIOSimpleUDP::AllowBroadcast()
+{
+	int on = 1;
+	if (setsockopt(sock, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<char *>(&on), sizeof on) == SOCKET_ERROR)
+	{
+		SetError("could not allow broadcasts", true);
+		return false;
+	}
 	return true;
 }
 

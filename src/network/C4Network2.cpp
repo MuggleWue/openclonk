@@ -151,7 +151,11 @@ bool C4Network2::InitHost(bool fLobby)
 	fAllowJoin = false;
 	iNextClientID = C4ClientIDStart;
 	NetpuncherGameID = C4NetpuncherID();
-	NetpuncherAddr = C4Config::Active().Network.PuncherAddress;
+	// (a game in the local network does without internet services)
+	if (C4Config::Active().Network.LocalGame)
+		NetpuncherAddr.clear();
+	else
+		NetpuncherAddr = C4Config::Active().Network.PuncherAddress;
 	// initialize client list
 	Clients.Init(&C4Game::Active().Clients, true);
 	// initialize resource list
@@ -241,6 +245,13 @@ static void SortAddresses(std::vector<C4Network2Address>& addrs)
 C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bool fObserver)
 {
 	if (isEnabled()) Clear();
+	// Different releases calculate the game differently and would run out of sync
+	if (!Ref.isSameRelease())
+	{
+		std::string msg = FormatString(LoadResStr("IDS_NET_NOJOIN_BADVER"), Ref.getReleaseText().c_str(), C4RELEASE);
+		LogFatal(msg.c_str());
+		return IR_Fatal;
+	}
 	// Get host core
 	const C4ClientCore &HostCore = Ref.Parameters.Clients.getHost()->getCore();
 	// host core revision check
@@ -272,6 +283,10 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 		Addrs.push_back(std::move(a));
 	}
 	SortAddresses(Addrs);
+	// We got the reference of a game in the local network from the host itself, so the address it
+	// came from works for sure: try it before addresses of virtual networks, VPNs and the like.
+	std::stable_partition(Addrs.begin(), Addrs.end(), [&Ref](const C4Network2Address &a)
+		{ return a.getAddr().GetHost() == Ref.GetSourceAddress().GetHost(); });
 	for (;;)
 	{
 		// ask for password (again)?
@@ -2072,7 +2087,8 @@ bool C4Network2::LeagueSignupEnable()
 {
 	// already running?
 	if (pLeagueClient) return true;
-	// Start it!
+	// Start it! (a game that was local before needs the netpuncher now)
+	NetpuncherAddr = C4Config::Active().Network.PuncherAddress;
 	if (InitLeague(nullptr) && LeagueStart(nullptr)) return true;
 	// Failure :'(
 	DeinitLeague();
@@ -2099,12 +2115,12 @@ bool C4Network2::InitLeague(bool *pCancel)
 		pLeagueClient.reset();
 
 		// Not needed?
-		if (!C4Config::Active().Network.MasterServerSignUp && !C4Config::Active().Network.LeagueServerSignUp)
+		if (!C4Config::Active().Network.IsInternetGame() && !C4Config::Active().Network.IsLeagueGame())
 			return true;
 
 		// Save address
 		MasterServerAddress = C4Config::Active().Network.GetLeagueServerAddress();
-		if (C4Config::Active().Network.LeagueServerSignUp)
+		if (C4Config::Active().Network.IsLeagueGame())
 		{
 			C4Game::Active().Parameters.LeagueAddress = MasterServerAddress;
 			// enforce some league rules

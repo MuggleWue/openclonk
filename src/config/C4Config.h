@@ -179,7 +179,10 @@ public:
 	int32_t LastUpdateTime;
 	int32_t AsyncMaxWait;
 	int32_t PacketLogging;
+	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
 public:
+	bool IsInternetGame() const { return MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return LeagueServerSignUp && !LocalGame; }
 	void CompileFunc(StdCompiler *compiler);
 	const char *GetLeagueServerAddress();
 	const char *GetModDatabaseServerAddress();

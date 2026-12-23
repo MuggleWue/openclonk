@@ -672,7 +672,7 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 		isEditor = !C4Game::Active().ScenarioFilename.empty() && !C4Config::Active().General.OpenScenarioInGameMode;
 
 	// record?
-	C4Game::Active().Record = C4Game::Active().Record || (C4Config::Active().Network.LeagueServerSignUp && C4Game::Active().NetworkActive);
+	C4Game::Active().Record = C4Game::Active().Record || (C4Config::Active().Network.IsLeagueGame() && C4Game::Active().NetworkActive);
 
 	// startup dialog required?
 	QuitAfterGame = !isEditor && C4Game::Active().HasScenario();

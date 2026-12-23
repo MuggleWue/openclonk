@@ -217,6 +217,10 @@ public:
 
 	static std::vector<HostAddress> GetLocalAddresses();
 
+	// Get the IPv4 broadcast address of each network this device is part of
+	// (Wi-Fi, hotspot, Ethernet; not mobile data or tunnels).
+	static std::vector<HostAddress> GetBroadcastAddresses();
+
 	// callback class
 	class CBClass
 	{
@@ -600,6 +604,9 @@ protected:
 	// (try to) control loopback
 	bool SetMCLoopback(int fLoopback);
 	bool getMCLoopback() const { return fMCLoopback; }
+
+	// allow sending to IPv4 broadcast addresses (call after Init!)
+	bool AllowBroadcast();
 
 	// enable multi-bind (call before Init!)
 	void SetReUseAddress(bool fAllow);

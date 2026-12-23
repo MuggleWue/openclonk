@@ -54,6 +54,9 @@
 
 #define C4VERSION "@C4VERSION@" C4BUILDOPT
 
+// Release without platform; network games need the same one on all devices
+#define C4RELEASE "@C4RELEASE@"
+
 // if this is set, add a build identifier to the logs and crash dumps
 #define OC_BUILD_ID "@OC_BUILD_ID@"
 

@@ -1,6 +1,8 @@
 package org.openclonk.app
 
+import android.content.Context
 import android.content.Intent
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -18,6 +20,9 @@ import java.io.IOException
  */
 class MainActivity : SDLActivity() {
     private var pendingLogExport: File? = null
+
+    // Lets the search for games in the same Wi-Fi through. Held only while the game is visible.
+    private var multicastLock: WifiManager.MulticastLock? = null
 
     companion object {
         private const val REQUEST_EXPORT_LOG = 7341
@@ -98,5 +103,23 @@ class MainActivity : SDLActivity() {
         // It has to be finished before super.onCreate(), which starts the native thread.
         GameData.extract(this)
         super.onCreate(savedInstanceState)
+        multicastLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+            ?.createMulticastLock("OpenClonk")
+            ?.apply { setReferenceCounted(false) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            multicastLock?.acquire()
+        } catch (e: RuntimeException) {
+            // Games in the Wi-Fi may not be found, everything else works.
+            Log.w("OpenClonk", "Could not acquire multicast lock", e)
+        }
+    }
+
+    override fun onStop() {
+        multicastLock?.let { if (it.isHeld) it.release() }
+        super.onStop()
     }
 }

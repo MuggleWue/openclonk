@@ -8,6 +8,8 @@
     <!-- Multiplayer and master server communication. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Finding games in the same Wi-Fi: without a multicast lock, many devices drop the packets. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
         android:label="OpenClonk"

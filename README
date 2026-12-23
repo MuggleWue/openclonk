@@ -89,6 +89,16 @@ game's own models by tools/icon/render_app_icon.py. The Android icon is in
 android/app/src/main/res; icons in the sizes for iOS/iPadOS and SailfishOS are
 in packaging/icons for use by those app packages.
 
+Playing in the same Wi-Fi
+-------------------------
+Two or more devices in the same Wi-Fi or local network can play together, also
+without internet: one player chooses Network > New Wi-Fi game, the others see
+the game at the top of the list under Network and join it. All devices need the
+same version of OpenClonk; games of other versions are listed, but cannot be
+joined. If no game is found, check that the devices are not in a guest network
+and that a firewall does not block UDP port 11114 (search) and the ports 11111
+to 11113 (game). The ports can be changed in Settings > Network.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid

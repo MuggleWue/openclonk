@@ -109,6 +109,14 @@ storage permission. Other platforms write `OpenClonk-export.log` to the user
 data directory. The release notes are shown once per version and remain
 available on the home screen.
 
+## App icon
+
+`tools/icon/render_app_icon.py` renders the launcher icon from the Clonk and
+Pickaxe models; do not edit the generated `mipmap-*` images by hand. Android 8
+and later use the adaptive icon (`mipmap-anydpi-v26`), older versions the
+finished `ic_launcher` images. Themed icons on Android 13 and later use the
+hand-drawn `drawable/ic_launcher_monochrome.xml`.
+
 ## Building in Android Studio (zero configuration)
 
 1. **Open** the `android/` directory in Android Studio (standard Gradle

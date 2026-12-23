@@ -11,7 +11,7 @@ on:
     branches: [nightly-dev]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -42,7 +42,7 @@ jobs:
     env:
       SDL3_VERSION: release-3.4.22
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -54,7 +54,7 @@ jobs:
       # Ubuntu 24.04 has no SDL 3
       - name: Cache SDL 3
         id: sdl3
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: sdl3
           key: sdl3-ubuntu-24.04-${{ env.SDL3_VERSION }}
@@ -75,10 +75,16 @@ jobs:
         run: python3 tools/ci_checksum.py AppDir/usr/bin 42:1:568891 7:1:625545 42:4:136088
       - name: Package
         run: |
-          for tool in linuxdeploy linuxdeploy-plugin-qt linuxdeploy-plugin-appimage; do
-            curl -fsSL -o "$tool" "https://github.com/linuxdeploy/$tool/releases/download/continuous/$tool-x86_64.AppImage"
+          # Fixed versions; the checksum must be changed together with the version
+          while read -r tool version checksum; do
+            curl -fsSL -o "$tool" "https://github.com/linuxdeploy/$tool/releases/download/$version/$tool-x86_64.AppImage"
+            echo "$checksum  $tool" | sha256sum --check
             chmod +x "$tool"
-          done
+          done <<'TOOLS'
+          linuxdeploy 1-alpha-20251107-1 c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
+          linuxdeploy-plugin-qt 1-alpha-20250213-1 15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724
+          linuxdeploy-plugin-appimage 1-alpha-20250213-1 992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3
+          TOOLS
           cp planet/AUTHORS planet/COPYING licenses/LGPL.txt Credits.txt TRADEMARK AppDir/usr/share/games/openclonk/
           printf "Nightly build of https://github.com/%s\nCommit %s from %s.\n\n'Clonk' is a registered trademark of Matthes Bender.\n" \
             "${{ github.repository }}" "$(git rev-parse --short=9 HEAD)" "$(git show -s --format=%cs HEAD)" > AppDir/usr/share/games/openclonk/NIGHTLY.txt
@@ -122,7 +128,7 @@ jobs:
           done
           ls squashfs-root/usr/plugins/platforms
           ls squashfs-root/usr/share/games/openclonk
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux
           path: OpenClonk-nightly-linux-x86_64.AppImage
@@ -135,14 +141,14 @@ jobs:
     env:
       EMSDK_VERSION: "7.0.4"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build zlib1g-dev
       - name: Cache Emscripten SDK
         id: emsdk
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: emsdk
           key: emsdk-ubuntu-${{ env.EMSDK_VERSION }}
@@ -173,7 +179,7 @@ jobs:
             "${{ github.repository }}" "$(git rev-parse --short=9 HEAD)" "$(git show -s --format=%cs HEAD)" > "$dist/NIGHTLY.txt"
           (cd dist && zip -rq ../OpenClonk-nightly-web.zip OpenClonk-web)
           du -sh "$dist" OpenClonk-nightly-web.zip
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web
           path: OpenClonk-nightly-web.zip
@@ -185,8 +191,11 @@ jobs:
     # keeps its file from the previous nightly.
     if: always() && needs.check.outputs.build == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    # Only this job may change the release
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true

@@ -75,6 +75,9 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 - **Main and startup menus:** keep the OpenClonk background and logo. Navigation belongs to the rail; dialogs do not add their own row of navigation buttons.
 - **Scenario, network, player, mods and settings:** use Regular/Strong surfaces for lists and forms, clear selected rows, readable descriptions and large open/join/save actions. No parchment pages or high-contrast white pages inside the menu layer.
 - **Symbols:** menus use the line symbols of `StartupSymbol` (`src/gui/C4StartupRail.cpp`) instead of painted icons. Icons and icon buttons with a standard icon that has a symbol show it automatically inside menus; `StartupSymbol::AsIcon` gives any other symbol. An option that is switched on has the Selection background; one that is switched off is dimmed and crossed out, so the state does not depend on color alone.
+- **One set of symbols everywhere:** the icon sheets in `planet/Graphics.ocg` and the symbols of the HUD, goals, rules, scoreboard and object menus have the same line style. `tools/icon/render_symbols.py` draws all of them; change the script and run it, never edit the PNGs. Lines are Primary text with a soft shadow, as symbols also stand directly on the game. Color only carries a meaning: Accent for selected or switched on, green for allowed, buy and in, red for forbidden, sell and out, gold for money, stars and marks. A small sign at the lower right changes the meaning of a symbol (check, cross, plus, question mark, clock).
+- **What is not a symbol:** pictures that show something of the game world (items, structures, vehicles, animals, plants, minerals, liquids, portraits of persons) stay as they are, also in menus. A symbol must not look like an object that can be picked up.
+- **Parchment is no longer used** for goals and rules. New goals and rules get a line symbol on a transparent background.
 - **Scenario lists:** every entry has a tile. Folders, books, saved games and numbers are symbols in Accent; the artwork of a scenario is shown unchanged on the tile.
 - **Mods:** a picture stands for a scenario, a cube for objects, a box for any other mod; the same symbols name the tags in the details. If the details do not fit below each other, facts and tags stand side by side.
 - **Network games:** the list has two groups, first games in the same Wi-Fi, then games on the internet. An entry with the state of the search heads each group. A game with another version is grayed out and says which version is needed.
@@ -108,6 +111,7 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `src/gui/C4GameLobby.cpp` contains the lobby and its compact layout.
 - `src/gui/C4StartupRail.cpp` contains the navigation rail, the cards and chips of the home screen and the line symbols.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
+- `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview.
 - `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
 
 ## Research sources

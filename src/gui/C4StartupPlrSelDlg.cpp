@@ -181,8 +181,8 @@ void C4StartupPlrSelDlg::PlayerListItem::Load(const std::string &rsFilename)
 	else
 	{
 		// no custom icon: create default by player color
-		fctIcon.Create(iHeight,iHeight);
-		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
+		fctIcon.Create(4 * iHeight, 4 * iHeight); // large, so it stays sharp on touch devices
+		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, 0xff000000 | Core.PrefColorDw);
 	}
 	GrabIcon(fctIcon);
 	// done loading
@@ -229,8 +229,8 @@ void C4StartupPlrSelDlg::PlayerListItem::UpdateCore(C4PlayerInfoCore & NewCore)
 	{
 		fHasCustomIcon = false;
 		int32_t iHeight = GetBounds().Hgt;
-		C4FacetSurface fctIcon; fctIcon.Create(iHeight,iHeight);
-		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
+		C4FacetSurface fctIcon; fctIcon.Create(4 * iHeight, 4 * iHeight); // large, so it stays sharp on touch devices
+		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, 0xff000000 | Core.PrefColorDw);
 		GrabIcon(fctIcon);
 	}
 	// update in selection

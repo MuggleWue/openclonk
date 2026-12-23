@@ -90,6 +90,14 @@ game's own models by tools/icon/render_app_icon.py. The Android icon is in
 android/app/src/main/res; icons in the sizes for iOS/iPadOS and SailfishOS are
 in packaging/icons for use by those app packages.
 
+Symbols
+-------
+All symbols in the menus and in the game share one line style on every
+platform: goals, rules, the display during the game, buttons and settings.
+They are drawn by tools/icon/render_symbols.py (needs Python 3 and Pillow);
+change that script instead of the pictures. Pictures of things in the game,
+such as tools, animals or buildings, are not symbols and stay as they are.
+
 Playing in the same Wi-Fi
 -------------------------
 Two or more devices in the same Wi-Fi or local network can play together, also

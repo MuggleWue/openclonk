@@ -64,6 +64,9 @@ bool C4MainMenu::InitRefSym(const C4Facet &fctSymbol, const char *szEmpty, int32
 	return true;
 }
 
+// Symbols that are composed for an entry are drawn larger than C4SymbolSize, so they stay sharp on touch devices.
+static const int32_t MenuSymbolPixels = 4 * C4SymbolSize;
+
 bool C4MainMenu::ActivateNewPlayer(int32_t iPlayer)
 {
 	// league or replay game
@@ -72,9 +75,7 @@ bool C4MainMenu::ActivateNewPlayer(int32_t iPlayer)
 	if (C4Game::Active().Players.GetCount() >= C4Game::Active().Parameters.MaxPlayers) return false;
 
 	// Menu symbol/init
-	if (C4Application::Instance().GraphicsResource.fctPlayerClr.Surface)
-		C4Application::Instance().GraphicsResource.fctPlayerClr.Surface->SetClr(0xff);
-	InitRefSym(C4Application::Instance().GraphicsResource.fctPlayerClr, LoadResStr("IDS_MENU_NOPLRFILES"), iPlayer);
+	InitRefSym(C4GUI::Icon::GetIconFacet(C4GUI::Ico_AddPlr), LoadResStr("IDS_MENU_NOPLRFILES"), iPlayer);
 	for (DirectoryIterator iter(C4Config::Active().General.UserDataPath.c_str()); *iter; ++iter)
 		if (WildcardMatch("*.ocp", *iter))
 		{
@@ -133,7 +134,7 @@ bool C4MainMenu::DoRefillInternal(bool &rfRefilled)
 			if (pPlr != pPlayer) if (!pPlr->IsInvisible())
 				{
 					// Symbol
-					fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+					fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 					pPlayer->DrawHostility(fctSymbol,iIndex);
 					// Message
 					std::string sMsg;
@@ -185,7 +186,7 @@ bool C4MainMenu::DoRefillInternal(bool &rfRefilled)
 				break;
 			}
 			// create team symbol: Icon spec if specified; otherwise flag for empty and crew for nonempty team
-			fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+			fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 			const char *szIconSpec = pTeam ? pTeam->GetIconSpec() : nullptr;
 			bool fHasIcon = false;
 			if (szIconSpec && *szIconSpec)
@@ -223,7 +224,7 @@ bool C4MainMenu::DoRefillInternal(bool &rfRefilled)
 		if (!pVP) return false;
 		int32_t iInitialSelection = 0;
 		// Add free view
-		AddRefSym(LoadResStr("IDS_MSG_FREEVIEW"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Star), "Observe:Free", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MSG_FREELYSCROLLAROUNDTHEMAP"));
+		AddRefSym(LoadResStr("IDS_MSG_FREEVIEW"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_View), "Observe:Free", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MSG_FREELYSCROLLAROUNDTHEMAP"));
 		// Add players
 		C4Player *pPlr; int32_t iIndex;
 		for (iIndex=0; (pPlr = C4Game::Active().Players.GetByIndex(iIndex)); iIndex++)
@@ -232,7 +233,7 @@ bool C4MainMenu::DoRefillInternal(bool &rfRefilled)
 			if (!pPlr->IsInvisible())
 			{
 				// Symbol
-				fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+				fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 				C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctSymbol, true, pPlr->ColorDw);
 				// Message
 				uint32_t dwClr = pPlr->ColorDw;
@@ -309,7 +310,9 @@ bool C4MainMenu::ActivateGoals(int32_t iPlayer, bool fDoActivate)
 		InitRefSym(C4Application::Instance().GraphicsResource.fctMenu.GetPhase(4),LoadResStr("IDS_MENU_CPGOALS"),iPlayer);
 		SetAlignment(C4MN_Align_Right | C4MN_Align_Top);
 		SetPermanent(false);
-		fctGF.Set(nullptr, C4SymbolSize-C4Application::Instance().GraphicsResource.fctCaptain.Wdt-2, 2, C4Application::Instance().GraphicsResource.fctCaptain.Wdt, C4Application::Instance().GraphicsResource.fctCaptain.Hgt);
+		// top right corner
+		const float size = MenuSymbolPixels * 0.45f;
+		fctGF.Set(nullptr, MenuSymbolPixels - size, 0, size, size);
 	}
 	// determine if the goals are fulfilled - do the calls even if the menu is not to be opened to ensure synchronization
 	C4IDList GoalList, FulfilledGoalList;
@@ -323,7 +326,7 @@ bool C4MainMenu::ActivateGoals(int32_t iPlayer, bool fDoActivate)
 			if ((idGoal = GoalList.GetID(i, &cnt)))
 				if ((pDef = C4Id2Def(idGoal)))
 				{
-					fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+					fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 					// 2do: If an object instance is known, draw the object instead?
 					// this would allow us to do dynamic pictures and overlays; e.g. draw the actual, required settlement score
 					// for settlement score goals
@@ -332,7 +335,7 @@ bool C4MainMenu::ActivateGoals(int32_t iPlayer, bool fDoActivate)
 					if (FulfilledGoalList.GetIDCount(idGoal))
 					{
 						fctGF.Surface=fctSymbol.Surface;
-						C4Application::Instance().GraphicsResource.fctCaptain.Draw(fctGF);
+						C4GUI::Icon::GetIconFacet(C4GUI::Ico_Confirmed).Draw(fctGF);
 					}
 					std::string Command = FormatString("Player:Goal:%s", idGoal.ToString());
 					Add(pDef->GetName(),fctSymbol,Command.c_str(),C4MN_Item_NoCount,nullptr,"");
@@ -357,7 +360,7 @@ bool C4MainMenu::ActivateRules(int32_t iPlayer)
 	for (cnt=0; (idGoal=C4Game::Active().Objects.GetListID(C4D_Rule,cnt)); cnt++)
 		if ((pDef=C4Id2Def(idGoal)))
 		{
-			fctSymbol.Create(C4SymbolSize,C4SymbolSize); pDef->Draw(fctSymbol);
+			fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); pDef->Draw(fctSymbol);
 			Command = FormatString("Player:Rule:%s", idGoal.ToString());
 			Add(pDef->GetName(),fctSymbol,Command.c_str(),C4MN_Item_NoCount,nullptr,"");
 		}
@@ -488,9 +491,9 @@ bool C4MainMenu::ActivateClient(int32_t iPlayer)
 	C4FacetSurface fctSymbol;
 	InitRefSym(C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), LoadResStr("IDS_MENU_DISCONNECTFROMSERVER"), iPlayer, C4MN_Extra_None, 0, 0, C4MN_Style_Context);
 	SetAlignment(C4MN_Align_Right | C4MN_Align_Top);
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,3,0);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,3,0);
 	Add(LoadResStr("IDS_BTN_YES"), fctSymbol, "Part");
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,1,0);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,1,0);
 	Add(LoadResStr("IDS_BTN_NO"), fctSymbol, "");
 	SetCloseCommand("ActivateMenu:Main");
 	return true;
@@ -501,9 +504,9 @@ bool C4MainMenu::ActivateSurrender(int32_t iPlayer)
 	C4FacetSurface fctSymbol;
 	InitRefSym(C4GUI::Icon::GetIconFacet(C4GUI::Ico_Surrender), LoadResStr("IDS_MENU_SURRENDER"), iPlayer, C4MN_Extra_None, 0, 0, C4MN_Style_Context);
 	SetAlignment(C4MN_Align_Right | C4MN_Align_Top);
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,3,0);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,3,0);
 	Add(LoadResStr("IDS_BTN_YES"), fctSymbol, "Surrender");
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,1,0);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,1,0);
 	Add(LoadResStr("IDS_BTN_NO"), fctSymbol, "");
 	SetCloseCommand("ActivateMenu:Main");
 	return true;
@@ -564,7 +567,7 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 	C4Player *pPlr = C4Game::Active().Players.Get(iPlayer);
 	// Menu symbol/init
 	C4FacetSurface fctSymbol;
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 	C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol, true, 1, 1);
 	Init(fctSymbol, LoadResStr(pPlr ? "IDS_MENU_CPMAIN" : "IDS_MENU_OBSERVER"), iPlayer, C4MN_Extra_None, 0, 0, C4MN_Style_Context);
 	SetAlignment(C4MN_Align_Right | C4MN_Align_Top);
@@ -599,7 +602,7 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 	// Player join
 	if ((C4Game::Active().Players.GetCount() < C4Game::Active().Parameters.MaxPlayers) && !C4Game::Active().Parameters.isLeague())
 	{
-		AddRefSym(LoadResStr("IDS_MENU_CPNEWPLAYER"),C4Application::Instance().GraphicsResource.fctPlayerClr.GetPhase(),"ActivateMenu:NewPlayer",C4MN_Item_NoCount,nullptr,LoadResStr("IDS_MENU_CPNEWPLAYERINFO"));
+		AddRefSym(LoadResStr("IDS_MENU_CPNEWPLAYER"),C4GUI::Icon::GetIconFacet(C4GUI::Ico_AddPlr),"ActivateMenu:NewPlayer",C4MN_Item_NoCount,nullptr,LoadResStr("IDS_MENU_CPNEWPLAYERINFO"));
 	}
 	// Save game (player menu only - should we allow saving games with no players in it?)
 	if (pPlr && (!C4Application::Instance().Network.isEnabled() || C4Application::Instance().Network.isHost()))
@@ -616,14 +619,14 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 	{
 		const bool fNetwork = C4Application::Instance().Network.isEnabled();
 		if (C4Game::Active().Scoreboard.CanBeShown())
-			AddRefSym(LoadResStr("IDS_MNU_SCOREBOARD"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Star), "Scoreboard", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MNU_SCOREBOARD"));
+			AddRefSym(LoadResStr("IDS_MNU_SCOREBOARD"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Ex_League), "Scoreboard", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MNU_SCOREBOARD"));
 		if (fNetwork)
 		{
 			AddRefSym(LoadResStr("IDS_DLG_CHAT"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Ex_Comment), "Chat", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_DLGTIP_CHAT"));
 			AddRefSym(LoadResStr("IDS_NET_CAPTION"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Host), "Connections", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_NET_CAPTION"));
 		}
 		if (!fNetwork || C4Application::Instance().Network.isHost() || C4Game::Active().Parameters.isLeague())
-			AddRefSym(LoadResStr("IDS_MNU_PAUSE"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Wait), "Pause", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_PAUSETHEGAME"));
+			AddRefSym(LoadResStr("IDS_MNU_PAUSE"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Pause), "Pause", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_PAUSETHEGAME"));
 	}
 	// Disconnect
 	if (C4Application::Instance().Network.isEnabled())
@@ -651,7 +654,7 @@ bool C4MainMenu::ActivateHostility(int32_t iPlayer)
 {
 	// Init menu
 	C4FacetSurface fctSymbol;
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+	fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 	C4Application::Instance().GraphicsResource.fctMenu.GetPhase(7).Draw(fctSymbol);
 	Init(fctSymbol, LoadResStr("IDS_MENU_CPATTACK"), iPlayer, C4MN_Extra_None, 0, C4MN_Hostility);
 	SetAlignment(C4MN_Align_Right | C4MN_Align_Top);

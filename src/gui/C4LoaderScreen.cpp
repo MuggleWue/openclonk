@@ -20,13 +20,14 @@
 #include "game/C4Game.h"
 #include "config/C4Reloc.h"
 #include "c4group/C4Language.h"
+#include "gui/C4Gui.h"
 #include "gui/C4LoaderScreen.h"
 
 #include "c4group/C4Components.h"
 #include "c4group/C4GroupSet.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
-#include "lib/C4LogBuf.h"
+#include "lib/C4Markup.h"
 #include "lib/C4Random.h"
 
 
@@ -114,7 +115,69 @@ void C4LoaderScreen::SeekLoaderScreens(C4Group &rFromGrp, const std::string &wil
 	}
 }
 
-void C4LoaderScreen::Draw(C4Facet &cgo, Flag options, int iProgress, C4LogBuffer *pLog, int Process)
+const char *C4LoaderScreen::GetStepText(int32_t progress)
+{
+	// The values are those C4Game passes to SetInitProgress.
+	if (progress < 12) return LoadResStr("IDS_MSG_LOADPREPARE");
+	if (progress < 60) return LoadResStr("IDS_MSG_LOADOBJECTS");
+	if (progress < 88) return LoadResStr("IDS_MSG_LOADLANDSCAPE");
+	if (progress < 97) return LoadResStr("IDS_MSG_LOADWORLD");
+	return LoadResStr("IDS_MSG_LOADREADY");
+}
+
+void C4LoaderScreen::DrawProgress(C4Facet &cgo, int32_t progress)
+{
+	namespace Design = C4GUI::MenuDesign;
+	auto &graphics = C4Application::Instance().GraphicsResource;
+	C4Draw *draw = C4Application::Instance().pDraw;
+	CStdFont &title_font = graphics.FontCaption, &text_font = graphics.FontRegular;
+	progress = Clamp<int32_t>(progress, 0, 100);
+
+	// One surface at the bottom center, so that the artwork stays visible
+	const int32_t margin = 20, padding = 18, spacing = 8, bar_height = 10;
+	const int32_t wdt = std::min<int32_t>(cgo.Wdt - 2 * margin, 560);
+	const int32_t text_wdt = wdt - 2 * padding;
+	if (text_wdt <= 0) return;
+	std::string title = C4Game::Active().ScenarioTitle;
+	C4Markup::StripMarkup(title);
+	const int32_t title_height = title.empty() ? 0 : title_font.GetLineHeight() + spacing / 2;
+	const int32_t hgt = 2 * padding + title_height + text_font.GetLineHeight() + spacing + bar_height;
+	const int32_t x = cgo.X + (cgo.Wdt - wdt) / 2, y = cgo.Y + cgo.Hgt - margin - hgt;
+
+	// The loading screen is drawn outside of the regular frames
+	draw->BeginGlassFrame();
+	Design::DrawGlass(cgo.Surface, x, y, wdt, hgt, Design::PanelStrong, Design::Stroke, 20.0f);
+
+	int32_t line_y = y + padding;
+	if (!title.empty())
+	{
+		// Shorten titles that do not fit, by whole UTF-8 characters
+		if (title_font.GetTextWidth(title.c_str(), false) > text_wdt)
+		{
+			while (!title.empty() && title_font.GetTextWidth((title + "...").c_str(), false) > text_wdt)
+			{
+				while (title.size() > 1 && (title.back() & 0xc0) == 0x80) title.pop_back();
+				title.pop_back();
+			}
+			title += "...";
+		}
+		draw->TextOut(title.c_str(), title_font, 1.0f, cgo.Surface, x + padding, line_y, Design::TextPrimary, ALeft, false);
+		line_y += title_height;
+	}
+	draw->TextOut(GetStepText(progress), text_font, 1.0f, cgo.Surface, x + padding, line_y, Design::TextPrimary, ALeft, false);
+	draw->TextOut(FormatString("%d%%", static_cast<int>(progress)).c_str(), text_font, 1.0f, cgo.Surface, x + wdt - padding, line_y, Design::TextPrimary, ARight, false);
+	line_y += text_font.GetLineHeight() + spacing;
+
+	Design::DrawInset(cgo.Surface, x + padding, line_y, text_wdt, bar_height, Design::Button, Design::SpecularSoft, bar_height / 2.0f);
+	if (progress > 0)
+	{
+		// Never narrower than its round ends
+		const float fill_wdt = std::max<float>(bar_height, text_wdt * progress / 100.0f);
+		Design::DrawInset(cgo.Surface, x + padding, line_y, fill_wdt, bar_height, Design::Accent, Design::Specular, bar_height / 2.0f);
+	}
+}
+
+void C4LoaderScreen::Draw(C4Facet &cgo, Flag options, int32_t progress)
 {
 	// simple black screen loader?
 	if (fBlackScreen || options == Flag::BLACK)
@@ -122,72 +185,6 @@ void C4LoaderScreen::Draw(C4Facet &cgo, Flag options, int iProgress, C4LogBuffer
 		C4Application::Instance().pDraw->FillBG();
 		return;
 	}
-	// cgo.X/Y is assumed 0 here...
-	// fixed positions for now
-	int iHIndent=20;
-	int iVIndent=20;
-	int iLogBoxHgt=84;
-	int iLogBoxMargin=2;
-	int iVMargin=5;
-	int iProgressBarHgt=15;
-	CStdFont &LogFont=C4Application::Instance().GraphicsResource.FontTiny, &rProgressBarFont=C4Application::Instance().GraphicsResource.FontRegular;
-	CStdFont &TitleFont = C4Application::Instance().GraphicsResource.FontTitle;
-	float fLogBoxFontZoom=1.0f;
-
-	if (options & Flag::BACKGROUND) {
-		// Background (loader)
-		fctBackground.DrawFullScreen(cgo);
-	}
-
-	if (options & Flag::TITLE) {
-		// draw scenario title
-		C4Application::Instance().pDraw->StringOut(C4Game::Active().ScenarioTitle.c_str(), TitleFont, 1.0f, cgo.Surface, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt - iVMargin - TitleFont.GetFontHeight(), 0xdddddddd, ARight, false);
-	}
-
-	if (options & Flag::PROGRESS) {
-		// draw progress bar
-		C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin, 0xb0000000);
-		int iProgressBarWdt = cgo.Wdt - iHIndent * 2 - 2;
-		if (C4Application::Instance().GraphicsResource.fctProgressBar.Surface)
-		{
-			C4Application::Instance().GraphicsResource.fctProgressBar.DrawX(cgo.Surface, iHIndent + 1, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt + 1, iProgressBarWdt*iProgress / 100, iProgressBarHgt - 2);
-		}
-		else
-		{
-			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, iHIndent + 1, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt + 1, iHIndent + 1 + iProgressBarWdt*iProgress / 100, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - 1, 0xb0ff0000);
-		}
-		C4Application::Instance().pDraw->StringOut(FormatString("%i%%", iProgress).c_str(), rProgressBarFont, 1.0f, cgo.Surface,
-			cgo.Wdt / 2, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - rProgressBarFont.GetFontHeight() / 2 - iProgressBarHgt / 2, 0xffffffff,
-			ACenter, true);
-	}
-
-	if (options & Flag::LOG) {
-		// draw log box
-		if (pLog)
-		{
-			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent, 0x7f000000);
-			int iLineHgt = int(fLogBoxFontZoom*LogFont.GetLineHeight()); if (!iLineHgt) iLineHgt = 5;
-			int iLinesVisible = (iLogBoxHgt - 2 * iLogBoxMargin) / iLineHgt;
-			int iX = iHIndent + iLogBoxMargin;
-			int iY = cgo.Hgt - iVIndent - iLogBoxHgt + iLogBoxMargin;
-			int32_t w, h;
-			for (int i = -iLinesVisible; i < 0; ++i)
-			{
-				const char *szLine = pLog->GetLine(i, nullptr, nullptr, nullptr);
-				if (!szLine || !*szLine) continue;
-				LogFont.GetTextExtent(szLine, w, h, true);
-				C4Application::Instance().pDraw->TextOut(szLine, LogFont, fLogBoxFontZoom, cgo.Surface, iX, iY);
-				iY += h;
-			}
-
-			if (options & Flag::PROCESS) {
-				// append process text
-				if (Process)
-				{
-					iY -= h; iX += w;
-					C4Application::Instance().pDraw->TextOut(FormatString("%i%%", (int)Process).c_str(), LogFont, fLogBoxFontZoom, cgo.Surface, iX, iY);
-				}
-			}
-		}
-	}
+	if (options & Flag::BACKGROUND) fctBackground.DrawFullScreen(cgo);
+	if (options & Flag::PROGRESS) DrawProgress(cgo, progress);
 }

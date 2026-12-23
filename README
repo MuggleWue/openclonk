@@ -77,6 +77,7 @@ OpenClonk writes game messages, errors and crash information to OpenClonk.log
 in the user data directory. Log entries are appended across launches so that
 crash details remain available after a restart. Android uncaught runtime
 exceptions are appended to the same active log as native crash handler output.
+Log messages are not shown on the loading screen.
 Open Settings > Log to view or reload the current log and to export the complete
 file. Desktop exports are written to OpenClonk-export.log in the user data
 directory. On Android, the system save dialog lets the user choose the download

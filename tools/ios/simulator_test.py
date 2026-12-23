@@ -134,7 +134,7 @@ def test_device(name, device, app_path, language, screenshots, checksum):
             seed, length, expected = checksum.split(":")
             scenario = user_data / "ProfileSlice.ocs"
             shutil.copytree(REPO / "planet/Tests.ocf/ProfileSlice.ocs", scenario, dirs_exist_ok=True)
-            app.start("--nonetwork", "--unthrottled", f"--seed={seed}", f"--scenpar=Length={length}", scenario)
+            app.start("--editor", "--nonetwork", "--unthrottled", f"--seed={seed}", f"--scenpar=Length={length}", scenario)
             app.wait("the test game", lambda s: s.get("is_running"), 120)
             app.ask("resume")  # (without a player, games start paused)
             deadline = time.monotonic() + 300

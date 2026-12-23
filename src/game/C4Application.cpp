@@ -668,6 +668,10 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 #endif
 
 	// Default to editor if scenario given, player mode otherwise
+#ifdef OC_PLATFORM_MOBILE
+	// (there is no editor on phones and tablets)
+	if (isEditor == 2) isEditor = false;
+#endif
 	if (isEditor == 2)
 		isEditor = !C4Game::Active().ScenarioFilename.empty() && !C4Config::Active().General.OpenScenarioInGameMode;
 

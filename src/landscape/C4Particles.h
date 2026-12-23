@@ -450,11 +450,11 @@ class C4ParticleSystem
 #endif
 
 private:
-	// contains an array with indices for vertices, separated by a primitive restart index
+	// contains an array with the vertex indices of two triangles for each particle
 	unsigned int ibo;
 	size_t ibo_size;
 	std::list<C4ParticleList> particleLists;
-	void PreparePrimitiveRestartIndices(uint32_t forSize);
+	void PrepareIndices(size_t forAmount);
 
 	CStdCSec particleListAccessMutex;
 #ifndef OC_PLATFORM_WEB
@@ -470,6 +470,8 @@ private:
 	C4ParticleList *globalParticles;
 
 public:
+	static constexpr size_t IndicesPerParticle = 6;
+
 	C4ParticleSystem();
 	~C4ParticleSystem();
 	// called to allow the particle system the simulation of another step

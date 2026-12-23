@@ -306,6 +306,8 @@ bool C4MessageInput::IsTypeIn()
 
 bool C4MessageInput::ProcessInput(const char *szText)
 {
+	// The player gets to see the answer
+	C4LogOnScreen on_screen;
 	// helper variables
 	std::string SayText;
 	C4ControlMessageType eMsgType;

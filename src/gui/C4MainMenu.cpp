@@ -19,6 +19,7 @@
 #include "C4Include.h"
 #include "config/C4Config.h"
 #include "game/C4Game.h"
+#include "game/C4GraphicsSystem.h"
 #include "c4group/C4Language.h"
 #include "gui/C4MainMenu.h"
 #include "gui/C4HelpDlg.h"
@@ -554,6 +555,9 @@ bool C4MainMenu::ActivateDisplay(int32_t iPlayer, int32_t selection)
 	// Clock
 	if (!C4Application::Instance().isEditor)
 		AddRefSym(LoadResStr("IDS_MNU_CLOCK"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(15 + C4Config::Active().Graphics.ShowClock), "Display:Clock", C4MN_Item_NoCount);
+	// Log
+	if (!C4Application::Instance().isEditor)
+		AddRefSym(LoadResStr("IDS_MNU_LOG"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(23 + C4Config::Active().Graphics.ShowLog), "Display:Log", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_DESC_SHOWLOG"));
 	// Restore selection
 	SetSelection(selection, false, true);
 	// Go back to options menu on close
@@ -829,6 +833,8 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		if (SEqual(szCommand + 8, "ClonkNames")) C4Config::Active().Graphics.ShowCrewCNames = !C4Config::Active().Graphics.ShowCrewCNames;
 		// Clock
 		if (SEqual(szCommand + 8, "Clock")) C4Config::Active().Graphics.ShowClock = !C4Config::Active().Graphics.ShowClock;
+		// Log
+		if (SEqual(szCommand + 8, "Log")) C4Application::Instance().GraphicsSystem.MessageBoard->ToggleLog();
 		// Reopen with updated options
 		ActivateDisplay(Player, GetSelection());
 		return true;

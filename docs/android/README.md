@@ -142,6 +142,10 @@ latest part is displayed; the saved file is complete.
   60 % of the usual rate or a frame takes 250 ms or longer, and a `[PERF]` summary every
   minute: average and lowest FPS, frame time percentiles, processor use, memory
   and number of objects.
+- During the game, log lines are not shown at the left of the screen unless
+  `ShowLog` is set (**Settings > Graphics**, or Options > Display in the player
+  menu). Lines logged while a `C4LogOnScreen` exists are always shown: chat and
+  answers to the player's own input.
 - At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
 
 **Settings > Log > Network games** shows `OpenClonk-Network.log`, written by

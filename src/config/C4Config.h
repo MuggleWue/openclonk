@@ -109,6 +109,7 @@ public:
 	int32_t MenuTransparency;
 	int32_t UpperBoard;
 	int32_t ShowClock;
+	int32_t ShowLog; // show log messages at the left during the game (chat is always shown)
 	int32_t ResX,ResY;
 	int32_t WindowX,WindowY;
 	int32_t RefreshRate;	// monitor vertical refresh rate

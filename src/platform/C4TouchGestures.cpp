@@ -37,6 +37,7 @@ constexpr float kAimMarkerPt = 34.0f;
 constexpr float kJumpButtonPt = 34.0f;      // radius
 constexpr float kJumpButtonEdgePt = 76.0f;  // from its centre to the edges of the screen
 constexpr float kJumpButtonSlackPt = 6.0f;  // touches just beside it count, too
+constexpr float kSteerPt = 24.0f;           // the finger or the stick has to move this far to take over the aim
 constexpr uint64_t kTapMs = 280;
 constexpr uint64_t kUseDelayMs = 190;     // time to tell a fling from holding
 constexpr uint64_t kPickUpDelayMs = 380;
@@ -484,15 +485,71 @@ void C4TouchGestures::FlushTap()
 
 void C4TouchGestures::StartUse(Finger &finger)
 {
+	steer_ready_ = steering_ = false;
 	SetAim(finger.x, finger.y);
 	finger.using_item = Send({"Use"}, true);
 }
 
-void C4TouchGestures::Fling(const Finger &finger)
+void C4TouchGestures::AimFromClonk(float dx, float dy) const
 {
 	C4Viewport *viewport = nullptr;
 	auto *player = GetPlayer(&viewport);
 	if (!player || !player->Cursor) return;
+	const float distance = std::max(std::hypot(dx, dy), 1.0f);
+	float x, y;
+	viewport->GameToWindow(player->Cursor->GetX(), player->Cursor->GetY(), x, y);
+	const C4Rect out = viewport->GetOutputRect();
+	const float reach = Points(120);
+	SetAim(out.x + x + dx / distance * reach, out.y + y + dy / distance * reach);
+}
+
+void C4TouchGestures::UpdateSteering(const Finger &action)
+{
+	// Digging ignores the walking direction, so the stick steers it instead.
+	auto *player = GetPlayer();
+	C4Object *item = player && player->Cursor ? player->Cursor->Call("~GetUsedObject").getObj() : nullptr;
+	if (!item || !item->Call("~IsSteeredByMovement"))
+	{
+		steer_ready_ = steering_ = false;
+		return;
+	}
+	const Finger *stick = FindRole(Role::Movement);
+	if (stick && (stick->move != MoveState::Walking || Distance(stick->start_x, stick->start_y, stick->x, stick->y) <= Points(kRestPt)))
+		stick = nullptr;
+	// The stick and the finger both can aim. Whichever was moved last does, also after the stick was let go.
+	const bool was_steering = steering_;
+	if (!steer_ready_)
+		steering_ = stick;
+	else if (steering_)
+		steering_ = Distance(action.x, action.y, aim_from_x_, aim_from_y_) <= Points(kSteerPt);
+	else if (stick)
+		steering_ = stick->down_time != stick_time_ || Distance(stick->x, stick->y, stick_from_x_, stick_from_y_) > Points(kSteerPt);
+	if (!steer_ready_ || steering_ != was_steering)
+	{
+		aim_from_x_ = action.x;
+		aim_from_y_ = action.y;
+		stick_time_ = stick ? stick->down_time : 0;
+		stick_from_x_ = stick ? stick->x : 0;
+		stick_from_y_ = stick ? stick->y : 0;
+	}
+	steer_ready_ = true;
+	if (steering_ && stick)
+	{
+		steer_x_ = stick->x - stick->start_x;
+		steer_y_ = stick->y - stick->start_y;
+	}
+}
+
+void C4TouchGestures::AimUse(const Finger &finger) const
+{
+	if (steering_)
+		AimFromClonk(steer_x_, steer_y_);
+	else
+		SetAim(finger.x, finger.y);
+}
+
+void C4TouchGestures::Fling(const Finger &finger)
+{
 	const float dx = finger.x - finger.start_x, dy = finger.y - finger.start_y;
 	const float distance = std::max(std::hypot(dx, dy), 1.0f);
 	if (dy > distance * 0.85f)
@@ -502,11 +559,7 @@ void C4TouchGestures::Fling(const Finger &finger)
 		return;
 	}
 	// The throw starts at the Clonk, wherever on the screen the finger was.
-	float x, y;
-	viewport->GameToWindow(player->Cursor->GetX(), player->Cursor->GetY(), x, y);
-	const C4Rect out = viewport->GetOutputRect();
-	const float reach = Points(120);
-	SetAim(out.x + x + dx / distance * reach, out.y + y + dy / distance * reach);
+	AimFromClonk(dx, dy);
 	Send({"Throw"}, true);
 	Send({"Throw"}, false);
 }
@@ -516,7 +569,7 @@ void C4TouchGestures::EndAction(Finger &finger, bool cancel)
 	if (finger.using_item)
 	{
 		if (cancel) Send({"CancelUse"}, true);
-		SetAim(finger.x, finger.y);
+		AimUse(finger);
 		Send({"Use"}, false);
 		return;
 	}
@@ -785,7 +838,9 @@ void C4TouchGestures::UpdateAim()
 	// The view may move below a resting finger, so this is not only done when the finger moves.
 	const Finger *action = FindRole(Role::Action);
 	const bool aims = action && (action->using_item || (action->aiming && action->moved));
-	if (aims) SetAim(action->x, action->y);
+	if (action && action->using_item) UpdateSteering(*action);
+	else steer_ready_ = steering_ = false;
+	if (aims) AimUse(*action);
 	player->Control.SetTouchAiming(aims || pair_using_);
 }
 
@@ -816,7 +871,7 @@ void C4TouchGestures::Draw(C4Surface *surface) const
 			circle(finger->x, finger->y, Points(28), finger->move == MoveState::Walking ? 0x40ffffff : C4GUI::MenuDesign::Selection, 0xffffffff);
 	}
 	if (const Finger *finger = FindRole(Role::Action))
-		if (finger->using_item || (finger->aiming && finger->moved))
+		if (!steering_ && (finger->using_item || (finger->aiming && finger->moved)))
 			C4GUI::MenuDesign::DrawInset(surface, finger->x - Points(kAimMarkerPt), finger->y - Points(kAimMarkerPt),
 			                             Points(2 * kAimMarkerPt), Points(2 * kAimMarkerPt), 0x10ffffff, 0xffffffff, Points(kAimMarkerPt));
 }

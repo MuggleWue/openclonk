@@ -253,7 +253,7 @@ Name=Werkzeuge
 
 [Shovel]
 Name=Schaufel
-Text=Das wichtigste Werkzeug. Halte Benutzen gedrückt, um in die gezeigte Richtung zu graben. Die Schaufel schafft Erde, Sand und anderen weichen Boden, aber kein Gestein.
+Text=Das wichtigste Werkzeug. Halte Benutzen gedrückt, um in die gezeigte Richtung zu graben. Mit Touch-Steuerung kannst du die Richtung auch mit dem Daumen ändern, mit dem du sonst läufst.||Die Schaufel schafft Erde, Sand und anderen weichen Boden, aber kein Gestein.
 
 [Hammer]
 Name=Hammer

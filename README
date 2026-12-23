@@ -165,7 +165,8 @@ All settings are stored when the settings screen is closed and when a mobile
 system moves the app to the background. Unless a language is chosen in Settings >
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
-left-handed players and turns the jump button off; the resolution and window mode are only offered on desktop
+left-handed players and turns the jump button off (while digging, the movement side
+sets the direction); the resolution and window mode are only offered on desktop
 systems. Name, color, Clonk style and picture of a player are changed in Players >
 Properties. The picture can be any PNG or JPEG file (on Android any photo of the
 photo library), which is then moved, enlarged, rotated and cropped in the game.

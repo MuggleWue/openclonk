@@ -110,6 +110,9 @@ private:
 	void StartUse(Finger &finger);
 	void EndAction(Finger &finger, bool cancel);
 	void Fling(const Finger &finger);
+	void AimFromClonk(float dx, float dy) const; // aims in a direction, wherever the finger is
+	void UpdateSteering(const Finger &action);
+	void AimUse(const Finger &finger) const;
 
 	void StartPair(Finger &a, Finger &b);
 	void MovePair();
@@ -139,6 +142,14 @@ private:
 	uint64_t event_time_ = 0; // time of the finger event that is being handled
 	// A tap in the movement area waits briefly: a second touch turns it into choosing the target.
 	uint64_t pending_tap_time_ = 0;
+
+	// The stick steers items such as the shovel while the action finger uses them.
+	bool steer_ready_ = false;            // the item in use can be steered, and the values below are set
+	bool steering_ = false;               // the stick aims, not the finger
+	float steer_x_ = 0, steer_y_ = 0;     // last direction of the stick
+	float aim_from_x_ = 0, aim_from_y_ = 0;     // where the action finger and the stick were
+	float stick_from_x_ = 0, stick_from_y_ = 0; // when one of them took over the aim
+	uint64_t stick_time_ = 0;             // tells whether the stick was put down anew
 
 	bool pair_moved_ = false;
 	bool pair_using_ = false;             // alternative use while both fingers rest

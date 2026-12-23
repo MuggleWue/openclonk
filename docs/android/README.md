@@ -50,6 +50,11 @@ are density-independent points.
 | Tap with two fingers | Second function of the item |
 | Third finger | Player menu |
 
+While a **shovel** is in use, dragging on the movement side sets the digging
+direction, because digging ignores the walking direction. It stays when the thumb
+lets go, until the finger on the action side moves by 24 points and aims again.
+Items opt in to this with the script function `IsSteeredByMovement`.
+
 The **jump button** in the lower corner of the action side sends the control
 `Jump`, so one hand can walk while the other jumps. It only takes the touches on
 its own circle, never pairs up with another finger, and is hidden while a menu

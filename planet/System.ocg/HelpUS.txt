@@ -253,7 +253,7 @@ Name=Tools
 
 [Shovel]
 Name=Shovel
-Text=The most important tool. Hold use to dig in the direction that you point at. The shovel gets through earth, sand and other soft ground, but not through rock.
+Text=The most important tool. Hold use to dig in the direction that you point at. With touch control, you can also change the direction with the thumb that you walk with.||The shovel gets through earth, sand and other soft ground, but not through rock.
 
 [Hammer]
 Name=Hammer

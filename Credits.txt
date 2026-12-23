@@ -29,6 +29,7 @@ Martin Strohmeier (K-Pone)
 Tobias Zwick (Newton)
 
 <Mobile Versions>
+This version is a fork of OpenClonk, www.openclonk.org
 MuggleWue
 Android: initiative, direction and ongoing development of the app
 iOS / iPadOS and SailfishOS: in preparation

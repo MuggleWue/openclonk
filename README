@@ -1,3 +1,10 @@
+About this version
+==================
+This repository is a fork of OpenClonk (https://github.com/openclonk/openclonk,
+http://www.openclonk.org). It continues the original game with apps for mobile
+devices, a redesigned menu and further changes. All credits and licenses of
+OpenClonk still apply; see COPYING, TRADEMARK and Credits.txt.
+
 Requirements
 ============
 You should be able to build OpenClonk with any C++ compiler that supports

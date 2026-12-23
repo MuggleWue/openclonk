@@ -17,9 +17,9 @@ object GameData {
         return version.isNotEmpty() && stamp.exists() && stamp.readText().trim() == version
     }
 
-    /** Extracts the archive to filesDir/game/ when stale. */
+    /** Extracts the archive to filesDir/game/ when stale. Reports the progress in percent. */
     @Synchronized
-    fun extract(context: Context) {
+    fun extract(context: Context, onProgress: (Int) -> Unit = {}) {
         if (isCurrent(context)) return
         val stamp = stampFile(context)
         stamp.delete()
@@ -27,7 +27,11 @@ object GameData {
         outDir.deleteRecursively()
         outDir.mkdirs()
         val outRoot = outDir.canonicalPath + File.separator
-        ZipInputStream(context.assets.open(ARCHIVE).buffered()).use { zip ->
+        val archive = context.assets.open(ARCHIVE)
+        // For assets, available() is what is left of the whole file.
+        val total = archive.available().coerceAtLeast(1)
+        var progress = 0
+        ZipInputStream(archive.buffered()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val outFile = File(outDir, entry.name)
@@ -42,6 +46,11 @@ object GameData {
                     FileOutputStream(outFile).use { out -> zip.copyTo(out) }
                 }
                 zip.closeEntry()
+                val current = 100 - (archive.available() * 100L / total).toInt()
+                if (current > progress) {
+                    progress = current
+                    onProgress(current)
+                }
             }
         }
         stamp.writeText(version(context))

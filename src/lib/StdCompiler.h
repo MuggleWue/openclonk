@@ -170,7 +170,10 @@ public:
 	virtual size_t getRemainingSize()       const { return SIZE_MAX; }
 	void CheckCount(int64_t iCount, int64_t iMax = INT32_MAX)
 	{
-		if (iCount < 0 || iCount > iMax || (isDeserializer() && static_cast<uint64_t>(iCount) > getRemainingSize()))
+		// (excEOF: when a record is read in parts, the rest may follow)
+		if (iCount >= 0 && iCount <= iMax && isDeserializer() && static_cast<uint64_t>(iCount) > getRemainingSize())
+			excEOF("count is larger than the remaining data");
+		if (iCount < 0 || iCount > iMax)
 			excCorrupt("count out of range");
 	}
 

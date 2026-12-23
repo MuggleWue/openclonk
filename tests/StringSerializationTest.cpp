@@ -169,9 +169,10 @@ TEST(DataSerializationTest, RejectsSizesBeyondTheData)
 	CompileFromBuf<StdCompilerBinRead>(read, packed);
 	EXPECT_EQ(written, read);
 
-	// The data is cut off: the size at the start is larger than what follows
+	// The data is cut off: the size at the start is larger than what follows.
+	// C4Playback relies on this exception, because it reads records in parts.
 	StdBuf cut(packed.getData(), packed.getSize() - 1, true);
-	EXPECT_THROW(CompileFromBuf<StdCompilerBinRead>(read, cut), StdCompiler::Exception);
+	EXPECT_THROW(CompileFromBuf<StdCompilerBinRead>(read, cut), StdCompiler::EOFException);
 	// Must fail without allocating that much
 	uint32_t size = 0xffffffff;
 	StdBuf huge = DecompileToBuf<StdCompilerBinWrite>(mkIntPackAdapt(size));
@@ -185,7 +186,7 @@ TEST(DataSerializationTest, ChecksCounts)
 	comp.Begin();
 	EXPECT_NO_THROW(comp.CheckCount(0));
 	EXPECT_NO_THROW(comp.CheckCount(4));
-	EXPECT_THROW(comp.CheckCount(5), StdCompiler::Exception);
+	EXPECT_THROW(comp.CheckCount(5), StdCompiler::EOFException);
 	EXPECT_THROW(comp.CheckCount(-1), StdCompiler::Exception);
 	EXPECT_THROW(comp.CheckCount(3, 2), StdCompiler::Exception);
 }

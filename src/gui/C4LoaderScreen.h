@@ -27,10 +27,7 @@ public:
 	enum Flag: int {
 		BLACK = 0x00,
 		BACKGROUND = 0x01,
-		TITLE = 0x02,
-		PROGRESS = 0x04,
-		LOG = 0x08,
-		PROCESS = 0x0f,
+		PROGRESS = 0x02, // scenario title, current step and progress bar
 
 		// All of the above
 		ALL = 0xFF
@@ -43,6 +40,8 @@ protected:
 
 	std::map<C4Group*, const std::string> loaders;
 	void SeekLoaderScreens(C4Group &rFromGrp, const std::string &wildcard);
+	void DrawProgress(C4Facet &cgo, int32_t progress);
+	static const char *GetStepText(int32_t progress); // what is loaded at this progress, in plain words
 
 public:
 	C4LoaderScreen();
@@ -50,8 +49,8 @@ public:
 
 	bool Init(std::string szLoaderSpec); // inits and loads from global C4Game-class
 	void SetBlackScreen(bool fIsBlack);  // enabled/disables drawing of loader screen
-	// draw loader screen (does not page flip!)
-	void Draw(C4Facet &cgo, Flag options = Flag::ALL, int iProgress = 0, class C4LogBuffer *pLog = nullptr, int Process = 0);
+	// draw loader screen (does not page flip!). Log messages are only shown in Settings > Log.
+	void Draw(C4Facet &cgo, Flag options = Flag::ALL, int32_t progress = 0);
 };
 
 #endif //INC_C4LoaderScreen

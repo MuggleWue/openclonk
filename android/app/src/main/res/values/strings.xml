@@ -2,6 +2,7 @@
 <resources>
     <string name="start_title" translatable="false">OpenClonk</string>
     <string name="start_loading">Preparing game data…</string>
+    <string name="start_percent" translatable="false">%1$d%%</string>
     <string name="start_error">The game data could not be prepared: %1$s</string>
     <string name="log_export_success">Log saved.</string>
     <string name="log_export_error">The log could not be saved.</string>

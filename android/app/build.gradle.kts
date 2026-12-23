@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -84,8 +85,8 @@ fun depsCurrent(): Boolean {
     val built = File(depsPrefix, "dependencies.sha256")
     if (!built.isFile) return config("openclonkDepsPrefix") != null
     val script = File(repoRoot, "tools/android/build_dependencies.sh").readBytes()
-    val sum = java.security.MessageDigest.getInstance("SHA-256").digest(script)
-        .joinToString("") { "%02x".format(it) }
+    val sum = MessageDigest.getInstance("SHA-256").digest(script)
+        .joinToString("") { eachByte -> "%02x".format(eachByte) }
     return built.readText().trim() == sum
 }
 
@@ -151,8 +152,8 @@ android {
         applicationId = "org.openclonk.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 12
-        versionName = "9.0.11"
+        versionCode = 13
+        versionName = "9.0.12"
 
         externalNativeBuild {
             cmake {

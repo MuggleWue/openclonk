@@ -190,6 +190,7 @@ public:
 	// ready-ness
 	void ResetReady();
 	bool AllClientsReady() const;
+	bool HasInactiveClients() const; // anybody still joining or watching only?
 
 	// activity
 	void UpdateClientActivity();

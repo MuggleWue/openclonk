@@ -198,3 +198,17 @@ TEST(DataSerializationTest, UnusedSections)
 	ReadIni(read, "[Test]\nText=\"a\"\n  [Unknown]\n  Value=1\n    [Deeper]\n    Value=2\n");
 	EXPECT_EQ("a", read.Text);
 }
+
+TEST(StringSerializationTest, BrokenEscapedStrings)
+{
+	StringHolder read;
+	// Control characters must not stop the reader
+	ReadIni(read, "[Test]\nText=\"a\x01z\"\n");
+	EXPECT_EQ("a\x01z", read.Text);
+	// The data ends within the string
+	for (const char *text : { "\"a", "\"a\\", "\"a\x01", "\"a\\x", "\"" })
+	{
+		read.Text.clear();
+		EXPECT_NO_THROW(ReadIni(read, std::string("[Test]\nText=") + text)) << text;
+	}
+}

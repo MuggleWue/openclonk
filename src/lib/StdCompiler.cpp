@@ -917,7 +917,8 @@ char StdCompilerINIRead::ReadEscapedChar()
 	if (*pPos >= 0 && iscntrl((unsigned char)*pPos))
 	{
 		Warn("Nonprintable character found in string: %02x", static_cast<unsigned char>(*pPos));
-		return *pPos;
+		// (always go on, except at the end of the data: the caller waits for the end of the string)
+		return *pPos ? *pPos++ : '\0';
 	}
 	// Not escaped? Just return it
 	if (*pPos != '\\') return *pPos++;
@@ -942,13 +943,16 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read everything that looks like it might be hexadecimal - MSVC does it this way, so do not sue me.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 				{ iCode = iCode * 16 + (isdigit((unsigned char)*pPos) ? *pPos - '0' : *pPos - 'a' + 10); pPos++; }
 			while (isxdigit((unsigned char)*pPos));
 			// Done. Don't bother to check the range (we aren't doing anything mission-critical here, are we?)
 			return char(iCode);
 		}
+	case '\0':
+		// The data ends after the backslash
+		return '\0';
 	default:
 		// Not octal? Let it pass through.
 		if (!isdigit((unsigned char)*pPos) || *pPos >= '8')
@@ -956,7 +960,7 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read it the octal way.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 				{ iCode = iCode * 8 + (*pPos - '0'); pPos++;}
 			while (isdigit((unsigned char)*pPos) && *pPos < '8');

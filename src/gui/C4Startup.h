@@ -40,7 +40,8 @@ enum
     C4StartupAboutAdministration,
     C4StartupAboutArtAndContent,
     C4StartupAboutMusicAndSound,
-    C4StartupAboutContributors
+    C4StartupAboutContributors,
+    C4StartupAboutMobileVersions
 };
 
 // graphics needed only by startup

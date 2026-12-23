@@ -99,6 +99,14 @@ joined. If no game is found, check that the devices are not in a guest network
 and that a firewall does not block UDP port 11114 (search) and the ports 11111
 to 11113 (game). The ports can be changed in Settings > Network.
 
+Safety in network games
+-----------------------
+Only the host can change the game for everyone, and players can only control
+their own Clonks. The connection is not encrypted, though: the password of a
+game and chat messages can be read by others in the same network. Do not use a
+password that you also use elsewhere. Only join games and install mods from
+people you trust.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid

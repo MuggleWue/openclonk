@@ -852,6 +852,12 @@ def clock_monitor(c, clr=WHITE):
     clock(c.sub(.33, .25, .34, .16), clr)
 
 
+def log_monitor(c, clr=WHITE):
+    monitor(c, clr)
+    c.line((.24, .32), (.6, .32), clr=clr)
+    c.line((.24, .5), (.48, .5), clr=clr)
+
+
 def key_cap(c, clr=WHITE, text=None, symbol=None):
     c.line(*rounded(.1, .1, .9, .9, .16), clr=clr, close=True)
     if text:
@@ -1106,9 +1112,9 @@ def define_sheets():
         pad_label("START"), pad_arrow(1, "START"), pad_button("X", ACCENT), pad_button("Y", GOLD)], scales=(1,))
 
     pair = lambda s, **a: [off(s, **a), badge(s, "check", **a)]
-    sheet("Options", 23, 1, 35, [settings, *pair(music), *pair(upper_board), *pair(fps), *pair(name_tag), *pair(name_tag, many=True),
+    sheet("Options", 25, 1, 35, [settings, *pair(music), *pair(upper_board), *pair(fps), *pair(name_tag), *pair(name_tag, many=True),
                                  *pair(mouse), *pair(portrait), *pair(clock_monitor), *pair(headphones),
-                                 *pair(key_cap, symbol=jump), *pair(key_cap, text="A")])
+                                 *pair(key_cap, symbol=jump), *pair(key_cap, text="A"), *pair(log_monitor)])
     sheet("Menu", 10, 3, 35, [save, None, None, None, tinted(star, GOLD, alpha=.5), notes, white_flag, swords, monitor, None,
                               *[lambda c, i=i: slot(c, i, WHITE, ACCENT) for i in range(1, 11)],
                               *[lambda c, i=i: slot(c, i, DIM) for i in range(1, 11)]])

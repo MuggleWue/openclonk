@@ -36,7 +36,7 @@
 
 const int C4LogSize=30000, C4LogMaxLines=1000;
 
-C4MessageBoard::C4MessageBoard() : LogBuffer(C4LogSize, C4LogMaxLines, 0, "  ", false)
+C4MessageBoard::C4MessageBoard() : LogBuffer(C4LogSize, C4LogMaxLines, 0, "  ", false), OnScreenBuffer(C4LogSize, C4LogMaxLines, 0, "  ", false)
 {
 	Delay = -1;
 	Fader = 0;
@@ -52,8 +52,14 @@ C4MessageBoard::C4MessageBoard() : LogBuffer(C4LogSize, C4LogMaxLines, 0, "  ", 
 
 C4MessageBoard::~C4MessageBoard()
 {
-	LogBuffer.Clear();
+	ClearLog();
 	LogBuffer.SetLBWidth(0);
+	OnScreenBuffer.SetLBWidth(0);
+}
+
+const C4LogBuffer &C4MessageBoard::GetShownBuffer() const
+{
+	return C4Config::Active().Graphics.ShowLog ? LogBuffer : OnScreenBuffer;
 }
 
 void C4MessageBoard::Tick()
@@ -85,7 +91,7 @@ void C4MessageBoard::Tick()
 		if (Delay == -1)
 		{
 			// set delay based on msg length
-			const char *szCurrMsg = LogBuffer.GetLine(std::min(-iBackScroll, -1), nullptr, nullptr, nullptr);
+			const char *szCurrMsg = GetShownBuffer().GetLine(std::min(-iBackScroll, -1), nullptr, nullptr, nullptr);
 			if (szCurrMsg) Delay = strlen(szCurrMsg); else Delay = 0;
 		}
 		// wait...
@@ -117,6 +123,7 @@ void C4MessageBoard::Init(C4Facet &cgo, bool fStartup)
 	bStartupDirty = false;
 	iLineHgt=C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight();
 	LogBuffer.SetLBWidth(Output.Wdt);
+	OnScreenBuffer.SetLBWidth(Output.Wdt);
 
 	if (!Startup)
 	{
@@ -125,8 +132,6 @@ void C4MessageBoard::Init(C4Facet &cgo, bool fStartup)
 		Fader = 0;
 		Speed = 2;
 		ScreenFader = 1.0f; // msgs faded out
-
-		LogBuffer.SetLBWidth(Output.Wdt);
 	}
 
 	// messageboard
@@ -178,7 +183,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 	{
 		// get message at pos
 		if (iMsg-iBackScroll >= 0) break;
-		const char *Message = LogBuffer.GetLine(iMsg-iBackScroll, nullptr, nullptr, nullptr);
+		const char *Message = GetShownBuffer().GetLine(iMsg-iBackScroll, nullptr, nullptr, nullptr);
 		if (!Message || !*Message) continue;
 		// calc target position (y)
 		int iMsgY = cgo.Y + cgo.Hgt + iMsg * iLineHgt + Fader;
@@ -214,19 +219,35 @@ void C4MessageBoard::EnsureLastMessage()
 	}
 }
 
-void C4MessageBoard::AddLog(const char *szMessage)
+bool C4MessageBoard::AddLog(const char *szMessage, bool always_shown)
 {
 	// safety
-	if (!szMessage || !*szMessage) return;
-	// make sure new message will be drawn
-	++iBackScroll;
+	if (!szMessage || !*szMessage) return true;
 	// register message in standard messageboard font
-	LogBuffer.AppendLines(szMessage, &C4Application::Instance().GraphicsResource.FontRegular, 0, nullptr);
+	CStdFont *font = &C4Application::Instance().GraphicsResource.FontRegular;
+	LogBuffer.AppendLines(szMessage, font, 0, nullptr);
+	if (always_shown) OnScreenBuffer.AppendLines(szMessage, font, 0, nullptr);
+	// the loading screen is redrawn with every message
+	const bool shown = always_shown || C4Config::Active().Graphics.ShowLog;
+	// make sure new message will be drawn
+	if (shown) ++iBackScroll;
+	return shown || Startup;
 }
 
 void C4MessageBoard::ClearLog()
 {
 	LogBuffer.Clear();
+	OnScreenBuffer.Clear();
+}
+
+void C4MessageBoard::ToggleLog()
+{
+	C4Config::Active().Graphics.ShowLog = !C4Config::Active().Graphics.ShowLog;
+	// start with an empty screen: the other lines are old
+	iBackScroll = -1;
+	Delay = -1;
+	Fader = 0;
+	ScreenFader = 1.0f;
 }
 
 void C4MessageBoard::LogNotify()

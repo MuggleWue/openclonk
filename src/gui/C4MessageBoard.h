@@ -49,6 +49,8 @@ private:
 	std::unique_ptr<C4KeyBinding> ScrollUpBinding, ScrollDownBinding;
 
 	C4LogBuffer LogBuffer; // backbuffer for log
+	C4LogBuffer OnScreenBuffer; // only the lines that are shown while the log is switched off (see C4LogOnScreen)
+	const C4LogBuffer &GetShownBuffer() const;
 	C4TimeMilliseconds tLastStartupFlip{C4TimeMilliseconds::NegativeInfinity};
 	bool bHadLoaderScreen{false};
 	bool bStartupDirty{false};
@@ -57,8 +59,9 @@ public:
 	void Tick();
 	void Execute();
 	void Draw(C4Facet &cgo);
-	void AddLog(const char *szMessage);
+	bool AddLog(const char *szMessage, bool always_shown); // returns whether the board needs to be notified
 	void ClearLog();
+	void ToggleLog(); // switch the display of log lines during the game on or off
 	void LogNotify();
 	void FlushStartup();
 	void EnsureLastMessage();

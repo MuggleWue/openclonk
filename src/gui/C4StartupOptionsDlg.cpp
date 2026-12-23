@@ -1289,6 +1289,12 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pGraphicsPage->AddElement(pCheck);
+		// log messages during the game
+		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_CTL_SHOWLOG"), nullptr, &C4Config::Active().Graphics.ShowLog);
+		pCheck->SetToolTip(LoadResStr("IDS_DESC_SHOWLOG"));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pCheck->SetFormStyle();
+		pGraphicsPage->AddElement(pCheck);
 		pageGraphics.Finish(form.GetY() + 8);
 	}
 

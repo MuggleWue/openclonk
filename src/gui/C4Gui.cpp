@@ -1004,11 +1004,24 @@ namespace C4GUI
 	void Screen::SetPixelBounds(const C4Rect &rcPixels, float zoom)
 	{
 		fZoom = zoom > 0.0f ? zoom : 1.0f;
+		const bool fResized = rcBounds.Wdt > 0 && rcBounds.Hgt > 0;
 		rcPixelBounds = rcPixels;
+		const auto to_gui = [this](int32_t pixels) { return int32_t(std::ceil(pixels / fZoom - 0.001f)); };
+		SafeInsets = {to_gui(SafePixelInsets.Left), to_gui(SafePixelInsets.Top), to_gui(SafePixelInsets.Right), to_gui(SafePixelInsets.Bottom)};
 		// set size - calcs client area as well. Round the size up, so the GUI covers the whole screen.
 		C4Rect rcNewBounds(int32_t(rcPixels.x / fZoom), int32_t(rcPixels.y / fZoom), int32_t(std::ceil(rcPixels.Wdt / fZoom - 0.001f)), int32_t(std::ceil(rcPixels.Hgt / fZoom - 0.001f)));
 		SetBounds(rcNewBounds);
 		SetPreferredDlgRect(C4Rect(0,0,rcNewBounds.Wdt,rcNewBounds.Hgt));
+		if (!fResized || C4Application::Instance().isEditor) return;
+		// Open dialogs must stay on the screen. Menus of viewports are placed by the viewport.
+		AbortContext(false);
+		for (Element *pEl = GetFirst(); pEl; pEl = pEl->GetNext())
+			if (Dialog *pDlg = pEl->GetDlg())
+				if (!pDlg->IsFullscreenDialog() && !pDlg->IsExternalDrawDialog())
+				{
+					pDlg->OnScreenSizeChanged();
+					PlaceDialog(pDlg);
+				}
 	}
 
 	void Screen::Clear()
@@ -1034,26 +1047,63 @@ namespace C4GUI
 			C4Application::Instance().GraphicsSystem.InvalidateBg();
 	}
 
+	void Screen::PlaceDialog(Dialog *pDlg)
+	{
+		// evaluate own placement proc first
+		if (pDlg->DoPlacement(this, PreferredDlgRect)) return;
+		// exclusive or free dlg: center pos
+		const C4Rect rcSafe = GetSafeRect();
+		const int32_t iCenterX = rcSafe.x + (rcSafe.Wdt - pDlg->GetWidth()) / 2, iCenterY = rcSafe.y + (rcSafe.Hgt - pDlg->GetHeight()) / 2;
+		if (MenuDesign::IsTouch() && dynamic_cast<InputDialog *>(pDlg))
+			// the on-screen keyboard covers the lower half
+			pDlg->SetPos(iCenterX, rcSafe.y + 8);
+		else if (pDlg->IsFreePlaceDialog())
+			pDlg->SetPos(iCenterX, iCenterY + pDlg->IsBottomPlacementDialog()*rcSafe.Hgt/3);
+		else if (IsExclusive() || MenuDesign::IsTouch())
+			pDlg->SetPos(iCenterX, iCenterY);
+		else
+			// non-exclusive mode at preferred viewport pos
+			pDlg->SetPos(PreferredDlgRect.x+30, PreferredDlgRect.y+30);
+	}
+
+	void Screen::SetSafeInsets(const C4SafeInsets &insets)
+	{
+		SafePixelInsets = insets;
+	}
+
+	C4Rect Screen::GetSafeRect() const
+	{
+		return C4Rect(SafeInsets.Left, SafeInsets.Top, std::max<int32_t>(rcBounds.Wdt - SafeInsets.Left - SafeInsets.Right, 1),
+		              std::max<int32_t>(rcBounds.Hgt - SafeInsets.Top - SafeInsets.Bottom, 1));
+	}
+
+	C4Rect Screen::GetLargestDialogSize()
+	{
+		C4Rect rcSize;
+		for (Element *pEl = GetFirst(); pEl; pEl = pEl->GetNext())
+			if (Dialog *pDlg = pEl->GetDlg())
+				if (pDlg->IsShown() && !pDlg->IsFadingOut() && !pDlg->IsExternalDrawDialog() && !pDlg->AdaptsToScreenSize())
+				{
+					rcSize.Wdt = std::max(rcSize.Wdt, pDlg->GetWidth());
+					rcSize.Hgt = std::max(rcSize.Hgt, pDlg->GetHeight());
+				}
+		return rcSize;
+	}
+
+	bool Screen::HasDialogAboveScreen()
+	{
+		for (Element *pEl = GetFirst(); pEl; pEl = pEl->GetNext())
+			if (Dialog *pDlg = pEl->GetDlg())
+				if (!pDlg->IsFullscreenDialog()) return true;
+		return false;
+	}
+
 	void Screen::ShowDialog(Dialog *pDlg, bool fFade)
 	{
 		assert(pDlg);
 		// do place console mode dialogs
 		if (!C4Application::Instance().isEditor || pDlg->IsViewportDialog())
-			// exclusive or free dlg: center pos
-			// evaluate own placement proc first
-			if (!pDlg->DoPlacement(this, PreferredDlgRect))
-			{
-				if (MenuDesign::IsTouch() && dynamic_cast<InputDialog *>(pDlg))
-					// the on-screen keyboard covers the lower half
-					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, 8);
-				else if (pDlg->IsFreePlaceDialog())
-					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2 + pDlg->IsBottomPlacementDialog()*GetHeight()/3);
-				else if (IsExclusive() || MenuDesign::IsTouch())
-					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2);
-				else
-					// non-exclusive mode at preferred viewport pos
-					pDlg->SetPos(PreferredDlgRect.x+30, PreferredDlgRect.y+30);
-			}
+			PlaceDialog(pDlg);
 		// add to local component list at correct ordering
 		int32_t iNewZ = pDlg->GetZOrdering(); Element *pEl; Dialog *pOtherDlg;
 		for (pEl = GetFirst(); pEl; pEl = pEl->GetNext())

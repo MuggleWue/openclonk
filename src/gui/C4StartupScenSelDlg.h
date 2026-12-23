@@ -493,6 +493,9 @@ protected:
 
 	void OnShown() override;             // callback when shown: Init file list
 	void OnClosed(bool fOK) override;    // callback when dlg got closed: Return to main screen
+public:
+	std::string GetSubscreen() override;
+protected:
 	void OnBackBtn(C4GUI::Control *btn) { DoBack(true); }
 	void OnNextBtn(C4GUI::Control *btn) { DoOK(); }
 	void OnSelChange(class C4GUI::Element *pEl) { UpdateSelection(); }

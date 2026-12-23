@@ -525,6 +525,8 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		break;
 	case SDL_EVENT_DID_ENTER_FOREGROUND:
 		LogSilent(LogAppResumed);
+		// The device may have been folded or unfolded in the meantime.
+		C4Application::Instance().OnDisplayChanged();
 		break;
 	case SDL_EVENT_LOW_MEMORY:
 		LogSilent("WARNING: the system is low on memory");

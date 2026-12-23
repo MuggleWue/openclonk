@@ -1707,28 +1707,35 @@ void C4StartupOptionsDlg::DoBack()
 	C4Startup::Get()->SwitchDialog(fCanGoBack ? (C4Startup::SDID_Back) : (C4Startup::SDID_Main));
 }
 
+namespace
+{
+constexpr const char *page_names[] = { "general", "graphics", "sound", "controls", "network", "versions" };
+constexpr const char *log_page_name = "log";
+}
+
 bool C4StartupOptionsDlg::SetSubscreen(const char *szToScreen)
 {
 	// go to specified property sheet
 	// option sheets do not have a good identifier associated to them - just lookup from a static array
-	const char *page_names[] = { "general", "graphics", "sound", "controls", "network", "versions", nullptr };
-	if (SEqualNoCase(szToScreen, "log"))
+	int32_t page = 0;
+	if (SEqualNoCase(szToScreen, log_page_name))
+		page = pOptionsTabular->GetSheetCount() - 1; // The log is always the last page.
+	else
 	{
-		// The log is always the last page.
-		pOptionsTabular->SelectSheet(pOptionsTabular->GetSheetCount() - 1, false);
-		return true;
+		while (page < int32_t(std::size(page_names)) && !SEqualNoCase(szToScreen, page_names[page])) ++page;
+		// page name does not match?
+		if (page == int32_t(std::size(page_names))) return false;
 	}
-	int32_t i = 0;
-	while (page_names[i])
-	{
-		if (SEqualNoCase(szToScreen, page_names[i])) break;
-		++i;
-	}
-	// page name does not match?
-	if (!page_names[i]) return false;
 	// page name OK; switch it
-	pOptionsTabular->SelectSheet(i, false);
+	pOptionsTabular->SelectSheet(page, false);
 	return true;
+}
+
+std::string C4StartupOptionsDlg::GetSubscreen()
+{
+	const int32_t page = pOptionsTabular->GetActiveSheetIndex();
+	if (page < 0) return std::string();
+	return page < int32_t(std::size(page_names)) ? page_names[page] : log_page_name;
 }
 
 void C4StartupOptionsDlg::UpdateLanguage()

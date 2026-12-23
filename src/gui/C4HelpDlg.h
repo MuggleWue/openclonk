@@ -43,6 +43,8 @@ protected:
 	const char *GetID() override { return "HelpDialog"; }
 	bool IsExclusiveDialog() override { return true; }
 	bool OnEnter() override { return true; } // Enter presses the button with the focus, but does not close the help
+	bool AdaptsToScreenSize() override { return true; }
+	void OnScreenSizeChanged() override;
 	void OnShown() override;
 	void OnClosed(bool ok) override;
 
@@ -60,6 +62,7 @@ private:
 	std::unique_ptr<C4KeyBinding> key_previous, key_next;
 
 	void LoadContent();
+	void CreatePanels();
 	void UpdateContents();
 	void FillCategories();
 	void FillEntries();

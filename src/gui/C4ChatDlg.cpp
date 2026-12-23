@@ -1011,7 +1011,7 @@ C4GUI::Control *C4ChatDlg::GetDefaultControl()
 bool C4ChatDlg::DoPlacement(C4GUI::Screen *pOnScreen, const C4Rect &rPreferredDlgRect)
 {
 	// ignore preferred rect; place over complete screen
-	C4Rect rcPos = pOnScreen->GetContainedClientRect();
+	C4Rect rcPos = pOnScreen->GetSafeRect();
 	rcPos.x += rcPos.Wdt/10; rcPos.Wdt -= rcPos.Wdt/5;
 	rcPos.y += rcPos.Hgt/10; rcPos.Hgt -= rcPos.Hgt/5;
 	SetBounds(rcPos);

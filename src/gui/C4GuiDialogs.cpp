@@ -802,7 +802,7 @@ namespace C4GUI
 // FullscreenDialog
 
 	FullscreenDialog::FullscreenDialog(const char *szTitle, const char *szSubtitle)
-			: Dialog(Screen::GetScreenS()->GetClientRect().Wdt, Screen::GetScreenS()->GetClientRect().Hgt, nullptr /* create own title */, false), pFullscreenTitle(nullptr)
+			: Dialog(Screen::GetScreenS()->GetClientRect().Wdt, Screen::GetScreenS()->GetClientRect().Hgt, nullptr /* create own title */, false), pFullscreenTitle(nullptr), SafeInsets(Screen::GetScreenS()->GetSafeInsets())
 	{
 		// set margins
 		int32_t iScreenX = Screen::GetScreenS()->GetClientRect().Wdt;
@@ -830,7 +830,7 @@ namespace C4GUI
 		{
 			// not using dlg label, which is a wooden label
 			if (IsTitleLeft())
-				pFullscreenTitle = new Label(szTitle, 4, -GetMarginTop() + (GetMarginTop() - C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight()) / 2, ALeft, MenuDesign::TextPrimary, &C4Application::Instance().GraphicsResource.TitleFont);
+				pFullscreenTitle = new Label(szTitle, 4, -GetMarginTop() + SafeInsets.Top + (GetMarginTop() - SafeInsets.Top - C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight()) / 2, ALeft, MenuDesign::TextPrimary, &C4Application::Instance().GraphicsResource.TitleFont);
 			else if (HasUpperBoard())
 				pFullscreenTitle = new Label(szTitle, 0, C4UpperBoardHeight/2 - C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight()/2-GetMarginTop(), ALeft, C4GUI_CaptionFontClr, &C4Application::Instance().GraphicsResource.TitleFont);
 			else
@@ -1144,7 +1144,7 @@ bool MessageDialog::KeyCopy()
 // InputDialog
 
 	InputDialog::InputDialog(const char *szMessage, const char *szCaption, Icons icoIcon, BaseInputCallback *pCB, bool fChatLayout)
-			: Dialog(fChatLayout ? C4GUI::GetScreenWdt()*4/5 : C4GUI_InputDlgWdt,
+			: Dialog(fChatLayout ? C4GUI::GetSafeRect().Wdt*4/5 : C4GUI_InputDlgWdt,
 			         fChatLayout ? C4GUI::Edit::GetDefaultEditHeight() + 2 :
 			         std::max(std::get<1>(C4Application::Instance().GraphicsResource.TextFont.BreakMessage(szMessage, C4GUI_InputDlgWdt - 3 * C4GUI_DefDlgIndent - C4GUI_IconWdt, true)),
 			             C4GUI_IconHgt) + C4GUI_InputDlgVRoom, szCaption, false),

@@ -188,7 +188,7 @@ namespace
 // Phones: nearly the whole screen. Large screens: as much as is comfortable to read.
 C4Rect GetDialogSize()
 {
-	const C4Rect screen = Screen::GetScreenS()->GetBounds();
+	const C4Rect screen = C4GUI::GetSafeRect();
 	const int32_t margin = MenuDesign::IsCompact() ? 8 : 40;
 	return C4Rect(0, 0, std::min<int32_t>(screen.Wdt - 2 * margin, 1100), std::min<int32_t>(screen.Hgt - 2 * margin, 760));
 }
@@ -197,13 +197,7 @@ C4Rect GetDialogSize()
 C4HelpDlg::C4HelpDlg() : Dialog(GetDialogSize().Wdt, GetDialogSize().Hgt, LoadResStr("IDS_DLG_HELP"), false)
 {
 	LoadContent();
-	C4Rect area = GetContainedClientRect();
-	area = C4Rect(area.x + gap, area.y + 2, area.Wdt - 2 * gap, area.Hgt - 2 - gap);
-	const int32_t category_wdt = std::max<int32_t>(150, std::min<int32_t>(area.Wdt / 5, 210)), entry_wdt = std::max<int32_t>(190, std::min<int32_t>(area.Wdt * 27 / 100, 290));
-	AddElement(category_panel = new Panel(C4Rect(area.x, area.y, category_wdt, area.Hgt)));
-	AddElement(entry_panel = new Panel(C4Rect(area.x + category_wdt + gap, area.y, entry_wdt, area.Hgt)));
-	const int32_t detail_x = category_wdt + entry_wdt + 2 * gap;
-	AddElement(detail_panel = new Panel(C4Rect(area.x + detail_x, area.y, area.Wdt - detail_x, area.Hgt)));
+	CreatePanels();
 	UpdateContents();
 
 	const auto bind = [this](C4KeyCode key, bool forward, const char *name)
@@ -218,6 +212,28 @@ C4HelpDlg::C4HelpDlg() : Dialog(GetDialogSize().Wdt, GetDialogSize().Hgt, LoadRe
 	};
 	key_previous = bind(K_UP, false, "HelpPreviousEntry");
 	key_next = bind(K_DOWN, true, "HelpNextEntry");
+}
+
+void C4HelpDlg::CreatePanels()
+{
+	delete category_panel;
+	delete entry_panel;
+	delete detail_panel;
+	C4Rect area = GetContainedClientRect();
+	area = C4Rect(area.x + gap, area.y + 2, area.Wdt - 2 * gap, area.Hgt - 2 - gap);
+	const int32_t category_wdt = std::max<int32_t>(150, std::min<int32_t>(area.Wdt / 5, 210)), entry_wdt = std::max<int32_t>(190, std::min<int32_t>(area.Wdt * 27 / 100, 290));
+	AddElement(category_panel = new Panel(C4Rect(area.x, area.y, category_wdt, area.Hgt)));
+	AddElement(entry_panel = new Panel(C4Rect(area.x + category_wdt + gap, area.y, entry_wdt, area.Hgt)));
+	const int32_t detail_x = category_wdt + entry_wdt + 2 * gap;
+	AddElement(detail_panel = new Panel(C4Rect(area.x + detail_x, area.y, area.Wdt - detail_x, area.Hgt)));
+	update_categories = update_entries = update_details = true;
+}
+
+void C4HelpDlg::OnScreenSizeChanged()
+{
+	const C4Rect size = GetDialogSize();
+	SetBounds(C4Rect(rcBounds.x, rcBounds.y, size.Wdt, size.Hgt));
+	CreatePanels();
 }
 
 C4HelpDlg::~C4HelpDlg()

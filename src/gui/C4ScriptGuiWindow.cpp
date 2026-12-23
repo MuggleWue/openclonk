@@ -1750,13 +1750,29 @@ bool C4ScriptGuiWindow::UpdateChildLayout(C4TargetFacet &cgo, float parentWidth,
 	return true;
 }
 
+bool C4ScriptGuiWindow::IsFullscreenBackground()
+{
+	using namespace C4ScriptGuiWindowPropertyName;
+	if (!props[backgroundColor].GetInt()) return false;
+	for (const auto property : {left, right, top, bottom, relLeft, relTop})
+		if (props[property].GetFloat() != 0.0f) return false;
+	return props[relRight].GetFloat() == 1.0f && props[relBottom].GetFloat() == 1.0f;
+}
+
 bool C4ScriptGuiWindow::UpdateLayout(C4TargetFacet &cgo)
 {
 	assert(IsRoot()); // we are root
 
 	// assume I am the root and use the viewport rectangle for drawing
-	const float fullWidth = cgo.Wdt * cgo.Zoom;
-	const float fullHeight = cgo.Hgt * cgo.Zoom;
+	const float viewportWidth = cgo.Wdt * cgo.Zoom;
+	const float viewportHeight = cgo.Hgt * cgo.Zoom;
+	// Only backgrounds are drawn where a notch or a system bar may cover them.
+	const C4SafeInsets &insets = C4Application::Instance().GetSafeInsets();
+	const float safeLeft = std::max(0.0f, insets.Left - cgo.X), safeTop = std::max(0.0f, insets.Top - cgo.Y);
+	const float safeRight = std::max(0.0f, cgo.X + viewportWidth - (C4GUI::GetScreenPixelWdt() - insets.Right));
+	const float safeBottom = std::max(0.0f, cgo.Y + viewportHeight - (C4GUI::GetScreenPixelHgt() - insets.Bottom));
+	const float fullWidth = viewportWidth - safeLeft - safeRight;
+	const float fullHeight = viewportHeight - safeTop - safeBottom;
 
 	// golden ratio defined default size!
 	const float &targetWidthEm = C4ScriptGuiWindow::standardWidth;
@@ -1797,8 +1813,8 @@ bool C4ScriptGuiWindow::UpdateLayout(C4TargetFacet &cgo)
 		mainWindowNeedsLayoutUpdate = false;
 
 		// these are the coordinates for the centered non-multiple windows
-		rcBounds.x = static_cast<int>(left);
-		rcBounds.y = static_cast<int>(top);
+		rcBounds.x = static_cast<int>(left + safeLeft);
+		rcBounds.y = static_cast<int>(top + safeTop);
 		rcBounds.Wdt = wdt;
 		rcBounds.Hgt = hgt;
 
@@ -1808,7 +1824,14 @@ bool C4ScriptGuiWindow::UpdateLayout(C4TargetFacet &cgo)
 			C4ScriptGuiWindow *child = static_cast<C4ScriptGuiWindow*>(element);
 			const int32_t &style = child->props[C4ScriptGuiWindowPropertyName::style].GetInt();
 			if (!(style & C4ScriptGuiWindowStyleFlag::Multiple)) continue;
+			if (child->IsFullscreenBackground())
+			{
+				child->UpdateLayout(cgo, viewportWidth, viewportHeight);
+				continue;
+			}
 			child->UpdateLayout(cgo, fullWidth, fullHeight);
+			child->rcBounds.x += static_cast<int32_t>(safeLeft);
+			child->rcBounds.y += static_cast<int32_t>(safeTop);
 		}
 		// then update all "main" windows in the center of the screen
 		// todo: adjust the size of the main window based on the border-windows drawn before

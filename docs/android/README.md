@@ -30,8 +30,8 @@ multi-year project). Instead:
 
 ## Touch gestures
 
-The left 38 % of the screen below the inventory is the **movement side**, the
-rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
+The left 38 % of the screen below the inventory, but at most 400 points, is the
+**movement side**, the rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
 are density-independent points.
 
 | Gesture | Movement side | Action side |
@@ -61,6 +61,8 @@ its own circle, never pairs up with another finger, and is hidden while a menu
 is open or the scenario has disabled jumping. Dragging up on the movement side
 also jumps. Settings > Controls turns the button off
 (`TouchJumpButton` in the configuration); mirroring moves it to the other corner.
+Both sides and the button keep clear of notches and system bars and follow the screen
+when the device is folded or unfolded, which also releases all held touches.
 
 On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the

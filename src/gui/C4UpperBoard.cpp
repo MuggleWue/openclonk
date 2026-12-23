@@ -74,7 +74,8 @@ void C4UpperBoard::Draw(C4Facet &cgo)
 		width += widths.back() + gap;
 	}
 	const int32_t height = static_cast<int32_t>(font.GetFontHeight() * scale) + 8;
-	const int32_t x = cgo.Wdt - width - 8, y = cgo.Hgt - height - 8;
+	const C4SafeInsets &insets = C4GUI::Screen::GetScreenS()->GetSafeInsets();
+	const int32_t x = cgo.Wdt - width - std::max<int32_t>(8, insets.Right), y = cgo.Hgt - height - std::max<int32_t>(8, insets.Bottom);
 	C4GUI::MenuDesign::DrawGlass(cgo.Surface, x, y, width, height, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke, height / 2.0f);
 	int32_t text_x = x + gap;
 	for (size_t i = 0; i < sections.size(); ++i)

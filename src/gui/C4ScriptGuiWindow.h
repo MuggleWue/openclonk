@@ -388,6 +388,9 @@ public:
 	bool HasMenu(int32_t player);
 	// Whether a menu or an active part of the HUD takes a touch at this position in the viewport.
 	bool IsTouchTarget(int32_t player, int32_t iX, int32_t iY);
+private:
+	bool IsFullscreenBackground(); // a child of the root that covers the whole viewport with a color
+public:
 	void CancelMousePress(int32_t player);
 	// this is then called on the child windows, note the return value
 	bool ProcessMouseInput(int32_t player, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, int32_t parentOffsetX, int32_t parentOffsetY);

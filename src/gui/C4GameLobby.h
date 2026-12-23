@@ -129,7 +129,7 @@ namespace C4GameLobby
 
 		// touch: title at the left in a low row, like the main menu
 		bool IsTitleLeft() override { return C4GUI::MenuDesign::IsCompact(); }
-		int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact() ? 48 : C4GUI::FullscreenDialog::GetMarginTop(); }
+		int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact() ? SafeInsets.Top + 48 : C4GUI::FullscreenDialog::GetMarginTop(); }
 
 	private:
 		void SetCountdownState(CountdownState eToState, int32_t iTimer);
@@ -159,6 +159,7 @@ namespace C4GameLobby
 		bool IsCountdown();
 		void Start(int32_t iCountdownTime); // host only: Do game start with specified countdown time (forwards to network system)
 		void UpdatePassword();
+		void TakeState(MainDlg &rFrom); // continue where a lobby dialog with another size was
 		void ClearLog();
 	};
 

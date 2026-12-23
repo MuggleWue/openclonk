@@ -536,7 +536,7 @@ void C4GraphicsSystem::FlashMessage(const char *message)
 	FlashMessageTime = FlashMessageText.size() * 2;
 	// Initial position
 	FlashMessageX = -1;
-	FlashMessageY = 10;
+	FlashMessageY = 10 + C4GUI::Screen::GetScreenS()->GetSafeInsets().Top;
 	// Stay below the inventory bar
 	FlashMessageY += static_cast<int32_t>(5 * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
 	// More than one viewport: try to stay below portraits etc.

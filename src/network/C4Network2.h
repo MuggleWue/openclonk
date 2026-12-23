@@ -297,6 +297,7 @@ public:
 	// lobby countdown
 	void StartLobbyCountdown(int32_t iCountdownTime);
 	void AbortLobbyCountdown();
+	void RebuildLobby(); // lays out the lobby again after the screen size has changed
 	bool isLobbyCountDown() { return pLobbyCountdown != nullptr; }
 
 	// streaming

@@ -603,6 +603,8 @@ def main() -> int:
 
     st_rsz = sub.add_parser("resize", parents=[common], help="Resize window to WxH")
     st_rsz.add_argument("size", help="WxH")
+    st_rsz.add_argument("--scale", type=float, help="Display scale to pretend, e.g. 2.6 (needs OPENCLONK_TOUCH=1)")
+    st_rsz.add_argument("--safe-area", help="Insets left,top,right,bottom in points to pretend, e.g. 62,0,62,21")
 
     st_raw = sub.add_parser("raw", parents=[common], help="Send a raw JSON object command")
     st_raw.add_argument("json_str")
@@ -783,7 +785,12 @@ def main() -> int:
             m = re.fullmatch(r"(\d+)x(\d+)", args.size)
             if not m:
                 raise ValueError(f"resize expects WxH, got {args.size!r}")
-            return cmd_rpc(args, {"cmd": "resize", "width": int(m.group(1)), "height": int(m.group(2))})
+            payload = {"cmd": "resize", "width": int(m.group(1)), "height": int(m.group(2))}
+            if args.scale:
+                payload["scale"] = round(args.scale * 100)
+            if args.safe_area:
+                payload["safe_area"] = args.safe_area
+            return cmd_rpc(args, payload)
         if args.subcmd == "raw":
             return cmd_rpc(args, json.loads(args.json_str))
     except Exception as e:

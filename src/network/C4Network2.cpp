@@ -2949,6 +2949,17 @@ void C4Network2::StartLobbyCountdown(int32_t iCountdownTime)
 	pLobbyCountdown = std::make_unique<C4GameLobby::Countdown>(iCountdownTime);
 }
 
+void C4Network2::RebuildLobby()
+{
+#ifndef USE_CONSOLE
+	if (!isLobbyActive() || !pLobby || !pLobby->IsShown() || pLobby->IsFadingOut()) return;
+	auto pNewLobby = std::make_unique<C4GameLobby::MainDlg>(isHost());
+	pNewLobby->TakeState(*pLobby);
+	pLobby = std::move(pNewLobby);
+	pLobby->Show(C4Application::Instance().pGUI, true);
+#endif
+}
+
 void C4Network2::AbortLobbyCountdown()
 {
 	// aboert lobby countdown

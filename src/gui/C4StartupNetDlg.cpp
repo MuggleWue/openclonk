@@ -709,10 +709,11 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	{
 		// next to the title
 		const int32_t iTools = C4ChatDlg::IsChatEnabled() ? 4 : 2;
-		iIconSize = GetMarginTop()-8;
+		const int32_t iTitleHgt = GetMarginTop()-SafeInsets.Top;
+		iIconSize = iTitleHgt-8;
 		iToolWdt = std::min<int32_t>(116, (rcClient.Wdt-260)/iTools-8);
 		const int32_t iConfigW = 2*(iToolWdt+8);
-		rcConfigArea = C4Rect(rcClient.Wdt-iConfigW, 4-GetMarginTop(), iConfigW, iIconSize);
+		rcConfigArea = C4Rect(rcClient.Wdt-iConfigW, 4-iTitleHgt, iConfigW, iIconSize);
 		rcLeftArea = C4Rect(rcClient.Wdt-iTools*(iToolWdt+8), rcConfigArea.y, iTools*(iToolWdt+8)-iConfigW, iIconSize);
 	}
 	else if (fCompact)
@@ -720,6 +721,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 		C4GUI::ComponentAligner caToolbar(caMain.GetFromTop(56), 0, 0, true);
 		C4Rect rcToolbar = caToolbar.GetAll();
 		const int32_t iLeftW = rcToolbar.Wdt/2;
+		iToolWdt = std::clamp<int32_t>(iLeftW/2-8, iIconSize, 116);
 		rcLeftArea = C4Rect(rcToolbar.x, rcToolbar.y, iLeftW, rcToolbar.Hgt);
 		rcConfigArea = C4Rect(rcToolbar.x+iLeftW, rcToolbar.y, rcToolbar.Wdt-iLeftW, rcToolbar.Hgt);
 	}
@@ -739,6 +741,8 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	{
 		return fCompact ? caConfigArea.GetFromLeft(iToolWdt, iIconSize) : caConfigArea.GetFromTop(iIconSize, iIconSize);
 	};
+	// Compact buttons are symbols only if there is no room for the caption next to the symbol.
+	const bool fToolCaptions = !fCompact || iToolWdt >= 2*iIconSize;
 	C4Rect rcBottomNext;
 	int32_t iBottomButtonIndex = 0;
 	auto bottomButtonRect = [&]() -> C4Rect &
@@ -759,11 +763,11 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	{
 		btnGameList = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_GameList, leftButtonRect(), '\0', &C4StartupNetDlg::OnBtnGameList);
 		btnGameList->SetToolTip(LoadResStr("IDS_DESC_SHOWSAVAILABLENETWORKGAME"));
-		btnGameList->SetText(LoadResStr("IDS_BTN_GAMES"));
+		if (fToolCaptions) btnGameList->SetText(LoadResStr("IDS_BTN_GAMES"));
 		AddElement(btnGameList);
 		btnChat = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, leftButtonRect(), '\0', &C4StartupNetDlg::OnBtnChat);
 		btnChat->SetToolTip(LoadResStr("IDS_DESC_CONNECTSTOANIRCCHATSERVER"));
-		btnChat->SetText(LoadResStr("IDS_BTN_CHAT"));
+		if (fToolCaptions) btnChat->SetText(LoadResStr("IDS_BTN_CHAT"));
 		AddElement(btnChat);
 	}
 	else btnChat = nullptr;
@@ -854,17 +858,17 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	// config area
 	btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnInternet);
 	btnInternet->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHINTERNETGAME"));
-	btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
+	if (fToolCaptions) btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
 	AddElement(btnInternet);
 	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Game::Active().Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnRecord);
 	btnRecord->SetToolTip(LoadResStr("IDS_DLGTIP_RECORD"));
-	btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
+	if (fToolCaptions) btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
 	AddElement(btnRecord);
 #ifdef WITH_AUTOMATIC_UPDATE
 	btnUpdate = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Update, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnUpdate);
 	btnUpdate->SetVisibility(false); // update only available if masterserver notifies it
 	btnUpdate->SetToolTip(LoadResStr("IDS_DLGTIP_UPDATE"));
-	btnUpdate->SetText(LoadResStr("IDS_CTL_UPDATE"));
+	if (fToolCaptions) btnUpdate->SetText(LoadResStr("IDS_CTL_UPDATE"));
 	AddElement(btnUpdate);
 #endif
 

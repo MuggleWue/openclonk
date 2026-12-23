@@ -49,6 +49,7 @@ public:
 	void DoBack(); // back to main menu
 	
 	bool SetSubscreen(const char *szToScreen) override; // go to specified property sheet
+	std::string GetSubscreen() override;
 	void OnEnterBackground() override; // store the fields that are otherwise saved on closing
 	void OnKeyboardLayoutChanged() override; // keyboard layout changed: update keys from scan codes
 

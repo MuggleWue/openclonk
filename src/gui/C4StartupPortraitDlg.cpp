@@ -229,7 +229,7 @@ namespace
 
 	int32_t GetPreviewSize()
 	{
-		return std::min<int32_t>(256, C4GUI::GetScreenHgt() - C4GUI::MenuDesign::DialogTitleHeight() - 2 * Margin - 8);
+		return std::min<int32_t>(256, C4GUI::GetSafeRect().Hgt - C4GUI::MenuDesign::DialogTitleHeight() - 2 * Margin - 8);
 	}
 }
 

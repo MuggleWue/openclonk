@@ -120,7 +120,7 @@ bool C4FileSelDlg::DefaultListItem::UserToggleCheck()
 // C4FileSelDlg
 
 C4FileSelDlg::C4FileSelDlg(const char *szRootPath, const char *szTitle, C4FileSel_BaseCB *pSelCallback, bool fInitElements)
-		: C4GUI::Dialog(Clamp(C4GUI::GetScreenWdt()*2/3+10, 300,600), Clamp(C4GUI::GetScreenHgt()*2/3+10, 220,500), szTitle, false),
+		: C4GUI::Dialog(Clamp(C4GUI::GetSafeRect().Wdt*2/3+10, 300,600), Clamp(C4GUI::GetSafeRect().Hgt*2/3+10, 220,500), szTitle, false),
 		pLocationComboBox(nullptr), pFileListBox(nullptr), pSelectionInfoBox(nullptr), btnOK(nullptr), iLocationCount(0), pSelection(nullptr), pSelCallback(pSelCallback)
 {
 	sTitle = szTitle ? szTitle : "";

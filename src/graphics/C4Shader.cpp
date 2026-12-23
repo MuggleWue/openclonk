@@ -759,6 +759,8 @@ void C4ShaderCall::Start()
 {
 	assert(!fStarted);
 	assert(pShader->hProg != 0); // Shader must be initialized
+	if (C4Application::Instance().pGL)
+		C4Application::Instance().pGL->FlushSprites();
 
 	// Possibly refresh shader (use cached per-frame timestamp when available to avoid a clock query per draw call)
 	const C4TimeMilliseconds now = C4Shader::FrameTime.IsInfinite() ? C4TimeMilliseconds::Now() : C4Shader::FrameTime;

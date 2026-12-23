@@ -12,8 +12,10 @@ The shared C++ renderer (`src/graphics/C4Glass.cpp`) blurs and refracts a copy o
 
 - All menus are made for landscape. A **navigation rail** at the left (`C4StartupRail`) leads to Home, Play, Network, Players, Mods, Settings and About from everywhere; the screen in use is marked. Screens lay out their contents in the client area right of it.
 - **Home** shows what most players come for as three large cards (play, learn, network), the selected players at the top right and the less important actions as small chips at the bottom.
-- **Settings** list their categories at the left, including **Touch** (on touch devices) and **Log**.
+- **Settings** list their categories at the left, including **Log**, which also shows the log of network games. On touch devices, **Controls** describes the gestures instead of the key assignments, mirrors them and shows or hides the jump button, and resolution and window mode are left out, as the game always fills the screen. **Versions** marks the installed version; the notes of each version fold out.
 - **In the game**, the menu button at the top right opens the player menu below it. Long menus use several columns before they scroll. On touch devices, it also contains what is on the keyboard otherwise: scoreboard, chat, connections and pause. A touch anywhere continues a paused game.
+- The **jump button** (`C4TouchGestures`) is a round glass surface of 68 dp in the lower corner of the action side, lit up in Selection while it is pressed. Keep that corner free of other HUD elements.
+- The **help** (`C4HelpDlg`) opens from a chip on the home screen and from the player menu. Categories, entries and details stand side by side, on phones with nearly the whole screen. Everything an entry refers to is a button with a picture that leads to that entry. A local game is paused while the help is open.
 - On compact screens, the few options of a screen (record, search on the internet, filters) sit in the title row, and the list below uses the full height. The search bar of the scenario selection is between Back and Open.
 - The **lobby** has no rail. Chat is on the left; tabs with names (teams, players, files, options, scenario) are above the list on the right.
 
@@ -73,10 +75,24 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 
 - **Main and startup menus:** keep the OpenClonk background and logo. Navigation belongs to the rail; dialogs do not add their own row of navigation buttons.
 - **Scenario, network, player, mods and settings:** use Regular/Strong surfaces for lists and forms, clear selected rows, readable descriptions and large open/join/save actions. No parchment pages or high-contrast white pages inside the menu layer.
+- **Symbols:** menus use the line symbols of `StartupSymbol` (`src/gui/C4StartupRail.cpp`) instead of painted icons. Icons and icon buttons with a standard icon that has a symbol show it automatically inside menus; `StartupSymbol::AsIcon` gives any other symbol. An option that is switched on has the Selection background; one that is switched off is dimmed and crossed out, so the state does not depend on color alone.
+- **One set of symbols everywhere:** the icon sheets in `planet/Graphics.ocg` and the symbols of the HUD, goals, rules, scoreboard and object menus have the same line style. `tools/icon/render_symbols.py` draws all of them; change the script and run it, never edit the PNGs. Lines are Primary text with a soft shadow, as symbols also stand directly on the game. Color only carries a meaning: Accent for selected or switched on, green for allowed, buy and in, red for forbidden, sell and out, gold for money, stars and marks. A small sign at the lower right changes the meaning of a symbol (check, cross, plus, question mark, clock).
+- **What is not a symbol:** pictures that show something of the game world (items, structures, vehicles, animals, plants, minerals, liquids, portraits of persons) stay as they are, also in menus. A symbol must not look like an object that can be picked up.
+- **Parchment is no longer used** for goals and rules. New goals and rules get a line symbol on a transparent background.
+- **Scenario lists:** every entry has a tile. Folders, books, saved games and numbers are symbols in Accent; the artwork of a scenario is shown unchanged on the tile.
+- **Mods:** a picture stands for a scenario, a cube for objects, a box for any other mod; the same symbols name the tags in the details. If the details do not fit below each other, facts and tags stand side by side.
+- **Network games:** the list has two groups, first games in the same Wi-Fi, then games on the internet. An entry with the state of the search heads each group. A game with another version is grayed out and says which version is needed.
+- **Network state:** a turning globe with a light running around it means searching or connecting, a globe with a small cross means no connection.
+- **Text input on touch devices:** no text field has the focus when a screen opens. The on-screen keyboard opens only when a field is tapped, and the field must stay visible above it (`C4AbstractApp::UpdateTextInput`). When the player closes the keyboard, the field loses the focus. If the system does not report that, another tap on the field still opens the keyboard (`C4AbstractApp::RequestTextInput`).
+- **Player properties:** name, color, Clonk style and picture above OK and Cancel, small enough for a phone in landscape. The choice of a control set is only offered without touch control.
+- **Buttons always have a caption or a symbol.** Do not rely on a background picture for it, as glass surfaces replace those pictures. Arrow buttons show a chevron.
 - **Context menus and drop-downs:** use a floating Strong panel, rounded selection and a visible focus state. Keep submenu arrows and icons legible.
+- **Release notes:** `IDS_MSG_RELEASENOTES` holds all versions, the newest first, separated by `||`; the first line of each is its title. Write them in plain words for people without technical knowledge: what changes for the player, not how it was done.
+- **Credits:** headings are bold in Accent, never red, which has too little contrast on glass.
 - **Lists and scrolling:** keep row separators subtle and use a thin rounded thumb without arrows for menu scrollbars.
 - **Ingame player/object menus:** use the same panel, selection and text tokens as startup menus without changing menu commands, synchronization or multiplayer behavior.
 - **Messages, input, progress and release notes:** use a Strong dialog surface, light text and glass buttons. Progress fills use Accent with a transparent track.
+- **Loading screen:** a single Strong glass surface at the bottom center holds the scenario title, one line with the current step in plain words, the percentage and the progress bar (`C4LoaderScreen`). Log messages are never shown there; they are in Settings > Log. The artwork of the scenario stays visible above it. The native loading screen on Android looks the same.
 - **Script menus in the center of the screen** (without `GUI_Multiple`): touch devices enlarge them by half and give them all the space below the HUD, so menus need no sizes of their own for touch. A window with a frame `Decoration` is drawn as glass, a nested one as inset. Entries use `GUI_GlassInset` with `GUI_Glass_Slot`, and `GUI_Glass_Selected` for the entry under the finger. The scenario title and clock are hidden while such a menu is open. While such a menu is open on a touch device, the scenario pill, log messages and the player name are hidden. `GuiAddCloseButton` adds the round close button.
 - **HUD:** use `GUI_Glass` for free-standing surfaces and `GUI_GlassInset` for slots and buttons on them. Whatever can be tapped is at least 3 em wide and uses `GUI_TouchOnly`, so it does not catch mouse clicks meant for the game. Show key names only if `HasTouchControl` is false. The number of glass surfaces on the screen should stay small.
 - **Native dialogs:** style custom dialog content and window backgrounds with the same tokens. Prefer the platform's system Liquid Glass component when it already provides the effect.
@@ -95,7 +111,9 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `planet/Objects.ocd/HUD.ocd/ObjectInteractionMenu.ocd/OIM_NewStyle.ocd` is the look of the exchange menu, `planet/Objects.ocd/Libraries.ocd/Constructor.ocd` that of the construction menu.
 - `src/gui/C4GameLobby.cpp` contains the lobby and its compact layout.
 - `src/gui/C4StartupRail.cpp` contains the navigation rail, the cards and chips of the home screen and the line symbols.
+- `src/gui/C4HelpDlg.cpp` shows the help, `src/gui/C4HelpContent.cpp` reads it from `planet/System.ocg/Help*.txt`.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
+- `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview.
 - `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
 
 ## Research sources

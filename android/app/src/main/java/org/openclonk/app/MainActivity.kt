@@ -1,8 +1,11 @@
 package org.openclonk.app
 
+import android.content.Context
 import android.content.Intent
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.util.Log
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import org.libsdl.app.SDLActivity
 import java.io.File
@@ -19,9 +22,16 @@ import java.io.IOException
 class MainActivity : SDLActivity() {
     private var pendingLogExport: File? = null
 
+    // Lets the search for games in the same Wi-Fi through. Held only while the game is visible.
+    private var multicastLock: WifiManager.MulticastLock? = null
+
     companion object {
         private const val REQUEST_EXPORT_LOG = 7341
+
+        // Sent by C4AbstractApp::UpdateTextInput
+        private const val COMMAND_SHOW_KEYBOARD = 0x8000
         private val LOG_FILENAME = Regex("OpenClonk(?:[0-9]+)?\\.log")
+        private val EXPORT_FILENAME = Regex("OpenClonk(?:[0-9]+)?(?:-Network)?\\.log")
     }
 
     override fun getLibraries(): Array<String> = arrayOf("SDL3", "main")
@@ -30,6 +40,16 @@ class MainActivity : SDLActivity() {
         "--user-data-path=${filesDir.absolutePath}/user/",
         "--system-data-path=${filesDir.absolutePath}/game/"
     )
+
+    // A text field has been tapped. SDL does not open the keyboard again if the player has closed it with the
+    // keyboard's own button or a gesture, because it is not told about that. Does nothing if the keyboard is open.
+    override fun onUnhandledMessage(command: Int, param: Any?): Boolean {
+        if (command != COMMAND_SHOW_KEYBOARD) return super.onUnhandledMessage(command, param)
+        val field = mTextEdit ?: return true
+        field.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showSoftInput(field, 0)
+        return true
+    }
 
     fun setActiveLogPath(path: String) {
         try {
@@ -46,7 +66,7 @@ class MainActivity : SDLActivity() {
     fun exportLogFile(path: String): Boolean {
         val source = File(path).canonicalFile
         val userDir = File(filesDir, "user").canonicalFile
-        if (source.parentFile != userDir || !LOG_FILENAME.matches(source.name) || !source.isFile) {
+        if (source.parentFile != userDir || !EXPORT_FILENAME.matches(source.name) || !source.isFile) {
             return false
         }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -98,5 +118,23 @@ class MainActivity : SDLActivity() {
         // It has to be finished before super.onCreate(), which starts the native thread.
         GameData.extract(this)
         super.onCreate(savedInstanceState)
+        multicastLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
+            ?.createMulticastLock("OpenClonk")
+            ?.apply { setReferenceCounted(false) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            multicastLock?.acquire()
+        } catch (e: RuntimeException) {
+            // Games in the Wi-Fi may not be found, everything else works.
+            Log.w("OpenClonk", "Could not acquire multicast lock", e)
+        }
+    }
+
+    override fun onStop() {
+        multicastLock?.let { if (it.isHeld) it.release() }
+        super.onStop()
     }
 }

@@ -37,6 +37,9 @@ if(C4VERSIONEXTRA)
 	set(C4VERSION "${C4VERSION}-${C4VERSIONEXTRA}")
 endif()
 
+# The release as players know it, the same on every platform ("9.0-alpha9" is 9.0.9)
+string(REGEX REPLACE "-alpha([0-9]+)$" ".\\1" C4RELEASE "${C4VERSION}")
+
 if(WIN32)
 	set(C4VERSION       "${C4VERSION} win")
 elseif(APPLE)

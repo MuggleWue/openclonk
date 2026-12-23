@@ -1,7 +1,7 @@
 # OpenClonk on Android
 
 Status: **debug APK builds successfully and starts on an Android device**
-(validated end-to-end with Android SDK + NDK r26: dependency cross-build,
+(validated end-to-end with Android SDK 36 + NDK r28: dependency cross-build,
 engine compile and link for `arm64-v8a` and `x86_64`, APK packaging, and an
 on-device launch). Menus and HUD share one glass design made for landscape.
 This document describes the architecture, the validated build workflow, and
@@ -31,7 +31,7 @@ multi-year project). Instead:
 ## Touch gestures
 
 The left 38 % of the screen below the inventory is the **movement side**, the
-rest is the **action side** (swapped with Settings > Touch > Mirror). Distances
+rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
 are density-independent points.
 
 | Gesture | Movement side | Action side |
@@ -49,6 +49,13 @@ are density-independent points.
 | Spread or pinch two fingers | Zoom |
 | Tap with two fingers | Second function of the item |
 | Third finger | Player menu |
+
+The **jump button** in the lower corner of the action side sends the control
+`Jump`, so one hand can walk while the other jumps. It only takes the touches on
+its own circle, never pairs up with another finger, and is hidden while a menu
+is open or the scenario has disabled jumping. Dragging up on the movement side
+also jumps. Settings > Controls turns the button off
+(`TouchJumpButton` in the configuration); mirroring moves it to the other corner.
 
 On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
@@ -72,6 +79,13 @@ On desktop builds touch handling can be forced for testing with
 `OPENCLONK_TOUCH=1` (requires a touchscreen or an SDL setup that delivers
 finger events).
 
+## On-screen keyboard
+
+`C4AbstractApp::UpdateTextInput` opens the keyboard for the text field with the focus.
+SDL only notices that the player closes it with the back button, not with the
+keyboard's own button or a gesture. Every tap on a text field therefore also sends
+`COMMAND_SHOW_KEYBOARD` to `MainActivity`, which shows the keyboard again.
+
 ## Data paths
 
 Android has no `$HOME` and no writable `/tmp`. The Kotlin shell passes:
@@ -84,8 +98,22 @@ Android has no `$HOME` and no writable `/tmp`. The Kotlin shell passes:
 The engine parses these in `C4Application::DoInit` into
 `C4ConfigGeneral::CmdLineUserDataPath` / `CmdLineSystemDataPath`, which
 `C4ConfigGeneral::DeterminePaths()` prefers over config file values. Temporary files go to
-`<user-data-path>/tmp/`. Without these arguments the engine falls back to
+`<user-data-path>/tmp/`, and the configuration is `<user-data-path>/config`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
+
+## Games in the same Wi-Fi
+
+`C4Network2Discover.cpp` finds games in the local network with IPv6 multicast and
+IPv4 broadcasts on UDP port 11114; the game itself uses ports 11111 (reference), 11112 (TCP)
+and 11113 (UDP). `MainActivity` holds a `MulticastLock` while the game is visible, because many
+devices drop these packets otherwise (`CHANGE_WIFI_MULTICAST_STATE`, granted at
+installation).
+
+With `targetSdk` 37 or higher, Android 17 blocks the local network until the player
+grants `ACCESS_LOCAL_NETWORK`; declare and request it before raising `targetSdk`
+([documentation](https://developer.android.com/privacy-and-security/local-network-permission)).
+Routers can keep Wi-Fi devices apart ("guest network", "AP isolation"); then no
+game is found.
 
 ## Logging and release notes
 
@@ -104,10 +132,33 @@ latest part is displayed; the saved file is complete.
   and number of objects.
 - At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
 
+**Settings > Log > Network games** shows `OpenClonk-Network.log`, written by
+`C4NetworkLog` on all platforms:
+
+- Every hosted or joined game is framed by `=== Network game start` and
+  `=== Network game end`, with the reason why it ended and a summary.
+- `[PROBLEM]` marks what players notice: waits of 300 ms or longer and the
+  devices whose input was missing, a ping of 400 ms or more for 3 seconds,
+  resent packets, lost connections, synchronization loss, a device that hangs,
+  falls behind or puts the app in the background.
+- An overview every 30 seconds has the ping, resent packets and connection type
+  of each device, the data rates, and the progress of downloads.
+- `Network:` messages of the regular log are taken over, chat messages never.
+  Player names and network addresses are included.
+- The file is cut to its latest 512 KiB once it exceeds 1 MiB.
+
 On Android, **Save** opens the system `ACTION_CREATE_DOCUMENT` dialog and needs no
-storage permission. Other platforms write `OpenClonk-export.log` to the user
+storage permission. Other platforms write `OpenClonk-export.log` or `OpenClonk-Network-export.log` to the user
 data directory. The release notes are shown once per version and remain
-available on the home screen.
+available on the home screen and in **Settings > Versions**.
+
+## App icon
+
+`tools/icon/render_app_icon.py` renders the launcher icon from the Clonk and
+Pickaxe models; do not edit the generated `mipmap-*` images by hand. Android 8
+and later use the adaptive icon (`mipmap-anydpi-v26`), older versions the
+finished `ic_launcher` images. Themed icons on Android 13 and later use the
+hand-drawn `drawable/ic_launcher_monochrome.xml`.
 
 ## Building in Android Studio (zero configuration)
 
@@ -121,7 +172,7 @@ That is all. The first build takes roughly 30–60 minutes and automatically:
 - cross-builds all native dependencies (zlib, libpng, libjpeg-turbo,
   freetype, harfbuzz, OpenSSL, curl, SDL3) for `arm64-v8a` and `x86_64`
   into `android/build/android-deps` (`checkOpenClonkConfig` triggers
-  `tools/android/build_dependencies.sh`; validated with NDK r26,
+  `tools/android/build_dependencies.sh`; validated with NDK r28,
   incremental via stamps),
 - builds the host tools (`buildHostTools`) and packs the game data
   (`packGameData`),
@@ -142,12 +193,22 @@ non-standard locations; all default to the automatic locations above):
 
 ```properties
 openclonkDepsPrefix=/path/to/prefix        # default: android/build/android-deps
-openclonkSdl3Sources=/path/to/SDL3-3.2.16  # default: <deps-prefix>/.build/src/SDL3-3.2.16
+openclonkSdl3Sources=/path/to/SDL3-3.4.22  # default: <deps-prefix>/.build/src/SDL3-3.4.22
 openclonkNativeTools=/path/to/NativeToolsExport.cmake # default: build/host-tools
-ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
+ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/28.2.13676358
 ```
 
 The same keys work as `-P` Gradle properties.
+
+**Updating the libraries:** versions and SHA-256 checksums are pinned at the top of
+`tools/android/build_dependencies.sh`. Change both together. The next Gradle build
+notices the changed script and rebuilds the libraries. `SDL3_VERSION` is also in
+`app/build.gradle.kts` (its Java classes must match). Look for security updates of
+OpenSSL, curl, libpng and freetype before each release. The CI job `android` builds the app.
+
+**Certificates:** curl gets the certificates of the system from
+`/apex/com.android.conscrypt/cacerts` or `/system/etc/security/cacerts`
+(`C4HTTP.cpp`), because OpenSSL does not find them on Android by itself.
 
 **Troubleshooting** – if the dependency build fails with
 `Compatibility with CMake < 3.5 has been removed from CMake`, your system
@@ -185,8 +246,9 @@ tools/android/build_dependencies.sh
   desktop-GL-only functions/constants (Epoxy, `GL_BGRA`, `glGetTexImage`,
   `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output, primitive
   restart, base-vertex drawing). Android conservatively follows the Web
-  code path for GL capabilities (e.g. `HasBaseVertex=false`,
-  software-transform fallback); web-specific behavior (emscripten, JS
+  code path for GL capabilities (e.g. `HasBaseVertex=false`, so meshes are
+  skinned on the GPU with adjusted vertex buffer offsets and three uniform
+  rows per bone); web-specific behavior (emscripten, JS
   callbacks, metadata texture tiling, single-threaded particles,
   browser screenshot readback) stays web-only.
 - `src/lib/StdFormatAndroid.h` provides a small `std::format` replacement
@@ -203,8 +265,8 @@ tools/android/build_dependencies.sh
 
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
-  asset extraction, and the conservative GLES code paths (software transform,
-  no primitive restart) during real playtests.
+  asset extraction, and the conservative GLES code paths (GPU skinning
+  without base-vertex drawing, no primitive restart) during real playtests.
 - **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
   (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
   pause/resume.
@@ -212,8 +274,13 @@ tools/android/build_dependencies.sh
   (SDL sends `SDL_EVENT_WILL_ENTER_BACKGROUND` / `SDL_EVENT_DID_ENTER_FOREGROUND`),
   GL context loss on backgrounding, and clean shutdown need handling and
   testing. Multiplayer sessions must disconnect or resync on backgrounding.
-- **Text input**: SDL text input drives the Android soft keyboard; verify
-  `UpdateTextInput()` behavior with the on-screen keyboard.
+- **Text input**: the engine passes the position of the focused text field to
+  SDL, and `windowSoftInputMode="adjustPan"` lets Android move the picture up
+  until the field is above the soft keyboard. Verify on a device that the
+  keyboard opens only after a tap on a field, that the field stays visible and
+  that the back button closes the keyboard for good. On a desktop, the `gui`
+  command of `tools/oc_ctl.py` reports `text_input` while a keyboard would be
+  open.
 - **Game data**: the asset zip has the groups of the Web port and the scenario
   folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
   `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option
@@ -228,7 +295,12 @@ Not started. Both reuse the same approach (engine stays C++, SDL platform
 layer): iOS via SDL3's iOS backend (Objective-C app shell instead of
 Kotlin), SailfishOS via its Qt/Silica shell. The touch gesture layer is
 platform-independent and can be enabled there with the same
-`C4TouchGestures` mechanism. The shared engine menu design is already
+`C4TouchGestures` mechanism. The search for games in the same Wi-Fi is part of
+the engine, too, but the app shells need permission for it: iOS/iPadOS the entitlement
+`com.apple.developer.networking.multicast` (Apple has to approve it) and
+`NSLocalNetworkUsageDescription`
+([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
+SailfishOS the Sailjail permission `Internet`. The shared engine menu design is already
 platform-independent; future native shells must follow `docs/menu-design.md`
 and use native Liquid Glass materials where available instead of creating a
 separate visual language.

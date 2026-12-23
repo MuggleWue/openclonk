@@ -27,6 +27,7 @@
 #include "game/C4Application.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
+#include "gui/C4HelpDlg.h"
 #include "gui/C4Startup.h"
 #include "gui/C4StartupAboutDlg.h"
 #include "gui/C4StartupNetDlg.h"
@@ -44,6 +45,7 @@
 C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 {
 	fFirstShown = true;
+	if (const auto notes = C4Startup::GetReleaseNotes(); !notes.empty()) sVersion = notes.front().title;
 	const C4Rect rcClient = GetClientRect();
 	const bool fCompact = C4GUI::MenuDesign::IsCompact();
 	const int32_t gap = fCompact ? 10 : 16;
@@ -87,6 +89,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 	};
 	add_chip(StartupSymbol::Exit, LoadResStr("IDS_DLG_EXIT"), LoadResStr("IDS_DLGTIP_EXIT"), []() { C4Application::Instance().Quit(); });
 	add_chip(StartupSymbol::Notes, LoadResStr("IDS_DLG_RELEASENOTES"), nullptr, [this]() { C4Startup::ShowReleaseNotes(GetScreen()); });
+	add_chip(StartupSymbol::Question, LoadResStr("IDS_DLG_HELP"), LoadResStr("IDS_DLGTIP_HELP"), []() { C4HelpDlg::Toggle(); });
 #ifdef WITH_QT_EDITOR
 	add_chip(StartupSymbol::Editor, LoadResStr("IDS_DLG_EDITOR"), LoadResStr("IDS_DLGTIP_EDITOR"), [this]() { OnEditorBtn(nullptr); });
 #endif
@@ -120,7 +123,8 @@ void C4StartupMainDlg::DrawElement(C4TargetFacet &cgo)
 	Base::DrawElement(cgo);
 	auto &logo = C4Startup::Get()->Graphics.fctStartupLogo;
 	logo.DrawX(cgo.Surface, cgo.TargetX + rcLogo.x, cgo.TargetY + rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
-	const std::string version = FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION);
+	// The version as in the version history; the log has the exact one of the engine.
+	const std::string version = sVersion.empty() ? FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION) : sVersion;
 	auto &font = C4Application::Instance().GraphicsResource.TextFont;
 	C4Application::Instance().pDraw->TextOut(version.c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
 	                                         cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - font.GetFontHeight() - 4, 0xd0ffffff, ALeft, true);

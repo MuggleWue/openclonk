@@ -14,6 +14,7 @@
 #include "game/C4DebugControl.h"
 
 #ifndef USE_CONSOLE
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_timer.h>
 #endif
 
@@ -1372,7 +1373,13 @@ struct ServerState
 				   << ",\"w\":" << e.w << ",\"h\":" << e.h
 				   << ",\"cx\":" << (ex + e.w / 2) << ",\"cy\":" << (ey + e.h / 2) << "}";
 			}
-			os << "]}";
+			os << "]";
+			// whether the on-screen keyboard would be open, and for which part of the window
+			SDL_Window *text_window = C4Application::Instance().pWindow ? C4Application::Instance().pWindow->window : nullptr;
+			SDL_Rect text_area{};
+			if (text_window && SDL_TextInputActive(text_window) && SDL_GetTextInputArea(text_window, &text_area, nullptr))
+				os << ",\"text_input\":{\"x\":" << text_area.x << ",\"y\":" << text_area.y << ",\"w\":" << text_area.w << ",\"h\":" << text_area.h << "}";
+			os << "}";
 			SendLine(fd, os.str());
 #endif
 		}
@@ -2145,6 +2152,9 @@ void C4DebugControl::Poll(const char *app_state_name, int32_t render_frame)
 			if (!has_pending) alive = false;
 		}
 
+		// (a command may have closed all clients, e.g. quit)
+		if (i >= st.clients.size())
+			break;
 		if (!alive)
 			st.CloseClient(i);
 		else

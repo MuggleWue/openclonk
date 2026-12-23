@@ -10,6 +10,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -32,15 +35,17 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         # apt mirrors occasionally hang; fail fast instead of after six hours
         timeout-minutes: 10
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build ccache libcurl4-openssl-dev libpng-dev libjpeg-dev zlib1g-dev libreadline-dev
+      - name: Check that the help is complete
+        run: python3 tools/help/update_help.py --check
       - name: Restore compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .ccache
           key: ccache-${{ runner.os }}-${{ github.sha }}
@@ -58,7 +63,7 @@ jobs:
         run: python3 tools/ci_scenarios.py --write-values=sync-values-linux.txt build
       - name: Upload sync values
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sync-values-linux
           path: sync-values-linux.txt
@@ -73,7 +78,7 @@ jobs:
         run: python3 tools/ci_network.py build
       - name: Upload network test logs
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: network-logs-${{ github.job }}
           path: network-logs
@@ -86,7 +91,7 @@ jobs:
     env:
       SDL3_VERSION: release-3.4.22
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         # apt mirrors occasionally hang; fail fast instead of after six hours
         timeout-minutes: 10
@@ -100,7 +105,7 @@ jobs:
       # Ubuntu 24.04 has no SDL 3
       - name: Cache SDL 3
         id: sdl3
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: sdl3
           key: sdl3-ubuntu-24.04-${{ env.SDL3_VERSION }}
@@ -111,7 +116,7 @@ jobs:
           cmake -G Ninja -S sdl3-src -B sdl3-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/sdl3" -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
           cmake --build sdl3-build --target install
       - name: Restore compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .ccache
           key: ccache-${{ runner.os }}-editor-${{ github.sha }}
@@ -125,6 +130,69 @@ jobs:
         # Without Qt 6, CMake quietly builds the game without the editor
         run: ldd build/openclonk | grep libQt6Widgets
 
+  # The Android app: the libraries are built from source (and cached), then
+  # the engine for both processor types and the APK
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      NDK_VERSION: "28.2.13676358"
+      CMAKE_VERSION: "3.22.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache zlib1g-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+      - name: Restore libraries
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            android-prefix
+            android-deps/src/SDL3-*/android-project
+          key: android-deps-${{ env.NDK_VERSION }}-${{ hashFiles('tools/android/build_dependencies.sh') }}
+      - name: Build libraries
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: OC_ANDROID_PREFIX="$PWD/android-prefix" OC_DEPS_WORK="$PWD/android-deps" bash tools/android/build_dependencies.sh
+      - name: Save libraries
+        # Right away: they are worth keeping even if the app does not build
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            android-prefix
+            android-deps/src/SDL3-*/android-project
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+      - name: Restore compiler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ccache
+          key: ccache-android-${{ github.sha }}
+          restore-keys: ccache-android-
+      - name: Build the app
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          sdl=$(dirname "$PWD"/android-deps/src/SDL3-*/android-project)
+          cd android
+          ./gradlew --no-daemon assembleDebug -PopenclonkDepsPrefix="$PWD/../android-prefix" -PopenclonkSdl3Sources="$sdl"
+          ccache -s
+      - name: Check the app
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -E "^package|targetSdkVersion"
+          for abi in arm64-v8a x86_64; do
+            unzip -l "$apk" | grep "lib/$abi/libmain.so"
+          done
+
   # Browser client (Emscripten / WebAssembly + WebGL 2)
   web:
     runs-on: ubuntu-latest
@@ -132,7 +200,7 @@ jobs:
       EMSDK_VERSION: "7.0.4"
       PLAYWRIGHT_VERSION: "1.65.2"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         timeout-minutes: 10
         run: |
@@ -140,7 +208,7 @@ jobs:
           sudo apt-get install -y ninja-build ccache zlib1g-dev
       - name: Cache Emscripten SDK
         id: emsdk
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: emsdk
           key: emsdk-ubuntu-${{ env.EMSDK_VERSION }}
@@ -151,7 +219,7 @@ jobs:
           ./emsdk/emsdk install "$EMSDK_VERSION"
           ./emsdk/emsdk activate "$EMSDK_VERSION"
       - name: Restore compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .ccache
           key: ccache-web-${{ env.EMSDK_VERSION }}-${{ github.sha }}
@@ -175,7 +243,7 @@ jobs:
           python3 -B -m unittest -v test_pack_assets
       - name: Cache Playwright Chromium
         id: playwright
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-ubuntu-${{ env.PLAYWRIGHT_VERSION }}
@@ -195,7 +263,7 @@ jobs:
         run: node tools/web-tests/playwright-smoke.mjs build-web/web chromium web-smoke-evidence
       - name: Upload browser smoke test evidence
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-smoke-evidence
           path: web-smoke-evidence
@@ -210,11 +278,11 @@ jobs:
     # GitHub's 6-hour limit.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
         run: brew install ninja ccache libpng jpeg-turbo
       - name: Restore compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .ccache
           key: ccache-${{ runner.os }}-${{ github.sha }}
@@ -232,7 +300,7 @@ jobs:
         run: python3 tools/ci_scenarios.py --write-values=sync-values-macos.txt build
       - name: Upload sync values
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sync-values-macos
           path: sync-values-macos.txt
@@ -247,7 +315,7 @@ jobs:
         run: python3 tools/ci_network.py build
       - name: Upload network test logs
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: network-logs-${{ github.job }}
           path: network-logs
@@ -259,7 +327,7 @@ jobs:
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Game data must not have CRLF line endings
         shell: bash
         run: |
@@ -268,7 +336,7 @@ jobs:
             exit 1
           fi
       - name: Cache vcpkg packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: vcpkg-cache
           key: vcpkg-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('vcpkg.json') }}
@@ -286,7 +354,7 @@ jobs:
         run: python tools/ci_scenarios.py --write-values=sync-values-windows.txt build
       - name: Upload sync values
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sync-values-windows
           path: sync-values-windows.txt
@@ -301,7 +369,7 @@ jobs:
         run: python tools/ci_network.py build
       - name: Upload network test logs
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: network-logs-${{ github.job }}
           path: network-logs
@@ -318,8 +386,8 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: sync-values-*
           path: sync-values

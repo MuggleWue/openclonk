@@ -78,7 +78,7 @@ vec4 merge_bone(vec4 vertex, vec4 original, mat4x3 bone, float weight)
 #else
 vec4 merge_bone(vec4 vertex, vec4 original, mat3x4 bone, float weight)
 {
-	return (mat4(transpose(bone)) * original) * weight + vertex;
+	return vec4(original * bone, original.w) * weight + vertex;
 }
 #endif
 #endif

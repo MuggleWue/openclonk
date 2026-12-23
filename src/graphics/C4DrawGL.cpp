@@ -31,6 +31,10 @@
 #include "lib/StdColors.h"
 #include "platform/C4Window.h"
 
+#include <algorithm>
+#include <cfloat>
+#include <cstddef>
+
 #ifndef USE_CONSOLE
 
 #ifndef OC_PLATFORM_GLES
@@ -141,6 +145,7 @@ void CStdGL::Clear()
 void CStdGL::FillBG(uint32_t dwClr)
 {
 	if (!pCurrCtx) return;
+	FlushSprites();
 	glClearColor((float)GetRedValue(dwClr)/255.0f, (float)GetGreenValue(dwClr)/255.0f, (float)GetBlueValue(dwClr)/255.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	pCurrCtx->DepthBufferNeedsClear = false;
@@ -151,6 +156,7 @@ bool CStdGL::UpdateClipper()
 {
 	// no render target? do nothing
 	if (!RenderTarget || !Active) return true;
+	FlushSprites();
 	// negative/zero?
 	C4Rect clipRect = GetClipRect();
 	if (clipRect.Wdt<=0 || clipRect.Hgt<=0)
@@ -183,6 +189,7 @@ bool CStdGL::PrepareRendering(C4Surface * sfcToSurface)
 	{
 		// target is a render-target?
 		if (!sfcToSurface->IsRenderTarget()) return false;
+		FlushSprites();
 		// context
 		if (sfcToSurface->pCtx && sfcToSurface->pCtx.get() != pCurrCtx)
 			if (!sfcToSurface->pCtx->Select()) return false;
@@ -320,8 +327,6 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 	HasBaseVertex = !IsGLES || gl_ver >= 32 ||
 		epoxy_has_gl_extension("GL_EXT_draw_elements_base_vertex") ||
 		epoxy_has_gl_extension("GL_OES_draw_elements_base_vertex");
-	if (IsGLES && !HasBaseVertex)
-		Workarounds.ForceSoftwareTransform = true;
 	has_khr_debug = epoxy_has_gl_extension("GL_KHR_debug") || (!IsGLES && gl_ver >= 43) || (IsGLES && gl_ver >= 32);
 	has_depth_clamp = !IsGLES && (gl_ver >= 32 || epoxy_has_gl_extension("GL_ARB_depth_clamp"));
 	if (C4Config::Active().Graphics.DebugOpenGL && (has_khr_debug || (!IsGLES && epoxy_has_gl_extension("GL_ARB_debug_output"))))
@@ -338,6 +343,10 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 	has_khr_debug = false;
 	has_depth_clamp = false;
 #endif
+	// OpenGL ES 3.0 only guarantees 256 uniform vectors, which the bones fit into when
+	// they are stored as 3x4 matrices.
+	if (IsGLES)
+		Workarounds.LowMaxVertexUniformCount = true;
 	// First context: Log some information about hardware/drivers
 	// Must log after context creation to get valid results
 	if (first_ctx)
@@ -401,8 +410,9 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 	return pCtx;
 }
 
-void CStdGL::SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform, GLuint baseTex, GLuint overlayTex, GLuint normalTex, uint32_t dwOverlayModClr, StdProjectionMatrix* out_modelview)
+void CStdGL::SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform, GLuint baseTex, GLuint overlayTex, GLuint normalTex, uint32_t dwOverlayModClr, StdProjectionMatrix* out_modelview, bool apply_zoom)
 {
+	FlushSprites();
 	// Initialize multi blit shader.
 	int iAdditive = dwBlitMode & C4GFXBLIT_ADDITIVE;
 	C4GLBlendFunc(GL_SRC_ALPHA, iAdditive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
@@ -487,10 +497,13 @@ void CStdGL::SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform,
 	StdProjectionMatrix& modelview = out_modelview ? *out_modelview : default_modelview;
 
 	// Apply zoom and transform
-	Translate(modelview, ZoomX, ZoomY, 0.0f);
-	// Scale Z as well so that we don't distort normals.
-	Scale(modelview, Zoom, Zoom, Zoom);
-	Translate(modelview, -ZoomX, -ZoomY, 0.0f);
+	if (apply_zoom)
+	{
+		Translate(modelview, ZoomX, ZoomY, 0.0f);
+		// Scale Z as well so that we don't distort normals.
+		Scale(modelview, Zoom, Zoom, Zoom);
+		Translate(modelview, -ZoomX, -ZoomY, 0.0f);
+	}
 
 	if(pTransform)
 	{
@@ -533,6 +546,108 @@ void CStdGL::SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform,
 		call.SetUniformMatrix3x3Transpose(C4SSU_NormalMatrix, StdMeshMatrix::Inverse(StdProjectionMatrix::Upper3x4(modelview)));
 
 	scriptUniform.Apply(call);
+}
+
+bool CStdGL::SpriteBatch::State::operator==(const State &other) const
+{
+	return target == other.target && shader == other.shader
+		&& base_tex == other.base_tex && overlay_tex == other.overlay_tex && normal_tex == other.normal_tex
+		&& modulation == other.modulation && overlay_modulation == other.overlay_modulation
+		&& additive == other.additive && fow == other.fow
+		&& std::equal(std::begin(gamma), std::end(gamma), std::begin(other.gamma));
+}
+
+bool CStdGL::AddToSpriteBatch(C4Surface *target, const C4BltVertex *vertices, unsigned int n_vertices, const C4BltTransform *transform, GLuint base_tex, GLuint overlay_tex, GLuint normal_tex, uint32_t overlay_modulation)
+{
+	// Uniforms set by scripts apply to single objects only.
+	if (!scriptUniform.IsEmpty()) return false;
+	if (transform)
+	{
+		// Projections need the matrix in the shader.
+		const float *m = transform->mat;
+		if (m[6] != 0.0f || m[7] != 0.0f || m[8] != 1.0f) return false;
+		// So does everything that turns or distorts the normals.
+		if (normal_tex && pFoW && (m[1] != 0.0f || m[3] != 0.0f || m[0] != m[4] || m[0] <= 0.0f)) return false;
+	}
+	if (!PrepareRendering(target)) return true; // nothing can be drawn at all
+
+	const uint32_t modulation = BlitModulated ? BlitModulateClr : 0xffffffff;
+	const bool mod2 = (dwBlitMode & C4GFXBLIT_MOD2) != 0;
+	const bool custom_shaders = !C4Application::Instance().GraphicsSystem.ScriptShader.IsEmpty();
+	if (!(modulation >> 24) && !custom_shaders) return true; // invisible
+
+	// Positions are stored in pixels, so sprites with different zoom and rotation fit together.
+	float x1 = FLT_MAX, y1 = FLT_MAX, x2 = -FLT_MAX, y2 = -FLT_MAX;
+	bool white = true;
+	SpriteVertices.assign(vertices, vertices + n_vertices);
+	for (auto &vertex : SpriteVertices)
+	{
+		if (transform)
+		{
+			const float *m = transform->mat;
+			const float x = vertex.ftx, y = vertex.fty;
+			vertex.ftx = m[0] * x + m[1] * y + m[2];
+			vertex.fty = m[3] * x + m[4] * y + m[5];
+		}
+		ApplyZoom(vertex.ftx, vertex.fty);
+		x1 = std::min(x1, vertex.ftx); x2 = std::max(x2, vertex.ftx);
+		y1 = std::min(y1, vertex.fty); y2 = std::max(y2, vertex.fty);
+		white = white && std::all_of(std::begin(vertex.color), std::end(vertex.color), [](unsigned char c) { return c == 0xff; });
+	}
+	const C4Rect clip = GetClipRect();
+	if (x2 < clip.x || y2 < clip.y || x1 > clip.x + clip.Wdt || y1 > clip.y + clip.Hgt) return true;
+
+	SpriteBatch::State state;
+	state.target = target;
+	state.shader = GetSpriteShader(base_tex != 0, overlay_tex != 0, normal_tex != 0);
+	state.base_tex = base_tex;
+	state.overlay_tex = overlay_tex;
+	state.normal_tex = normal_tex;
+	state.modulation = modulation;
+	state.overlay_modulation = overlay_tex ? overlay_modulation : 0;
+	state.additive = (dwBlitMode & C4GFXBLIT_ADDITIVE) != 0;
+	state.fow = pFoW;
+	// The shader multiplies both colors, so the vertices can carry the modulation. Then sprites
+	// of different color fit together. (With an overlay this only holds for opaque sprites.)
+	if (white && !mod2 && !custom_shaders && (!overlay_tex || (modulation >> 24) == 0xff))
+	{
+		for (auto &vertex : SpriteVertices)
+			DwTo4UB(modulation, vertex.color);
+		state.modulation = 0xffffffff;
+	}
+	std::copy(std::begin(gammaOut), std::end(gammaOut), std::begin(state.gamma));
+
+	if (!Sprites.vertices.empty() && (!(state == Sprites.state) || Sprites.vertices.size() + n_vertices > SpriteBatch::MaxVertices))
+		FlushSprites();
+	if (Sprites.vertices.empty())
+	{
+		// Set up the state now. Nothing may change it until the batch is drawn.
+		C4ShaderCall call(state.shader);
+		SetupMultiBlt(call, nullptr, base_tex, overlay_tex, normal_tex, overlay_modulation, nullptr, false);
+		if (state.modulation != modulation)
+		{
+			const float unmodulated[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+			call.SetUniform4fv(C4SSU_ClrMod, 1, unmodulated);
+		}
+		call.SetUniform2f(C4SSU_Resolution, target->Wdt, target->Hgt);
+		Sprites.state = state;
+	}
+
+	Sprites.vertices.insert(Sprites.vertices.end(), SpriteVertices.begin(), SpriteVertices.end());
+	return true;
+}
+
+void CStdGL::FlushSprites()
+{
+	if (Sprites.vertices.empty()) return;
+	// Take the vertices first: nothing below may start another flush.
+	std::vector<C4BltVertex> vertices;
+	vertices.swap(Sprites.vertices);
+	if (Active && pCurrCtx)
+		DrawVertices(OP_TRIANGLES, vertices.data(), vertices.size(), Sprites.state.base_tex != 0, C4ShaderCall(Sprites.state.shader));
+	// Keep the memory
+	vertices.clear();
+	vertices.swap(Sprites.vertices);
 }
 
 void CStdGL::PerformMultiPix(C4Surface* sfcTarget, const C4BltVertex* vertices, unsigned int n_vertices, C4ShaderCall* shader_call)
@@ -609,6 +724,7 @@ void CStdGL::PerformMultiLines(C4Surface* sfcTarget, const C4BltVertex* vertices
 	// Then, feed the vertices to the GL
 	if (!shader_call)
 	{
+		if (AddToSpriteBatch(sfcTarget, tri_vertices.get(), n_vertices * 3, nullptr, lines_tex, 0, 0, 0)) return;
 		C4ShaderCall call(GetSpriteShader(true, false, false));
 		SetupMultiBlt(call, nullptr, lines_tex, 0, 0, 0, nullptr);
 		PerformMultiBlt(sfcTarget, OP_TRIANGLES, tri_vertices.get(), n_vertices * 3, true, &call);
@@ -625,6 +741,7 @@ void CStdGL::PerformMultiTris(C4Surface* sfcTarget, const C4BltVertex* vertices,
 	// Feed the vertices to the GL
 	if (!shader_call)
 	{
+		if (AddToSpriteBatch(sfcTarget, vertices, n_vertices, pTransform, pTex ? pTex->texName : 0, pOverlay ? pOverlay->texName : 0, pNormal ? pNormal->texName : 0, dwOverlayModClr)) return;
 		C4ShaderCall call(GetSpriteShader(pTex != nullptr, pOverlay != nullptr, pNormal != nullptr));
 		SetupMultiBlt(call, pTransform, pTex ? pTex->texName : 0, pOverlay ? pOverlay->texName : 0, pNormal ? pNormal->texName : 0, dwOverlayModClr, nullptr);
 		PerformMultiBlt(sfcTarget, OP_TRIANGLES, vertices, n_vertices, pTex != nullptr, &call);
@@ -646,6 +763,11 @@ void CStdGL::PerformMultiBlt(C4Surface* sfcTarget, DrawOperation op, const C4Blt
 	// surface size is still unknown there.
 	shader_call->SetUniform2f(C4SSU_Resolution, sfcTarget->Wdt, sfcTarget->Hgt);
 
+	DrawVertices(op, vertices, n_vertices, has_tex, *shader_call);
+}
+
+void CStdGL::DrawVertices(DrawOperation op, const C4BltVertex *vertices, unsigned int n_vertices, bool has_tex, const C4ShaderCall &shader_call)
+{
 	// Select a buffer
 	const unsigned int vbo_index = CurrentVBO;
 	CurrentVBO = (CurrentVBO + 1) % N_GENERIC_VBOS;
@@ -654,13 +776,11 @@ void CStdGL::PerformMultiBlt(C4Surface* sfcTarget, DrawOperation op, const C4Blt
 	glBindBuffer(GL_ARRAY_BUFFER, GenericVBOs[vbo_index]);
 	if (GenericVBOSizes[vbo_index] < n_vertices)
 	{
-		GenericVBOSizes[vbo_index] = n_vertices;
-		glBufferData(GL_ARRAY_BUFFER, n_vertices * sizeof(C4BltVertex), vertices, GL_STREAM_DRAW);
+		// Grow in steps, because the number of vertices in a batch keeps changing
+		GenericVBOSizes[vbo_index] = std::max(n_vertices, GenericVBOSizes[vbo_index] * 2);
+		glBufferData(GL_ARRAY_BUFFER, GenericVBOSizes[vbo_index] * sizeof(C4BltVertex), nullptr, GL_STREAM_DRAW);
 	}
-	else
-	{
-		glBufferSubData(GL_ARRAY_BUFFER, 0, n_vertices * sizeof(C4BltVertex), vertices);
-	}
+	glBufferSubData(GL_ARRAY_BUFFER, 0, n_vertices * sizeof(C4BltVertex), vertices);
 
 	// Choose the VAO that corresponds to the chosen VBO. Also, use one
 	// that supplies texture coordinates if we have texturing enabled.
@@ -672,9 +792,9 @@ void CStdGL::PerformMultiBlt(C4Surface* sfcTarget, DrawOperation op, const C4Blt
 	if (!has_vao)
 	{
 		// Initialize VAO for this context
-		const GLuint position = shader_call->GetAttribute(C4SSA_Position);
-		const GLuint color = shader_call->GetAttribute(C4SSA_Color);
-		const GLuint texcoord = has_tex ? shader_call->GetAttribute(C4SSA_TexCoord) : 0;
+		const GLuint position = shader_call.GetAttribute(C4SSA_Position);
+		const GLuint color = shader_call.GetAttribute(C4SSA_Color);
+		const GLuint texcoord = has_tex ? shader_call.GetAttribute(C4SSA_TexCoord) : 0;
 
 		glEnableVertexAttribArray(position);
 		glEnableVertexAttribArray(color);
@@ -854,6 +974,7 @@ bool CStdGL::RestoreDeviceObjects()
 bool CStdGL::InvalidateDeviceObjects()
 {
 	bool fSuccess=true;
+	FlushSprites();
 	Glass.Clear();
 	// deactivate
 	Active=false;

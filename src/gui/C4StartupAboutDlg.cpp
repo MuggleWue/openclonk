@@ -34,7 +34,7 @@ struct PersonList
 	{
 		const char *name, *nick;
 	};
-	using LineFn = std::function<void(const char *)>;
+	using LineFn = std::function<void(const char *text, bool heading)>;
 	virtual void WriteTo(const LineFn &add_line) = 0;
 	virtual std::string ToString() = 0;
 	virtual ~PersonList() { }
@@ -50,7 +50,7 @@ static struct DeveloperList : public PersonList
 	{
 		for (auto& p : developers)
 		{
-			add_line(FormatString("%s <c f7f76f>(%s)</c>", p.name, p.nick).c_str());
+			add_line(FormatString("%s <c f7f76f>(%s)</c>", p.name, p.nick).c_str(), false);
 		}
 	}
 
@@ -126,43 +126,44 @@ static struct ContributorList : public PersonList
 	template<typename Func>
 	std::string WriteLines(Func f, bool with_color)
 	{
-		const char *opening_tag = with_color ? "<c ff0000>" : "";
-		const char *closing_tag = with_color ? "</c>" : "";
 		std::stringstream text;
 
-		text << opening_tag << "Contributors for OpenClonk 8.0:" << closing_tag << " ";
+		text << "Contributors for OpenClonk 8.0:";
+		f(text, true);
 		text << ConcatNames(contributorsThisRelease, with_color);
-		f(text);
+		f(text, false);
 
-		text << opening_tag << "Previous contributors:" << closing_tag << " ";
+		text << "Previous contributors:";
+		f(text, true);
 		text << ConcatNames(contributors, with_color);
-		f(text);
+		f(text, false);
 
-		text << opening_tag << "Also thanks to our Linux package maintainers" << closing_tag << " ";
+		text << "Also thanks to our Linux package maintainers:";
+		f(text, true);
 		text << ConcatNames(packageMaintainers, with_color);
 		text << ", and more";
-		f(text);
+		f(text, false);
 
 		text << "Finally, a big thanks to Matthes Bender and all those who contributed to previous Clonk titles for the passion they put into the game and for agreeing to make Clonk open source.";
-		f(text);
+		f(text, false);
 
 		return text.str();
 	}
 
 	void WriteTo(const LineFn &add_line) override
 	{
-		WriteLines([&](std::stringstream& text)
+		WriteLines([&](std::stringstream& text, bool heading)
 		{
-			add_line(text.str().c_str());
+			add_line(text.str().c_str(), heading);
 			text.str("");
 		}, true);
 	}
 
 	std::string ToString()
 	{
-		return WriteLines([&](std::stringstream& text)
+		return WriteLines([&](std::stringstream& text, bool heading)
 		{
-			text << "\n";
+			text << (heading ? " " : "\n");
 		}, false);
 	}
 } contributors;
@@ -340,39 +341,39 @@ C4StartupAboutDlg::~C4StartupAboutDlg() = default;
 
 int32_t C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect& rect)
 {
+	static const char *const headings[] = { "Engine and tools", "Scripting and content", "Administration", "Art and content", "Music and sound", "Contributors" };
+	const char *heading = title >= 0 && size_t(title) < std::size(headings) ? headings[title] : "";
 	CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
+	CStdFont &rHeadingFont = C4Startup::Get()->Graphics.HeadingFont;
+	C4GUI::Window *pParent = pCreditsParent ? pCreditsParent : this;
+	pParent->AddElement(new C4GUI::Label(heading, rect.x, rect.y, ALeft, C4GUI::MenuDesign::Accent, &rHeadingFont));
+	const int32_t iHeadingHgt = rHeadingFont.GetLineHeight() + 4;
 	if (fCompactLayout)
 	{
-		// list of the narrow layout: a plain heading, and the whole text, as the list around it scrolls
-		static const char *const headings[] = { "Engine and tools", "Scripting and content", "Administration", "Art and content", "Music and sound", "Contributors" };
-		CStdFont &rCaptFont = C4Application::Instance().GraphicsResource.CaptionFont;
-		const char *heading = title >= 0 && size_t(title) < std::size(headings) ? headings[title] : "";
-		pCreditsParent->AddElement(new C4GUI::Label(heading, rect.x, rect.y, ALeft, C4GUI::MenuDesign::Accent, &rCaptFont));
-		const int32_t iHeadingHgt = rCaptFont.GetLineHeight() + 4;
+		// the whole text, as the list around it scrolls
 		int32_t y = rect.y + iHeadingHgt;
-		persons.WriteTo([&](const char *line)
+		persons.WriteTo([&](const char *line, bool is_heading)
 		{
-			auto [text, text_hgt] = rUseFont.BreakMessage(line, rect.Wdt - 8, true);
+			CStdFont &rFont = is_heading ? rHeadingFont : rUseFont;
+			if (is_heading) y += 6;
+			auto [text, text_hgt] = rFont.BreakMessage(line, rect.Wdt - 8, true);
 			C4Rect rcLine(rect.x, y, rect.Wdt - 8, text_hgt);
-			auto *label = new C4GUI::Label(text.c_str(), rcLine, ALeft, C4GUI_MessageFontClr, &rUseFont, false, false);
-			pCreditsParent->AddElement(label);
+			auto *label = new C4GUI::Label(text.c_str(), rcLine, ALeft, is_heading ? C4GUI::MenuDesign::Accent : C4GUI_MessageFontClr, &rFont, false, false);
+			pParent->AddElement(label);
 			y += text_hgt + 2;
 		});
 		return y - rect.y;
 	}
-	auto image = C4Startup::Get()->Graphics.fctAboutTitles.GetPhase(0, title);
-	int height = 2*rUseFont.GetFontHeight(), width = std::min(image.GetWidthByHeight(height), rect.Wdt);
-	C4GUI::Window *pParent = pCreditsParent ? pCreditsParent : this;
-	auto picture = new C4GUI::Picture(C4Rect(rect.x, rect.y, width, height), true);
-	pParent->AddElement(picture);
-	picture->SetFacet(image);
-	rect.y += height; rect.Hgt -= height;
+	rect.y += iHeadingHgt; rect.Hgt -= iHeadingHgt;
 	auto textbox = new C4GUI::TextWindow(rect, 0, 0, 0, 100, 4096, "", true, nullptr, 0, true);
 	pParent->AddElement(textbox);
 	textbox->SetDecoration(false, false, nullptr, true);
-	persons.WriteTo([&](const char *line) { textbox->AddTextLine(line, &rUseFont, C4GUI_MessageFontClr, false, true); });
+	persons.WriteTo([&](const char *line, bool is_heading)
+	{
+		textbox->AddTextLine(line, is_heading ? &rHeadingFont : &rUseFont, is_heading ? C4GUI::MenuDesign::Accent : C4GUI_MessageFontClr, false, true);
+	});
 	textbox->UpdateHeight();
-	return height+textbox->GetBounds().Hgt;
+	return iHeadingHgt + textbox->GetBounds().Hgt;
 }
 
 bool C4StartupAboutDlg::SaveCredits()

@@ -179,6 +179,9 @@ void C4PktBuf::CompileFunc(StdCompiler *pComp)
 
 // *** C4IDPacket
 
+// a control packet in a control list in a packet, plus some reserve
+static const int C4MaxPacketDepth = 8;
+
 C4IDPacket::C4IDPacket() = default;
 
 C4IDPacket::C4IDPacket(C4PacketType eID, std::unique_ptr<C4PacketBase> pPkt)
@@ -228,6 +231,16 @@ void C4IDPacket::Clear()
 
 void C4IDPacket::CompileFunc(StdCompiler *pComp)
 {
+	// Packets may contain other packets, but there is no use for deep nesting
+	static thread_local int iDepth = 0;
+	struct DepthGuard
+	{
+		DepthGuard() { ++iDepth; }
+		~DepthGuard() { --iDepth; }
+	} guard;
+	if (pComp->isDeserializer() && iDepth > C4MaxPacketDepth)
+		{ pComp->excCorrupt("C4IDPacket: packets nested too deeply"); return; }
+
 	// Packet ID
 	pComp->Value(mkNamingAdapt(mkIntAdaptT<uint8_t>(eID), "ID", PID_None));
 	// Compiling or Decompiling?
@@ -464,6 +477,8 @@ void C4PacketFwd::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(fNegativeList, "Negative", false));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iClientCnt), "ClientCnt", 0));
+	if (iClientCnt < 0 || iClientCnt > static_cast<int32_t>(std::size(iClients)))
+		{ iClientCnt = 0; pComp->excCorrupt("client count out of range"); return; }
 	pComp->Value(mkNamingAdapt(mkArrayAdaptMap(iClients, iClientCnt, mkIntPackAdapt<int32_t>), "Clients", -1));
 	pComp->Value(mkNamingAdapt(Data, "Data"));
 }
@@ -541,6 +556,8 @@ bool C4PacketResDiscover::AddDisID(int32_t iID)
 void C4PacketResDiscover::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iDisIDCnt), "DiscoverCnt", 0));
+	if (iDisIDCnt < 0 || iDisIDCnt > static_cast<int32_t>(std::size(iDisIDs)))
+		{ iDisIDCnt = 0; pComp->excCorrupt("resource count out of range"); return; }
 	pComp->Value(mkNamingAdapt(mkArrayAdapt(iDisIDs, iDisIDCnt), "Discovers", -1));
 }
 

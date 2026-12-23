@@ -65,10 +65,7 @@ public:
 	C4FacetID fctConstruction;
 	C4FacetID fctEnergy;
 	C4FacetID fctArrow;
-	C4FacetID fctExit;
-	C4FacetID fctHand;
 	C4FacetID fctGamepad;
-	C4FacetID fctBuild;
 	C4Facet fctClonkSkin;
 	C4Facet fctKeyboard;
 	C4Facet fctMouse;

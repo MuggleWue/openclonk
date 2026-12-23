@@ -67,6 +67,7 @@ public:
 	std::string TempUpdatePath;
 	bool GamepadEnabled;
 	bool FirstStart;
+	bool LanguageFromSystem{false}; // Not serialized: no language was chosen, so Language and LanguageEx follow the system language
 	int32_t DebugRec{0};      // if defined, the external file is used for debugrec writing. Otherwise read/check
 	int32_t DebugRecWrite{0}; // if defined, an external file is used for debugrec writing (replays only)
 	std::string DebugRecExternalFile;
@@ -178,7 +179,10 @@ public:
 	int32_t LastUpdateTime;
 	int32_t AsyncMaxWait;
 	int32_t PacketLogging;
+	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
 public:
+	bool IsInternetGame() const { return MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return LeagueServerSignUp && !LocalGame; }
 	void CompileFunc(StdCompiler *compiler);
 	const char *GetLeagueServerAddress();
 	const char *GetModDatabaseServerAddress();
@@ -243,6 +247,7 @@ public:
 	int32_t GamepadGuiControl;
 	int32_t MouseAutoScroll; // auto scroll strength
 	bool TouchMirrored; // touch control: walk with the right hand
+	bool TouchJumpButton; // touch control: jump button on the action side
 	C4PlayerControlAssignmentSets UserSets;
 
 	void CompileFunc(StdCompiler *compiler);

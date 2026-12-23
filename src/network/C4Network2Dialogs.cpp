@@ -632,7 +632,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 	// add buttons
 	if (fNetwork && fHost)
 	{
-		bool fIsInternet = !!C4Config::Active().Network.MasterServerSignUp, fIsDisabled = false;
+		bool fIsInternet = C4Config::Active().Network.IsInternetGame(), fIsDisabled = false;
 		// league currently implies master server signup, and can thus not be turned off
 		if (fLobby && C4Game::Active().Parameters.isLeague())
 		{
@@ -649,7 +649,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 	if (fNetwork)
 	{
 		C4GUI::Icons eLeagueIcon;
-		fIsLeague = fLobby ? C4Game::Active().Parameters.isLeague() : !!C4Config::Active().Network.LeagueServerSignUp;
+		fIsLeague = fLobby ? C4Game::Active().Parameters.isLeague() : C4Config::Active().Network.IsLeagueGame();
 		eLeagueIcon = fIsLeague ? C4GUI::Ico_Ex_LeagueOn : C4GUI::Ico_Ex_LeagueOff;
 		btnLeague = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(eLeagueIcon, nextButtonRect(), LoadResStr("IDS_DLGTIP_STARTLEAGUEGAME"), &C4GameOptionButtons::OnBtnLeague, this);
 		btnLeague->SetEnabled(fHost && !fLobby);
@@ -681,7 +681,12 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 {
 	if (!fNetwork || !fHost) return;
-	bool fCheck = (C4Config::Active().Network.MasterServerSignUp = !C4Config::Active().Network.MasterServerSignUp);
+	auto &config = C4Config::Active().Network;
+	bool fCheck = !config.IsInternetGame();
+	// turning on the internet for a local game leaves the league off
+	if (config.LocalGame) config.LeagueServerSignUp = false;
+	config.LocalGame = false;
+	config.MasterServerSignUp = fCheck;
 	// in lobby mode, do actual termination from masterserver
 	if (fLobby)
 	{
@@ -709,12 +714,14 @@ void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 void C4GameOptionButtons::OnBtnLeague(C4GUI::Control *btn)
 {
 	if (!fNetwork || !fHost) return;
-	bool fCheck = (C4Config::Active().Network.LeagueServerSignUp = !C4Config::Active().Network.LeagueServerSignUp);
+	auto &config = C4Config::Active().Network;
+	bool fCheck = !config.IsLeagueGame();
+	// if the league is turned on, the game must be signed up at the masterserver
+	if (fCheck && !config.IsInternetGame()) OnBtnInternet(btnInternet);
+	config.LeagueServerSignUp = fCheck;
 	btnLeague->SetIcon(fCheck ? C4GUI::Ico_Ex_LeagueOn : C4GUI::Ico_Ex_LeagueOff);
 	if (!C4Game::Active().Record) OnBtnRecord(btnRecord);
 	btnRecord->SetEnabled(!fCheck);
-	// if the league is turned on, the game must be signed up at the masterserver
-	if (fCheck && !C4Config::Active().Network.MasterServerSignUp) OnBtnInternet(btnInternet);
 	// refresh options in scenario selection dialogue
 	if (C4Startup::Get()) C4Startup::Get()->OnLeagueOptionChanged();
 }
@@ -737,7 +744,7 @@ void C4GameOptionButtons::OnBtnPassword(C4GUI::Control *btn)
 	}
 	// password button pressed: Show dialog to set/change current password
 	C4GUI::InputDialog *pDlg;
-	GetScreen()->ShowRemoveDlg(pDlg=new C4GUI::InputDialog(LoadResStr("IDS_MSG_ENTERPASSWORD"), LoadResStr("IDS_DLG_PASSWORD"), C4GUI::Ico_Ex_LockedFrontal, new C4GUI::InputCallback<C4GameOptionButtons>(this, &C4GameOptionButtons::OnPasswordSet), false));
+	GetScreen()->ShowRemoveDlg(pDlg=new C4GUI::InputDialog(LoadResStr("IDS_MSG_ENTERNEWPASSWORD"), LoadResStr("IDS_DLG_PASSWORD"), C4GUI::Ico_Ex_LockedFrontal, new C4GUI::InputCallback<C4GameOptionButtons>(this, &C4GameOptionButtons::OnPasswordSet), false));
 	pDlg->SetMaxText(CFG_MaxString);
 	const char *szPassPreset = C4Application::Instance().Network.GetPassword();
 	if (!szPassPreset || !*szPassPreset) szPassPreset = C4Config::Active().Network.LastPassword.c_str();

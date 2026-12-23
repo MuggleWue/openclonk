@@ -444,6 +444,7 @@ namespace C4GUI
 				fLeftBtnDown = false;
 				// set cursor to this pos
 				iCursorPos = iSelectionEnd;
+				C4Application::Instance().RequestTextInput();
 			}
 			break;
 

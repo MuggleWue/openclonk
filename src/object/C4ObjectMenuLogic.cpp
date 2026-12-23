@@ -35,26 +35,17 @@
 #include "script/C4AulExec.h"
 
 
-static void DrawMenuSymbol(int32_t iMenu, C4Facet &cgo, int32_t iOwner)
+// Drawn larger than C4SymbolSize, so the symbols stay sharp on touch devices
+static const int32_t MenuSymbolPixels = 4 * C4SymbolSize;
+
+static void DrawMenuSymbol(int32_t iMenu, C4Facet &cgo)
 {
+	// coins below an arrow: up to buy, down to sell
+	if (iMenu != C4MN_Buy && iMenu != C4MN_Sell) return;
+	auto &resources = C4Application::Instance().GraphicsResource;
 	C4Facet ccgo;
-
-	uint32_t dwColor=0;
-	if (ValidPlr(iOwner)) dwColor=C4Game::Active().Players.Get(iOwner)->ColorDw;
-
-	switch (iMenu)
-	{
-	case C4MN_Buy:
-		C4Application::Instance().GraphicsResource.fctFlagClr.DrawClr(ccgo = cgo.GetFraction(75, 75), true, dwColor);
-		C4Application::Instance().GraphicsResource.fctWealth.Draw(ccgo = cgo.GetFraction(100, 50, C4FCT_Left, C4FCT_Bottom));
-		C4Application::Instance().GraphicsResource.fctArrow.Draw(ccgo = cgo.GetFraction(70, 70, C4FCT_Right, C4FCT_Center), false, 0);
-		break;
-	case C4MN_Sell:
-		C4Application::Instance().GraphicsResource.fctFlagClr.DrawClr(ccgo = cgo.GetFraction(75, 75), true, dwColor);
-		C4Application::Instance().GraphicsResource.fctWealth.Draw(ccgo = cgo.GetFraction(100, 50, C4FCT_Left, C4FCT_Bottom));
-		C4Application::Instance().GraphicsResource.fctArrow.Draw(ccgo = cgo.GetFraction(70, 70, C4FCT_Right, C4FCT_Center), false, 1);
-		break;
-	}
+	resources.fctWealth.Draw(ccgo = cgo.GetFraction(100, 50, C4FCT_Left, C4FCT_Bottom));
+	resources.fctArrow.Draw(ccgo = cgo.GetFraction(50, 50, C4FCT_Center, C4FCT_Top), true, iMenu == C4MN_Buy ? 0 : 1);
 }
 
 bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
@@ -78,7 +69,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Opening contents menu blocked by RejectContents
 		if (!!pTarget->Call(PSF_RejectContents)) return false;
 		// Create symbol
-		fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+		fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 		pTarget->Def->Draw(fctSymbol,false,pTarget->Color,pTarget);
 		// Init
 		Menu->Init(fctSymbol,FormatString(LoadResStr("IDS_OBJ_EMPTY"),pTarget->GetName()).c_str(),this,C4MN_Extra_None,0,iMenu);
@@ -91,8 +82,8 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// No target specified: container is base
 		if (!pTarget) if (!(pTarget=Contained)) break;
 		// Create symbol
-		fctSymbol.Create(C4SymbolSize,C4SymbolSize);
-		DrawMenuSymbol(C4MN_Buy, fctSymbol, pTarget->Owner);
+		fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
+		DrawMenuSymbol(C4MN_Buy, fctSymbol);
 		// Init menu
 		Menu->Init(fctSymbol,LoadResStr("IDS_PLR_NOBUY"),this,C4MN_Extra_Value,0,iMenu);
 		Menu->SetPermanent(true);
@@ -104,8 +95,8 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// No target specified: container is base
 		if (!pTarget) if (!(pTarget=Contained)) break;
 		// Create symbol & init
-		fctSymbol.Create(C4SymbolSize,C4SymbolSize);
-		DrawMenuSymbol(C4MN_Sell, fctSymbol, pTarget->Owner);
+		fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
+		DrawMenuSymbol(C4MN_Sell, fctSymbol);
 		Menu->Init(fctSymbol,FormatString(LoadResStr("IDS_OBJ_EMPTY"),pTarget->GetName()).c_str(),this,C4MN_Extra_Value,0,iMenu);
 		Menu->SetPermanent(true);
 		Menu->SetRefillObject(pTarget);
@@ -119,7 +110,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Opening contents menu blocked by RejectContents
 		if (!!pTarget->Call(PSF_RejectContents)) return false;
 		// Create symbol & init
-		fctSymbol.Create(C4SymbolSize,C4SymbolSize);
+		fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels);
 		pTarget->Def->Draw(fctSymbol,false,pTarget->Color,pTarget);
 		Menu->Init(fctSymbol,FormatString(LoadResStr("IDS_OBJ_EMPTY"),pTarget->GetName()).c_str(),this,C4MN_Extra_None,0,iMenu);
 		Menu->SetPermanent(true);
@@ -131,7 +122,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Target by parameter
 		if (!pTarget) break;
 		// Create symbol & init menu
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,0,1);
+		fctSymbol.Create(MenuSymbolPixels, MenuSymbolPixels); C4Application::Instance().GraphicsResource.fctOKCancel.Draw(fctSymbol,true,0,1);
 		Menu->Init(fctSymbol, pTarget->GetName(), this, C4MN_Extra_None, 0, iMenu, C4MN_Style_Info);
 		Menu->SetPermanent(true);
 		Menu->SetAlignment(C4MN_Align_Free);

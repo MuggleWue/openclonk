@@ -375,6 +375,7 @@ void C4GameResList::CompileFunc(StdCompiler *pComp)
 	// Compile resource count
 	int32_t iResCount = pResList.size();
 	pComp->Value(mkNamingCountAdapt(iResCount, "Resource"));
+	pComp->CheckCount(iResCount);
 	// Create list
 	if (deserializing)
 		pResList.resize(iResCount);

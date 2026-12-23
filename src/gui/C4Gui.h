@@ -718,6 +718,7 @@ namespace C4GUI
 	{
 		Ico_Extended   = 0x100, // icon index offset for extended icons
 		Ico_Controller = 0x200,
+		Ico_Symbol     = 0x300, // symbols of the menus without a painted icon, see StartupSymbol::AsIcon
 	};
 	enum Icons
 	{
@@ -777,8 +778,9 @@ namespace C4GUI
 		Ico_Star           = 48,
 		Ico_Disconnect     = 49,
 		Ico_View           = 50,
-//		Ico_RegJoinOnly    = 51,
+		Ico_Confirmed      = 51,
 		Ico_Ignored        = 52,
+		Ico_Pause          = 53,
 
 		Ico_Ex_RecordOff     = Ico_Extended + 0,
 		Ico_Ex_RecordOn      = Ico_Extended + 1,
@@ -821,10 +823,16 @@ namespace C4GUI
 	// cute, litte, useless thingy
 	class Icon : public Picture
 	{
+	protected:
+		int32_t iIcon{-1}; // standard icon shown, if any
+
+		void DrawElement(C4TargetFacet &cgo) override; // menus show a symbol instead, if there is one
+
 	public:
 		Icon(const C4Rect &rcBounds, Icons icoIconIndex);
 
 		void SetIcon(Icons icoNewIconIndex);
+		void SetFacet(const C4Facet &fct) { iIcon = -1; Picture::SetFacet(fct); }
 		static C4Facet GetIconFacet(Icons icoIconIndex);
 	};
 
@@ -1652,7 +1660,8 @@ namespace C4GUI
 		ListBox(const C4Rect &rtBounds, int32_t iMultiColItemWidth=0); // ctor
 		~ListBox() override; // dtor
 
-		bool WantsTextInput() const override { return true; }
+		// Letters jump to an entry. Not worth opening the on-screen keyboard, though.
+		bool WantsTextInput() const override { return !MenuDesign::IsTouch(); }
 		void MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam) override; // input: mouse movement or buttons
 
 		void RemoveElement(Element *pChild) override; // remove child component
@@ -2273,7 +2282,7 @@ namespace C4GUI
 		DialogWindow* GetDialogWindow() override { return pWindow.get(); }
 
 		virtual bool CharIn(const char * c);                                 // input: character key pressed - should return false for none-character-inputs  (forward to focused control)
-		bool WantsTextInput();
+		Control *GetTextInputControl(); // the control that takes typed text, if any
 
 	private:
 		bool KeyHotkey(const C4KeyCodeEx &key);
@@ -2797,7 +2806,8 @@ namespace C4GUI
 
 		bool KeyAny(); // to be called on keystrokes; resets some tooltip-times
 		virtual bool CharIn(const char * c);        // input: character key pressed - should return false for none-character-inputs
-		bool WantsTextInput();
+		Control *GetTextInputControl(); // the control that takes typed text, if any
+		void LeaveTextInput(); // take the focus from that control
 		using Window::MouseInput;
 		bool MouseInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, Dialog *pDlg, class C4Viewport *pVP); // input: mouse movement or buttons; sends MouseEnter/Leave; return whether inside dialog
 		void MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP); // pVP specified for console mode viewports only

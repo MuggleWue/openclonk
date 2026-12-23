@@ -47,6 +47,7 @@ void C4RoundResultsPlayer::CompileFunc(StdCompiler *pComp)
 		{ "",     RRPLS_Unknown },
 		{ "Lost", RRPLS_Lost    },
 		{ "Won",  RRPLS_Won     },
+		{ nullptr, RRPLS_Unknown },
 	};
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<uint8_t>(eLeagueStatus, LeagueStatusEntries),  "Status",    RRPLS_Unknown));            // name used in league reply!
 }
@@ -255,6 +256,7 @@ void C4RoundResults::CompileFunc(StdCompiler *pComp)
 		{ "LeagueOK",    NR_LeagueOK   },
 		{ "LeagueError", NR_LeagueError},
 		{ "NetError",    NR_NetError   },
+		{ nullptr, NR_None },
 	};
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<uint8_t>(eNetResult, NetResultEntries), "NetResult", NR_None));
 }

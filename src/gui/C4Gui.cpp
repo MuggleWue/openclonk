@@ -660,9 +660,14 @@ namespace C4GUI
 
 	void DrawFormCheckMark(C4Surface *sfc, float x, float y, float size, uint32_t clr)
 	{
-		const float thickness = std::max(1.5f, size * 0.15f);
-		DrawFormStroke(sfc, x + size*0.22f, y + size*0.52f, x + size*0.42f, y + size*0.72f, thickness, clr);
-		DrawFormStroke(sfc, x + size*0.42f, y + size*0.72f, x + size*0.78f, y + size*0.28f, thickness, clr);
+		// round ends and corner, like the symbols
+		const float thickness = std::max(1.5f, size * 0.1f);
+		const float points[3][2] = { { 0.26f, 0.52f }, { 0.43f, 0.69f }, { 0.75f, 0.33f } };
+		for (int i = 0; i < 3; ++i)
+		{
+			if (i) DrawFormStroke(sfc, x + size*points[i-1][0], y + size*points[i-1][1], x + size*points[i][0], y + size*points[i][1], thickness, clr);
+			DrawFormDot(sfc, x + size*points[i][0], y + size*points[i][1], thickness / 2, clr);
+		}
 	}
 
 	void DrawFormCross(C4Surface *sfc, float x, float y, float size, uint32_t clr)
@@ -1217,12 +1222,17 @@ namespace C4GUI
 		return pActiveDlg->CharIn(c) || fResult;
 	}
 
-	bool Screen::WantsTextInput()
+	Control *Screen::GetTextInputControl()
 	{
-		if (!HasKeyboardFocus()) return false;
-		if (pContext) return false;
-		if (!pActiveDlg || !pActiveDlg->IsVisible()) return false;
-		return pActiveDlg->WantsTextInput();
+		if (!HasKeyboardFocus()) return nullptr;
+		if (pContext) return nullptr;
+		if (!pActiveDlg || !pActiveDlg->IsVisible()) return nullptr;
+		return pActiveDlg->GetTextInputControl();
+	}
+
+	void Screen::LeaveTextInput()
+	{
+		if (GetTextInputControl()) pActiveDlg->SetFocus(nullptr, false);
 	}
 
 	void Screen::MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP)

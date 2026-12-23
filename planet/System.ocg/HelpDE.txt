@@ -1,0 +1,684 @@
+# Texts of the help in the game. The entries are listed in Help.txt. | starts a new line.
+
+[Category_Basics]
+Name=Grundlagen
+
+[Basics_Controls]
+Name=Steuerung
+Text=Du steuerst einen Clonk. Er kann laufen, springen, klettern, schwimmen und graben. In seinen Händen und im Rucksack trägt er Gegenstände.||Benutzen bedeutet immer: Der Clonk tut etwas mit dem Gegenstand in seiner Hand. Mit einer Schaufel gräbt er, mit einem Bogen schießt er und ein Brot isst er.
+
+[Basics_Health]
+Name=Leben und Atem
+Text=Jeder Clonk hat Lebensenergie. Stürze, Angriffe, Feuer, Säure und Lava kosten Energie. Ist sie aufgebraucht, stirbt der Clonk.||Essen gibt Energie zurück. Am besten wirkt Brot.||Unter Wasser geht dem Clonk der Atem aus. Tauche rechtzeitig auf oder setze einen Taucherhelm auf.
+
+[Basics_Digging]
+Name=Graben und Abbauen
+Text=Mit der Schaufel gräbst du dich durch weichen Boden wie Erde und Sand. Dabei kommen auch Gegenstände zum Vorschein, die im Boden stecken.||Für harten Boden wie Stein, Erz oder Gold brauchst du eine Spitzhacke oder Sprengstoff. Sprengstoff ist schneller, aber gefährlich.
+
+[Basics_Crafting]
+Name=Bauen
+Text=Für Gebäude brauchst du einen Hammer. Benutze ihn, wähle ein Gebäude aus und stelle die Baustelle auf. Bringe dann das Baumaterial zur Baustelle.||Das nötige Material steht hier in der Hilfe bei jedem Gebäude. Jede Spielrunde legt selbst fest, welche Gebäude du bauen darfst.
+
+[Basics_Production]
+Name=Herstellen
+Text=In vielen Gebäuden stellst du Dinge her. Stelle dich davor, öffne das Menü des Gebäudes und wähle aus, was hergestellt werden soll. Das Material muss im Gebäude liegen.||Manche Gebäude brauchen zusätzlich Strom oder Brennstoff.
+
+[Basics_Power]
+Name=Strom
+Text=Windrad und Dampfmaschine erzeugen Strom. Leitungen brauchst du nicht: Alle Gebäude im Gebiet deiner Flaggen sind miteinander verbunden, solange sich die Kreise der Flaggen berühren.||Reicht der Strom nicht für alle, müssen einige Gebäude warten. Ein Kompensator speichert Strom für windstille Zeiten.
+
+[Basics_Trade]
+Name=Handel
+Text=Mit Clunkern, dem Geld der Clonks, kannst du in vielen Runden an der Flagge einkaufen. Dort verkaufst du auch, was du gefunden oder hergestellt hast.||Besonders wertvoll sind Goldbarren und Edelsteine. Was du verkaufst, kannst du meist später zurückkaufen.
+
+[Basics_Liquids]
+Name=Flüssigkeiten
+Text=Wasser, Öl, Säure und Lava fließen. Wenn du den Boden daneben weggräbst, laufen sie dir entgegen.||Kleine Mengen trägst du in einem Fass. Große Mengen bewegst du mit einer Pumpe und Rohren.
+
+[Basics_Combat]
+Name=Kämpfen
+Text=Mit Schwert und Keule kämpfst du aus der Nähe. Mit Bogen, Wurfspeer, Donnerbüchse und Granatwerfer triffst du aus der Ferne. Auch ein geworfener Stein tut weh.||Schild und Helm schützen dich.
+
+[Basics_Fire]
+Name=Feuer und Sprengstoff
+Text=Holz, Öl, Pflanzen und viele Gebäude können brennen. Das Feuer greift auf Dinge in der Nähe über. Wasser löscht es. Ein brennender Clonk springt also am besten ins Wasser.||Feuersteine explodieren beim Aufprall, Dynamit und Bomben nach kurzer Zeit. Halte Abstand!
+
+[Basics_Climbing]
+Name=Klettern und Überwinden
+Text=Clonks klettern an steilen Wänden hoch und hangeln sich unter Decken entlang.||Wo das nicht reicht, helfen Strickleiter, Enterhaken, Hängebrücke, Wandbausatz oder einfach etwas Lehm.
+
+[Category_Animals]
+Name=Bestiarium
+
+[Wipf]
+Name=Wipf
+Text=Ein harmloses, neugieriges Fellknäuel. Wipfe laufen und graben gern umher. Du kannst sie aufheben und tragen.||Gefahr: keine
+
+[Bat]
+Name=Fledermaus
+Text=Fledermäuse fliegen nachts und meiden Licht, Feuer und Clonks. Hungrige Tiere jagen in Gruppen kleinere Beute und erholen sich durch ihren Biss. Triffst du eine, schreckst du den ganzen Schwarm auf.||Gefahr: gering
+
+[Butterfly]
+Name=Schmetterling
+Text=Schmetterlinge flattern von Pflanze zu Pflanze und ruhen sich im Gras aus.||Gefahr: keine
+
+[Firefly]
+Name=Glühwürmchen
+Text=Glühwürmchen leuchten in der Dunkelheit. Du findest sie als kleinen Schwarm in der Nähe von Bäumen.||Gefahr: keine
+
+[Mosquito]
+Name=Mücke
+Text=Mücken schwirren in Schwärmen umher. Pflanzen und tote Tiere ziehen sie an. Sie sind lästig, aber ungefährlich.||Gefahr: keine
+
+[Zaphive]
+Name=Zapnest
+Text=In diesem Nest wohnen Zaps, kleine stechende Insekten. Es hängt in Baumkronen. Solange du es in Ruhe lässt, sind die Zaps friedlich.||Fällt das Nest zu Boden, etwa weil du den Baum fällst, greift ein wütender Schwarm an. Jeder Zap sticht einmal und stirbt dann. Laufe weg oder verstecke dich in einem Gebäude.||Gefahr: mittel
+
+[Fish]
+Name=Fisch
+Text=Fische fressen, was im Wasser treibt, und fliehen vor Clonks und Raubfischen. Tote Fische kannst du essen. Lass genug von ihnen am Leben, dann legen sie Laich und es kommen neue nach.||Gefahr: keine
+
+[Piranha]
+Name=Piranha
+Text=Ein bissiger Raubfisch. Jeder Biss kostet 10 Energie. Verlasse das Wasser, wenn du einen siehst.||Gefahr: hoch im Wasser
+
+[PiranhaSmall]
+Name=Kleiner Piranha
+Text=Der kleine Bruder des Piranhas beißt nur halb so fest, kommt dafür aber im Schwarm.||Gefahr: mittel im Wasser
+
+[Shark]
+Name=Hai
+Text=Der stärkste Jäger im Wasser. Ein Biss kostet 25 Energie. Haie bemerken schwimmende Clonks schon von Weitem, brauchen aber freie Bahn. Eine enge Höhle oder das Ufer rettet dich.||Gefahr: sehr hoch im Wasser
+
+[Squid]
+Name=Tintenfisch
+Text=Tintenfische sind meist friedlich. Bedrängst du sie, stoßen sie Tinte aus. In der Tintenwolke geht dir schneller der Atem aus. In manchen Runden greifen sie auch an.||Gefahr: gering
+
+[Chippie]
+Name=Chippie
+Text=Klein, grün und niedlich, aber gemein. Chippies springen dich an, beißen sich fest und saugen Blut. Davon wachsen sie und legen Eier. Bekämpfe sie früh, bevor es zu viele werden.||Gefahr: hoch
+
+[Chippie_Egg]
+Name=Chippie-Ei
+Text=Aus diesem Ei schlüpft nach einiger Zeit ein Chippie. Fällt es hart auf, schlüpft er sofort.||Gefahr: mittel
+
+[Mooq]
+Name=Mooq
+Text=Ein großes, zähes Tier aus der Lava. Es frisst Steine, Kohle und Erz. Aus der Nähe stößt es mit dem Kopf zu, aus mittlerer Entfernung spuckt es Feuerkugeln.||Mooqs brauchen die Wärme der Lava. Fehlt sie zu lange oder geraten sie ins Wasser, erstarren sie zu Stein.||Gefahr: sehr hoch
+
+[Puka]
+Name=Puka
+Text=Sieht aus wie ein schlafendes Kuscheltier, steht aber unter Strom. Kommst du einem Puka zu nahe, trifft dich ein Stromschlag mit 15 Schaden. Unter Wasser reicht der Strom viel weiter. Pukas können sich an eine andere Stelle zaubern.||Gefahr: hoch
+
+[LavaCore]
+Name=Lavakern
+Text=Dieses Wesen schwimmt in der Lava. Auf seinem harten Panzer kannst du stehen und so Lava überqueren. Aber Vorsicht: Es spuckt Lava auf alles in der Nähe und explodiert, wenn es stirbt.||Gefahr: hoch
+
+[Category_Structures]
+Name=Gebäude
+
+[Flagpole]
+Name=Flagge
+Text=Die Flagge markiert dein Gebiet. In ihrem Kreis gehören die Gebäude zu dir und teilen sich den Strom. Je nach Runde kannst du hier auch kaufen und verkaufen.||Baue weitere Flaggen, um dein Gebiet zu vergrößern. Berühren sich die Kreise, sind die Gebiete verbunden.
+
+[WoodenCabin]
+Name=Holzhütte
+Text=Eine einfache Unterkunft. Im Inneren ist dein Clonk vor Wetter und wilden Tieren sicher. Du kannst sie nicht selbst bauen, sondern findest sie in manchen Runden.
+
+[Sawmill]
+Name=Sägewerk
+Text=Zersägt gefällte Bäume zu Holz. Schiebe den Baumstamm einfach zum Sägewerk. Es holt doppelt so viel Holz aus einem Baum wie deine Axt.
+
+[Foundry]
+Name=Hochofen
+Text=Schmilzt Erz zu Metall und Goldklumpen zu Goldbarren. Auch Lehm und Beton entstehen hier.||Zum Schmelzen braucht der Hochofen Brennstoff, zum Beispiel Kohle oder Holz, aber keinen Strom.
+
+[ToolsWorkshop]
+Name=Werkzeughütte
+Text=Hier entsteht fast alles, was du täglich brauchst: Werkzeuge, Fässer, Leitern und Loren. Baue sie als eines der ersten Gebäude.
+
+[Kitchen]
+Name=Küche
+Text=Backt Brot aus Mehl und Wasser und kocht Pilze. Das gibt mehr Energie als rohes Essen. Die Küche braucht Brennstoff, aber keinen Strom.
+
+[Windmill]
+Name=Windmühle
+Text=Mahlt Samen zu Mehl. Bei gutem Wind läuft sie ohne Strom, bei Flaute braucht sie bis zu 3 Strom.
+
+[Loom]
+Name=Webstuhl
+Text=Webt aus Baumwolle Stoff. Den brauchst du für Ballons, Luftschiffe und vieles mehr.
+
+[Armory]
+Name=Waffenschmiede
+Text=Stellt alle Waffen, ihre Munition, Schilde, Helme, Katapulte und Kanonen her.
+
+[ChemicalLab]
+Name=Chemielabor
+Text=Stellt Sprengstoff her: Dynamit, Dynamitkisten und Pulverfässer.
+
+[InventorsLab]
+Name=Erfinderlabor
+Text=Hier entstehen besondere Geräte für Tüftler, zum Beispiel Enterhaken, Boompack, Ballon und Telehandschuh.
+
+[Shipyard]
+Name=Schiffswerft
+Text=Hier baust du Luftschiffe und Flugzeuge. Lasse genug freien Platz um die Werft.
+
+[WindGenerator]
+Name=Windrad
+Text=Erzeugt kostenlos Strom, solange der Wind weht. Je stärker der Wind, desto mehr Strom, höchstens 8. Stelle es möglichst frei und hoch auf.
+
+[SteamEngine]
+Name=Dampfmaschine
+Text=Erzeugt zuverlässig 12 Strom, solange Brennstoff da ist. Sie verbrennt Kohle, Holz, trockenes Moos, Baumwollsamen und Öl. Öl kannst du mit einer Pumpe direkt einleiten.
+
+[Compensator]
+Name=Kompensator
+Text=Eine Batterie: Der Kompensator speichert überschüssigen Strom und gibt bis zu 2 Strom ab, wenn er knapp wird. Ideal zusammen mit Windrädern. Er versorgt auch ohne Flagge seine nähere Umgebung.
+
+[Elevator]
+Name=Fahrstuhl
+Text=Bringt dich und schwere Fahrzeuge schnell nach oben und unten. Der Korb bohrt sich seinen Schacht durch weichen Boden selbst. Zwei Fahrstühle nebeneinander lassen sich verbinden.
+
+[Pump]
+Name=Pumpe
+Text=Pumpt Flüssigkeiten von einem Ort zum anderen. Lege mit einem Rohr einen Zufluss und mit einem zweiten einen Abfluss.||Je höher sie pumpt, desto mehr Strom braucht sie. Fließt die Flüssigkeit nach unten, erzeugt sie sogar ein wenig Strom.
+
+[Chest]
+Name=Truhe
+Text=Ein großes Lager für bis zu 50 Gegenstände.
+
+[Basement]
+Name=Fundament
+Text=Eine feste Unterlage für andere Gebäude. So stehen sie sicher, auch wenn darunter gegraben wird.
+
+[Hatch]
+Name=Luke
+Text=Eine Klappe im Boden. Geschlossen kannst du darüber laufen, geöffnet kommst du nach unten durch.
+
+[StoneDoor]
+Name=Steintür
+Text=Ein schweres Tor für Burgen. Es wird mit einer Winde geöffnet und geschlossen. Du findest es in manchen Runden und kannst es nicht selbst bauen.
+
+[SpinWheel]
+Name=Winde
+Text=Öffnet und schließt die verbundene Steintür. Fasse die Winde an und drehe sie mit Hoch oder Runter.
+
+[WoodenBridge]
+Name=Holzbrücke
+Text=Führt über Täler und Flüsse. Auch Fahrzeuge können darüber fahren.
+
+[MetalLadder]
+Name=Leiter
+Text=Eine feste Leiter in Schächten und Burgen. Du kannst sie nicht selbst bauen, sondern findest sie in manchen Runden.
+
+[Idol]
+Name=Goldene Statue
+Text=Ein wertvolles Schmuckstück für deine Siedlung. Sie zeigt allen, wie reich du bist.
+
+[Category_Vehicles]
+Name=Fahrzeuge
+
+[Lorry]
+Name=Lore
+Text=Transportiert bis zu 50 Gegenstände auf einmal. Fasse sie an, um sie zu schieben. Mit Benutzen kippst du den Inhalt aus.
+
+[Catapult]
+Name=Katapult
+Text=Schleudert Gegenstände und sogar Clonks weit durch die Luft. Je weiter du beim Zielen ziehst, desto stärker ist der Wurf.
+
+[Cannon]
+Name=Kanone
+Text=Verschießt den Gegenstand in deiner Hand, zum Beispiel Steine oder Eisenbomben. Dafür braucht sie ein Pulverfass. Ein Fass reicht für 12 Schüsse.
+
+[Locomotive]
+Name=Lokomotive
+Text=Zieht dich über lange Strecken. Sie braucht Brennstoff, zum Beispiel Kohle, und Wasser für den Dampf. Steige ein und fahre mit Links und Rechts. Du kannst sie nicht selbst bauen, sondern findest sie in manchen Runden.
+
+[Airship]
+Name=Luftschiff
+Text=Trägt dich und deine Ladung gemütlich durch die Luft. Halte es von Feuer und Pfeilen fern, denn das Gas im Inneren brennt.
+
+[Airplane]
+Name=Flugzeug
+Text=Schnell, wendig und bewaffnet. Hoch startet den Motor, Runter stoppt ihn, Links und Rechts lenken.||Es kann Bleikugeln, Boompacks, Bomben und Dynamit einsetzen und Flüssigkeiten versprühen. Mit Öl an Bord fliegt es noch schneller.
+
+[Category_Tools]
+Name=Werkzeuge
+
+[Shovel]
+Name=Schaufel
+Text=Das wichtigste Werkzeug. Halte Benutzen gedrückt, um in die gezeigte Richtung zu graben. Die Schaufel schafft Erde, Sand und anderen weichen Boden, aber kein Gestein.
+
+[Hammer]
+Name=Hammer
+Text=Öffnet das Baumenü. Wähle ein Gebäude und stelle die Baustelle auf.
+
+[Axe]
+Name=Axt
+Text=Fällt Bäume und zerhackt sie zu Holz. Zur Not taugt sie auch als Waffe.
+
+[Pickaxe]
+Name=Spitzhacke
+Text=Schlägt langsam, aber sicher Stein, Erz und Gold aus dem Fels. Halte Benutzen gedrückt und zeige auf das Gestein.
+
+[Sickle]
+Name=Sichel
+Text=Erntet Weizen und Baumwolle.
+
+[Bucket]
+Name=Eimer
+Text=Sammelt beim Graben Erde oder Sand auf. Benutze ihn, um sie woanders auszuschütten, etwa um Löcher zu füllen. Im Hochofen wird aus Erde und Wasser Lehm.
+
+[Barrel]
+Name=Holzfass
+Text=Fasst 300 Einheiten Wasser oder Öl. Benutze es in der Flüssigkeit zum Füllen und an Land zum Ausleeren. Säure und Lava gehören in ein Metallfass.
+
+[MetalBarrel]
+Name=Metallfass
+Text=Transportiert auch gefährliche Flüssigkeiten wie Säure und Lava sicher.
+
+[Crate]
+Name=Kiste
+Text=Eine kleine, tragbare Kiste für bis zu fünf Gegenstände.
+
+[Torch]
+Name=Fackel
+Text=Leuchtet dunkle Höhlen aus. Du kannst sie auch an einer Wand befestigen.
+
+[Lantern]
+Name=Laterne
+Text=Eine tragbare Lampe, die du mit Benutzen an- und ausschaltest. Fällt sie hart zu Boden, explodiert sie!
+
+[Ropeladder]
+Name=Strickleiter
+Text=Benutze sie an einem Abgrund, um sie nach unten auszurollen. Daran kannst du hoch- und runterklettern.
+
+[Ropebridge]
+Name=Hängebrücke
+Text=Überspannt kleine Schluchten. Benutze sie einmal für das eine Ende und noch einmal für das andere.
+
+[GrappleBow]
+Name=Enterhaken
+Text=Schieße den Haken an eine Decke oder Wand und schwinge dich am Seil zu schwer erreichbaren Orten.
+
+[WallKit]
+Name=Wandbausatz
+Text=Baut feste Wände und Stege in jede Richtung. Ein Bausatz reicht viermal. Halte Benutzen gedrückt, um die Vorschau zu sehen, und lasse los, um zu bauen.
+
+[Pipe]
+Name=Rohr
+Text=Verbindet Pumpen mit Flüssigkeiten und anderen Gebäuden. Benutze es vor einer Pumpe, um den Zufluss oder Abfluss zu legen.
+
+[DivingHelmet]
+Name=Taucherhelm
+Text=Damit atmest du unter Wasser, solange er über ein Rohr mit einer laufenden Pumpe verbunden ist. Setze ihn mit Benutzen auf.
+
+[Balloon]
+Name=Ballon
+Text=Dein Fallschirm. Benutze ihn im Fall, um sanft nach unten zu schweben. Steuere mit Links und Rechts und lasse mit Runter los.
+
+[WindBag]
+Name=Windbeutel
+Text=Stößt einen kräftigen Windstoß aus. Er schiebt Gegner weg oder verstärkt deinen Sprung. Danach muss er sich kurz neu füllen.
+
+[Boompack]
+Name=Boompack
+Text=Eine Rakete zum Festhalten. Ziele, zünde sie und fliege los. Springe rechtzeitig ab, denn am Ende explodiert sie!
+
+[TeleGlove]
+Name=Telehandschuh
+Text=Bewegt kleine Gegenstände in deiner Nähe wie von Geisterhand durch die Luft. Halte dazu Benutzen gedrückt.
+
+[Dynamite]
+Name=Dynamitstange
+Text=Sprengt Stein, Erz und Gold frei. Benutze sie, um sie zu zünden, und stecke sie dann in eine Wand oder wirf sie weg. Gehe in Deckung!
+
+[DynamiteBox]
+Name=Dynamitkiste
+Text=Enthält fünf Dynamitstangen, die du nacheinander setzt und dann gemeinsam zündest. So sprengst du große Flächen aus sicherer Entfernung.
+
+[PowderKeg]
+Name=Pulverfass
+Text=Munition für die Kanone. Ein Fass reicht für 12 Schüsse. Halte es vom Feuer fern!
+
+[MagicWand]
+Name=Zauberstab
+Text=In diesem Stab stecken verborgene Kräfte. Was er bewirkt, hängt von der Spielrunde ab.
+
+[Category_Weapons]
+Name=Waffen
+
+[Sword]
+Name=Schwert
+Text=Schnelle Waffe für den Nahkampf. Benutze es, um zuzuschlagen.
+
+[Club]
+Name=Keule
+Text=Schlägt Gegner weg und kann auch Gegenstände durch die Luft schleudern. Ziele und benutze sie.
+
+[Javelin]
+Name=Wurfspeer
+Text=Ziele und wirf. Danach kannst du den Speer wieder aufsammeln.
+
+[Bow]
+Name=Bogen
+Text=Leise Waffe für die Ferne. Du brauchst dazu Pfeile, Feuerpfeile oder Explosivpfeile.
+
+[Arrow]
+Name=Pfeile
+Text=Einfache Munition für den Bogen. Ein Bündel enthält 15 Pfeile.
+
+[FireArrow]
+Name=Feuerpfeile
+Text=Setzen in Brand, was sie treffen. Ein Bündel enthält 3 Pfeile.
+
+[BombArrow]
+Name=Explosivpfeile
+Text=Explodieren beim Aufprall. Ein Bündel enthält 3 Pfeile.
+
+[Blunderbuss]
+Name=Donnerbüchse
+Text=Eine laute Feuerwaffe mit viel Wucht. Sie verschießt Bleikugeln.
+
+[LeadBullet]
+Name=Bleikugeln
+Text=Munition für die Donnerbüchse und das Flugzeug.
+
+[GrenadeLauncher]
+Name=Granatwerfer
+Text=Verschießt Eisenbomben in hohem Bogen. Achte auf genug Abstand zum Ziel.
+
+[IronBomb]
+Name=Eisenbombe
+Text=Benutze sie, um sie zu zünden, und wirf sie schnell weg. Sie explodiert nach etwa zweieinhalb Sekunden.
+
+[SmokeBomb]
+Name=Rauchbombe
+Text=Hüllt die Umgebung in Rauch, damit du unbemerkt verschwinden kannst. Benutze sie, um sie zu zünden.
+
+[Shield]
+Name=Schild
+Text=Halte Benutzen gedrückt und zeige in die Richtung, aus der Angriffe kommen. Der Schild wehrt Schläge und Geschosse ab.
+
+[Helmet]
+Name=Helm
+Text=Verringert den Schaden durch Schläge und Stürze um ein Fünftel. Gegen Explosionen, Feuer, Säure und Atemnot hilft er nicht. Benutze ihn, um ihn auf- oder abzusetzen.
+
+[Category_Resources]
+Name=Rohstoffe
+
+[Wood]
+Name=Holz
+Text=Der wichtigste Baustoff und ein einfacher Brennstoff. Fälle Bäume mit der Axt und zerteile sie dann mit der Axt oder im Sägewerk.
+
+[Rock]
+Name=Stein
+Text=Baustoff für stabile Gebäude. Du findest ihn im Fels. Als Wurfgeschoss tut er auch weh.
+
+[Ore]
+Name=Eisenerz
+Text=Steckt in rötlichen Adern im Boden. Der Hochofen schmilzt es zu Metall.
+
+[Coal]
+Name=Kohle
+Text=Der beste Brennstoff für Hochofen, Küche, Dampfmaschine und Lokomotive. Auch für manche Waffen wird sie gebraucht.
+
+[Metal]
+Name=Metall
+Text=Baustoff für Werkzeuge, Waffen und viele Gebäude.
+
+[Loam]
+Name=Lehm
+Text=Damit baust du kleine Brücken und Stufen. Halte Benutzen gedrückt und zeige in die Richtung, in die der Lehm wachsen soll.
+
+[Earth]
+Name=Erdklumpen
+Text=Fällt beim Graben an, wenn du einen Eimer dabeihast. Daraus wird im Hochofen Lehm.
+
+[Sand]
+Name=Sandklumpen
+Text=Fällt beim Graben in Sand an, wenn du einen Eimer dabeihast.
+
+[Nugget]
+Name=Goldklumpen
+Text=Steckt in Goldadern. Du kannst ihn gleich verkaufen oder im Hochofen zu Goldbarren schmelzen, die mehr wert sind.
+
+[GoldBar]
+Name=Goldbarren
+Text=Die beste Ware für den Handel. Verkaufe ihn an der Flagge.
+
+[Diamond]
+Name=Diamant
+Text=Sehr wertvoll und selten. Du kannst ihn teuer verkaufen, aber nicht zurückkaufen.
+
+[Ruby]
+Name=Rubin
+Text=Ein wertvoller roter Edelstein zum Verkaufen.
+
+[Amethyst]
+Name=Amethyst
+Text=Ein wertvoller violetter Edelstein zum Verkaufen.
+
+[Firestone]
+Name=Feuerstein
+Text=Explodiert, wenn er hart aufprallt. Wirf ihn, um etwas freizusprengen. Im Boden steckende Feuersteine gräbst du vorsichtig aus.
+
+[Concrete]
+Name=Beton
+Text=Ein flüssiger Baustoff aus dem Hochofen, den du im Fass trägst. Beim Ausgießen wird er am Boden zu Stein.
+
+[Cloth]
+Name=Stoff
+Text=Entsteht am Webstuhl und wird für alles gebraucht, was fliegen oder schweben soll.
+
+[CottonSeed]
+Name=Baumwollsamen
+Text=Pflanze ihn für neue Baumwolle ein, webe Stoff daraus oder verbrenne ihn als Brennstoff.
+
+[Seeds]
+Name=Samen
+Text=Pflanze sie mit Benutzen ein, damit Weizen wächst, oder mahle sie in der Windmühle zu Mehl.
+
+[Moss]
+Name=Moos
+Text=Ein guter Brennstoff, solange es trocken ist. In einem dunklen Tunnel in der Nähe von Wasser kannst du es einpflanzen. Daraus wächst eine Flechte, die neues Moos liefert.
+
+[Ice]
+Name=Eis
+Text=Gefrorenes Wasser. In der Wärme schmilzt es.
+
+[Snow]
+Name=Schneeball
+Text=Perfekt für eine Schneeballschlacht. In der Wärme schmilzt er.
+
+[Water]
+Name=Wasser
+Text=Löscht Feuer, lässt Pflanzen wachsen und wird für Brot und Lehm gebraucht. Denke beim Schwimmen an deinen Atem.
+
+[Oil]
+Name=Öl
+Text=Brennbarer Treibstoff für die Dampfmaschine und das Flugzeug. Ein Funke genügt und alles steht in Flammen.
+
+[Acid]
+Name=Säure
+Text=Frisst sich durch den Boden und verletzt Clonks. Transportiere sie nur im Metallfass.
+
+[Lava]
+Name=Lava
+Text=Glühend heiß und tödlich. Sie entzündet alles, was brennt. Wo Lava auf Wasser trifft, wird sie zu Stein.
+
+[LavaChunk]
+Name=Lavaklumpen
+Text=Ein glühender Brocken Lava. Fange ihn lieber nicht auf.
+
+[DuroLava]
+Name=Magma
+Text=Besonders heiße Lava aus der Tiefe, die nicht abkühlt.
+
+[Category_Plants]
+Name=Pflanzen, Essen
+
+[Bread]
+Name=Brot
+Text=Die beste Mahlzeit für verletzte Clonks. Die Küche backt es aus Mehl und Wasser. Benutze es, um es zu essen.
+
+[CookedMushroom]
+Name=Gekochter Pilz
+Text=Gekocht ist ein Pilz viel nahrhafter als roh. Benutze ihn, um ihn zu essen.
+
+[Flour]
+Name=Mehl
+Text=Die Windmühle mahlt es aus Samen. In der Küche wird daraus Brot.
+
+[Mushroom]
+Name=Pilz
+Text=Du kannst ihn sofort essen oder vorher in der Küche kochen. Je größer er ist, desto mehr Energie gibt er.
+
+[Sproutberry]
+Name=Sprossenbeere
+Text=Eine süße Beere als kleine Stärkung. Iss sie bald, denn sie hält nicht lange.
+
+[Coconut]
+Name=Kokosnuss
+Text=Wächst auf der Kokospalme. Iss sie als Stärkung oder lasse eine neue Palme daraus wachsen.
+
+[Tree_Deciduous]
+Name=Laubbaum
+Text=Liefert Holz. Lasse ein paar Bäume stehen, damit neue nachwachsen.
+
+[Tree_Coniferous]
+Name=Tanne
+Text=Liefert Holz. Lasse ein paar Bäume stehen, damit neue nachwachsen.
+
+[Tree_Coconut]
+Name=Kokospalme
+Text=Trägt Kokosnüsse und liefert Holz.
+
+[LargeCaveMushroom]
+Name=Großer Höhlenpilz
+Text=Wächst in Höhlen wie ein Baum und lässt sich mit der Axt fällen.
+
+[SproutBerryBush]
+Name=Sprossenbeerenbusch
+Text=Wächst schnell, mag Wasser und trägt leckere Beeren.
+
+[Wheat]
+Name=Weizen
+Text=Ernte ihn mit der Sichel, sobald er reif ist. Du bekommst Samen. In der Nähe von Wasser wächst er schneller.
+
+[Cotton]
+Name=Baumwolle
+Text=Trägt Früchte mit Baumwollsamen. Ernte sie mit der Sichel und webe daraus Stoff.
+
+[Lichen]
+Name=Flechte
+Text=Wächst in dunklen, feuchten Tunneln. Fasse sie an, um Moos zu ernten.
+
+[Vine]
+Name=Kletterpflanze
+Text=Hängt von Decken und Felsen herab. Du kannst daran klettern.
+
+[Coral]
+Name=Koralle
+Text=Wächst unter Wasser. Grabe sie aus und iss sie als kleine Stärkung.
+
+[Seaweed]
+Name=Seegras
+Text=Wiegt sich am Meeresgrund. Eine hübsche Dekoration.
+
+[Category_Goals]
+Name=Ziele und Regeln
+
+[Goal_ResourceExtraction]
+Name=Rohstoffe abbauen
+Text=Ziel: Baut die verlangten Rohstoffe vollständig ab.
+
+[Goal_Wealth]
+Name=Geldpunkte
+Text=Ziel: Verdient genug Geld. Verkauft dazu Gold, Edelsteine und selbst hergestellte Waren.
+
+[Goal_SellGems]
+Name=Edelsteine verkaufen
+Text=Ziel: Findet genug Edelsteine und verkauft sie an der Flagge.
+
+[Goal_RubyHunt]
+Name=Rubinsuche
+Text=Ziel: Findet einen Rubin und liefert ihn ab.
+
+[Goal_Construction]
+Name=Konstruktion
+Text=Ziel: Errichtet die verlangten Gebäude.
+
+[Goal_Expansion]
+Name=Ausbreitung
+Text=Ziel: Baut Flaggen, bis euer Gebiet groß genug ist.
+
+[Goal_Defense]
+Name=Verteidigung
+Text=Ziel: Übersteht so viele Angriffswellen wie möglich. Jede Welle und jeder besiegte Gegner bringt Punkte.
+
+[Goal_Parkour]
+Name=Parkour
+Text=Ziel: Laufe durch alle Kontrollpunkte und sei als Erster im Ziel.
+
+[Goal_Melee]
+Name=Melee
+Text=Ziel: Besiegt alle Gegner.
+
+[Goal_MultiRoundMelee]
+Name=Mehrrundiges Melee
+Text=Ziel: Besiegt alle Gegner. Es wird in mehreren Runden gekämpft.
+
+[Goal_LastManStanding]
+Name=Last Man Standing
+Text=Ziel: Bleibe als Letzter übrig. Jeder Spieler hat nur wenige Leben. Für je vier besiegte Gegner gibt es ein Leben dazu.
+
+[Goal_DeathMatch]
+Name=Deathmatch
+Text=Ziel: Besiege als Erster die verlangte Zahl von Gegnern. Wer stirbt, kommt wieder ins Spiel.
+
+[Goal_KingOfTheHill]
+Name=King of the Hill
+Text=Ziel: Halte den markierten Ort besetzt und sammle dort Punkte.
+
+[Goal_CaptureTheFlag]
+Name=Capture the Flag
+Text=Ziel: Erobert die Flagge der Gegner und bringt sie in eure Basis. Das zählt nur, wenn eure eigene Flagge dort steht.
+
+[Rule_BuyAtFlagpole]
+Name=Kaufen an Flagge
+Text=Regel: An der Flagge könnt ihr Gegenstände kaufen.
+
+[Rule_TeamAccount]
+Name=Gemeinschaftskonto
+Text=Regel: Befreundete Spieler teilen sich ein Konto.
+
+[Rule_Relaunch]
+Name=Wiederbelebung
+Text=Regel: Stirbt dein Clonk, kommt er an einem festen Ort wieder ins Spiel.
+
+[Rule_NoPowerNeed]
+Name=Kein Strombedarf
+Text=Regel: Gebäude arbeiten ohne Strom.
+
+[Rule_NoFriendlyFire]
+Name=Kein Teambeschuss
+Text=Regel: Mitspieler aus dem eigenen Team können sich nicht verletzen.
+
+[Rule_ObjectFade]
+Name=Verblassende Objekte
+Text=Regel: Fallen gelassene Gegenstände verschwinden nach einiger Zeit.
+
+[Rule_FastPump]
+Name=Schnelle Pumpe
+Text=Regel: Pumpen arbeiten mit einer anderen Geschwindigkeit, meistens schneller.
+
+[Rule_Gravestones]
+Name=Grabsteine
+Text=Regel: Wo ein Clonk stirbt, erscheint ein Grabstein.
+
+[Rule_KillLogs]
+Name=Killlogs
+Text=Regel: Das Spiel meldet, wer von wem besiegt wurde.

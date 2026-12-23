@@ -16,18 +16,23 @@
 #include "C4Include.h"
 #include "network/C4Network2Discover.h"
 
-// *** C4Network2IODiscover
+// *** C4Network2IODiscoverBase
 //
-// Quick multicast discovery guide by Luchs:
+// Quick discovery guide, originally by Luchs:
 //
-// All engines in network mode join a multicast group (defined by C4NetDiscoveryAddress).
+// All engines in network mode join a multicast group (defined by C4NetDiscoveryAddress) and listen
+// for IPv4 broadcasts on the same port.
 //
-// Engines searching for a game ("client") send a single byte c = 3 to that multicast group. This
-// happens while on the network list on each refresh.
+// Engines searching for a game ("client") send a single byte c = 3 to that multicast group and to
+// the broadcast address of each network. This happens regularly while on the network list.
 //
 // Engines hosting a game (when going into the lobby) send a byte c = 4 plus their reference server
-// port to the multicast group. Additionally, they listen for the c = 3 bytes and will reply with
-// another multicast answer.
+// port the same way. Additionally, they listen for the c = 3 bytes and will reply with another
+// c = 4, to the network and also directly to the client: Wi-Fi repeats lost packets only if they
+// are sent to a single device.
+//
+// The client then asks the reference server for the game. The reference tells the release of the
+// host, so games of other releases are listed, but cannot be joined.
 
 struct C4Network2IODiscoverReply
 {
@@ -35,37 +40,61 @@ struct C4Network2IODiscoverReply
 	uint16_t Port;
 };
 
-void C4Network2IODiscover::OnPacket(const class C4NetIOPacket &rPacket, C4NetIO *pNetIO)
-{
-	// discovery?
-	if (fEnabled && rPacket.getSize() == 1 && rPacket.getStatus() == 3)
-		Announce();
-}
-
-bool C4Network2IODiscover::Init(uint16_t iPort)
+bool C4Network2IODiscoverBase::Init(uint16_t iPort)
 {
 	// Reuse address
 	C4NetIOSimpleUDP::SetReUseAddress(true);
 	// Regular init (bind to port)
 	if (!C4NetIOSimpleUDP::Init(iPort))
 		return false;
-	// Set callback
-	C4NetIOSimpleUDP::SetCallback(this);
-	// Build broadcast address
+	iDiscoveryPort = iPort;
+	// Join the multicast group, with loopback for other engines on this device
 	DiscoveryAddr.SetAddress(C4NetDiscoveryAddress);
 	DiscoveryAddr.SetPort(iPort);
-	// Initialize broadcast
-	if (!C4NetIOSimpleUDP::InitBroadcast(&DiscoveryAddr))
+	fMulticast = C4NetIOSimpleUDP::InitBroadcast(&DiscoveryAddr) && C4NetIOSimpleUDP::SetMCLoopback(true);
+	fBroadcast = C4NetIOSimpleUDP::AllowBroadcast();
+	// One of them is enough
+	if (!fMulticast && !fBroadcast)
+	{
+		// (keeps the error, unlike Close)
+		std::string error = GetError() ? GetError() : "";
+		Close();
+		SetError(error.c_str());
 		return false;
-	// Enable multicast loopback
-	return C4NetIOSimpleUDP::SetMCLoopback(true);
+	}
+	ResetError();
+	return true;
+}
+
+bool C4Network2IODiscoverBase::SendToLocalNetwork(const void *pData, size_t iSize)
+{
+	bool fSent = fMulticast && Send(C4NetIOPacket(pData, iSize, false, DiscoveryAddr));
+	// Get the addresses each time, because the device may have changed to another network
+	if (fBroadcast)
+		for (const auto &host : GetBroadcastAddresses())
+			if (Send(C4NetIOPacket(pData, iSize, false, C4NetIO::addr_t(host, iDiscoveryPort).AsIPv6())))
+				fSent = true;
+	return fSent;
+}
+
+// *** C4Network2IODiscover
+
+void C4Network2IODiscover::OnPacket(const class C4NetIOPacket &rPacket, C4NetIO *pNetIO)
+{
+	// discovery?
+	if (fEnabled && rPacket.getSize() == 1 && rPacket.getStatus() == 3)
+	{
+		C4Network2IODiscoverReply Reply = { 4, iRefServerPort };
+		Send(C4NetIOPacket(&Reply, sizeof(Reply), false, rPacket.getAddr()));
+		Announce();
+	}
 }
 
 bool C4Network2IODiscover::Announce()
 {
 	// Announce our presence
 	C4Network2IODiscoverReply Reply = { 4, iRefServerPort };
-	return Send(C4NetIOPacket(&Reply, sizeof(Reply), false, DiscoveryAddr));
+	return SendToLocalNetwork(&Reply, sizeof(Reply));
 }
 
 // *** C4Network2IODiscoverClient
@@ -84,30 +113,11 @@ void C4Network2IODiscoverClient::OnPacket(const class C4NetIOPacket &rPacket, C4
 	}
 }
 
-bool C4Network2IODiscoverClient::Init(uint16_t iPort)
-{
-	// Reuse address
-	C4NetIOSimpleUDP::SetReUseAddress(true);
-	// Bind to port
-	if (!C4NetIOSimpleUDP::Init(iPort))
-		return false;
-	// Set callback
-	C4NetIOSimpleUDP::SetCallback(this);
-	// Build broadcast address
-	DiscoveryAddr.SetAddress(C4NetDiscoveryAddress);
-	DiscoveryAddr.SetPort(iPort);
-	// Initialize broadcast
-	if (!C4NetIOSimpleUDP::InitBroadcast(&DiscoveryAddr))
-		return false;
-	// Enable multicast loopback
-	return C4NetIOSimpleUDP::SetMCLoopback(true);
-}
-
 bool C4Network2IODiscoverClient::StartDiscovery()
 {
-	// Multicast discovery byte
+	// Discovery byte
 	char c = 3;
-	return Send(C4NetIOPacket(&c, sizeof(c), false, DiscoveryAddr));
+	return SendToLocalNetwork(&c, sizeof(c));
 }
 
 bool C4Network2IODiscoverClient::PopDiscover(C4NetIO::addr_t &Discover)

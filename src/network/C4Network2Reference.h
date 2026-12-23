@@ -56,6 +56,7 @@ private:
 
 	// Engine information
 	C4GameVersion Game;
+	ValidatedString<C4InVal::VAL_NameAllowEmpty> Release; // C4RELEASE of the host; empty before 9.0.9
 
 	// Network addresses
 	uint8_t iAddrCnt{0};
@@ -71,6 +72,8 @@ public:
 	C4Network2Status getGameStatus() const { return GameStatus; }
 	const char *getComment() const { return Comment.c_str(); }
 	const C4GameVersion &getGameVersion() const { return Game; }
+	bool isSameRelease() const; // whether host and we have the same release, which a common game needs
+	std::string getReleaseText() const; // release of the host for players
 	bool isPasswordNeeded() const { return PasswordNeeded; }
 	bool isJoinAllowed() const { return JoinAllowed; }
 	bool isOfficialServer() const { return OfficialServer; }
@@ -100,6 +103,8 @@ public:
 	~C4Network2RefServer() override;
 
 private:
+	static constexpr size_t MaxRequestSize = 16 * 1024;
+
 	CStdCSec RefCSec;
 	std::unique_ptr<C4Network2Reference> pReference;
 

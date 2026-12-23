@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pickaxe silhouette for themed icons (Android 13 and later). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="40">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M27,47 C33,35 43,30 50,29.5 L50,27 L58,27 L58,29.5 C65,30 75,35 81,47 C73,41 65,39.5 58,39.5 L50,39.5 C43,39.5 35,41 27,47 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M51,42 L57,42 L57.5,81 C57.5,85 50.5,85 50.5,81 Z" />
+    </group>
+</vector>

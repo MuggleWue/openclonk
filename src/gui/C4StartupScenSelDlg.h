@@ -28,6 +28,9 @@ class C4StartupScenSelDlg;
 
 const int32_t C4StartupScenSel_DefaultIcon_Scenario  = 14,
               C4StartupScenSel_DefaultIcon_Folder    =  0,
+              C4StartupScenSel_DefaultIcon_Book      =  1,
+              C4StartupScenSel_DefaultIcon_FirstNumber =  2, // the numbers from 1 to 10
+              C4StartupScenSel_DefaultIcon_LastNumber  = 11,
               C4StartupScenSel_DefaultIcon_SavegamesFolder =  29,
               C4StartupScenSel_DefaultIcon_WinFolder = 44,
               C4StartupScenSel_DefaultIcon_OldIconBG = 18,
@@ -37,6 +40,23 @@ const int32_t C4StartupScenSel_DefaultIcon_Scenario  = 14,
               C4StartupScenSel_TitlePicturePadding   = 10,
               C4StartupScenSel_TitleOverlayMargin    = 20, // number of pixels to each side of title overlay picture
               C4StartupScenSel_MaxAchievements       = 3; // maximum number of achievements shown next to entry
+
+// Icon of a scenario or folder in the menus: books, folders and numbers are symbols, artwork is shown on a tile.
+class C4StartupScenarioIcon : public C4GUI::Icon
+{
+public:
+	C4StartupScenarioIcon(const C4Rect &rcBounds, C4GUI::Icons icon) : Icon(rcBounds, icon) {}
+	// index: phase in StartupScenSelIcons, or -1 if the scenario has its own icon
+	void SetScenario(const C4Facet &fct, int32_t index) { SetFacet(fct); iScenarioIndex = index; fScenario = true; }
+	void SetIcon(C4GUI::Icons icon) { fScenario = false; Icon::SetIcon(icon); }
+
+protected:
+	void DrawElement(C4TargetFacet &cgo) override;
+
+private:
+	int32_t iScenarioIndex{-1};
+	bool fScenario{false};
+};
 
 // a list of loaded scenarios
 class C4ScenarioListLoader

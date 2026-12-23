@@ -32,7 +32,7 @@ const int32_t
 	C4StartupBtnBorderColor1 = 0xffccc3b4,
 	C4StartupBtnBorderColor2 = 0xff94846a;
 
-// Titles in StartupAboutTitles
+// Sections of the about screen
 enum
 {
     C4StartupAboutEngineAndTools,
@@ -40,8 +40,7 @@ enum
     C4StartupAboutAdministration,
     C4StartupAboutArtAndContent,
     C4StartupAboutMusicAndSound,
-    C4StartupAboutContributors,
-    C4StartupAboutTitleCount
+    C4StartupAboutContributors
 };
 
 // graphics needed only by startup
@@ -52,8 +51,6 @@ private:
 
 public:
 	// backgrounds
-	C4FacetID fctPlrPropBG;   // for player property subpage
-	C4FacetID fctAboutTitles; // for about screen
 	C4FacetID fctDlgPaper;
 
 	C4FacetID fctStartupLogo; // logo
@@ -75,15 +72,14 @@ public:
 	C4FacetID fctScenSelTitleOverlay;
 	// scenario selection and player selection book fonts
 	CStdFont BookFontCapt, BookFont, BookFontTitle, BookSmallFont;
+	// bold headings on glass
+	CStdFont HeadingFont;
 
 	// context button for combo boxes on white
 	C4FacetID fctContext;
 
 	// options dlg gfx
 	C4FacetID fctOptionsIcons, fctOptionsTabClip;
-
-	// net dlg gfx
-	C4FacetID fctNetGetRef;
 
 	bool Init();
 	bool InitFonts(bool fReportProgress = true);
@@ -102,6 +98,7 @@ public:
 	virtual bool SetSubscreen(const char *szToScreen) { return false; } // go to specified subdialog, e.g. a specific property sheet in the options dlg
 	virtual void OnKeyboardLayoutChanged() {}
 	virtual void OnLeagueOptionChanged() {}
+	virtual void OnEnterBackground() {} // the app may be ended without further notice: store unsaved input
 
 protected:
 	// The navigation rail is left of the client area.
@@ -161,6 +158,10 @@ public:
 	static void SetLastPlayedScenario(const std::string &filename) { sLastPlayedScenario = filename; }
 	static std::string TakeLastPlayedScenario();
 	void OnKeyboardLayoutChanged();
+	static void OnEnterBackground();
+
+	struct ReleaseNote { std::string title, text; };
+	static std::vector<ReleaseNote> GetReleaseNotes(); // of all versions, the newest one first
 	void OnLeagueOptionChanged(); // callback from network options dialogue: Updates settings in scenario selction
 
 	static DialogID GetCurrentID() { return eLastDlgID; }

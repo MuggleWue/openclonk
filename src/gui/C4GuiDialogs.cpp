@@ -207,6 +207,7 @@ namespace C4GUI
 			pSurface->Hgt = r.Hgt;
 #ifndef USE_CONSOLE
 			C4Application::Instance().pGL->PrepareRendering(pSurface.get());
+			C4Application::Instance().pGL->FlushSprites();
 			glClear(GL_COLOR_BUFFER_BIT);
 #endif
 		}
@@ -526,11 +527,13 @@ namespace C4GUI
 		return false;
 	}
 
-	bool Dialog::WantsTextInput()
+	Control *Dialog::GetTextInputControl()
 	{
-		if (pActiveCtrl && pActiveCtrl->WantsTextInput()) return true;
+		if (pActiveCtrl && pActiveCtrl->WantsTextInput()) return pActiveCtrl;
+		// The on-screen keyboard opens only for a control that has been chosen.
+		if (MenuDesign::IsTouch()) return nullptr;
 		Control *pDefCtrl = GetDefaultControl();
-		return pDefCtrl && pDefCtrl->WantsTextInput();
+		return pDefCtrl && pDefCtrl->WantsTextInput() ? pDefCtrl : nullptr;
 	}
 
 	bool Dialog::KeyHotkey(const C4KeyCodeEx &key)
@@ -1035,7 +1038,7 @@ bool MessageDialog::KeyCopy()
 // ProgressDialog
 
 	ProgressDialog::ProgressDialog(const char *szMessage, const char *szCaption, int32_t iMaxProgress, int32_t iInitialProgress, Icons icoIcon)
-			: Dialog(C4GUI_ProgressDlgWdt, std::max(C4Application::Instance().GraphicsResource.TextFont.BreakMessage(szMessage, C4GUI_ProgressDlgWdt-3*C4GUI_DefDlgIndent-C4GUI_IconWdt, nullptr, 0, true), C4GUI_IconHgt) + C4GUI_ProgressDlgVRoom, szCaption, false)
+			: Dialog(C4GUI_ProgressDlgWdt, std::max(std::get<1>(C4Application::Instance().GraphicsResource.TextFont.BreakMessage(szMessage, C4GUI_ProgressDlgWdt-3*C4GUI_DefDlgIndent-C4GUI_IconWdt, true)), C4GUI_IconHgt) + C4GUI_ProgressDlgVRoom, szCaption, false)
 	{
 		// get positions
 		ComponentAligner caMain(GetClientRect(), C4GUI_DefDlgIndent, C4GUI_DefDlgIndent, true);
@@ -1143,7 +1146,7 @@ bool MessageDialog::KeyCopy()
 	InputDialog::InputDialog(const char *szMessage, const char *szCaption, Icons icoIcon, BaseInputCallback *pCB, bool fChatLayout)
 			: Dialog(fChatLayout ? C4GUI::GetScreenWdt()*4/5 : C4GUI_InputDlgWdt,
 			         fChatLayout ? C4GUI::Edit::GetDefaultEditHeight() + 2 :
-			         std::max(C4Application::Instance().GraphicsResource.TextFont.BreakMessage(szMessage, C4GUI_InputDlgWdt - 3 * C4GUI_DefDlgIndent - C4GUI_IconWdt, nullptr, 0, true),
+			         std::max(std::get<1>(C4Application::Instance().GraphicsResource.TextFont.BreakMessage(szMessage, C4GUI_InputDlgWdt - 3 * C4GUI_DefDlgIndent - C4GUI_IconWdt, true)),
 			             C4GUI_IconHgt) + C4GUI_InputDlgVRoom, szCaption, false),
 			pEdit(nullptr), pCB(pCB), fChatLayout(fChatLayout), pChatLbl(nullptr)
 	{

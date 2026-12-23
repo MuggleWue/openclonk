@@ -226,32 +226,44 @@ private func CreateToggleVisibilityButton()
 {
 	var plr = GetOwner();
 	
-	var hotkey_string = GetPlayerControlAssignment(GetOwner(), CON_ToggleShop, true);
-	if (hotkey_string && GetLength(hotkey_string) > 0)
-		hotkey_string = Format("|<c ffff00>[%s]</c>", hotkey_string);
-	else
-		hotkey_string = "";
+	// Key names are of no use on touch screens.
+	var hotkey_string = "";
+	if (!HasTouchControl(plr))
+		hotkey_string = GetPlayerControlAssignment(plr, CON_ToggleShop, true) ?? "";
+	if (GetLength(hotkey_string) > 0)
+		hotkey_string = Format("<c ffff00>[%s]</c>", hotkey_string);
 
+	// Left of the goal, in line with the other buttons at the top right.
+	var y_begin = GUI_Controller_Goal_IconMargin;
+	var y_end = y_begin + GUI_Controller_Goal_IconSize;
+	var x_end = y_end + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin + GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin + GUI_Controller_Goal_IconMargin;
+	var x_begin = x_end + GUI_Controller_Goal_IconSize;
 	var buymenu_button_menu =
 	{
 		Target = this,
 		Player = plr,
-		Style = GUI_Multiple | GUI_TextHCenter | GUI_TextBottom,
-		// Place the button just left of the wealth display
-		Left = "100% - 9em",
-		Right = "100% - 6.5em",
-		Top = "0.5em",
-		Bottom = "3em",
+		Style = GUI_Multiple | GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
+		Left = Format("100%%%s", ToEmString(-x_begin)),
+		Right = Format("100%%%s", ToEmString(-x_end)),
+		Top = ToEmString(y_begin),
+		Bottom = ToEmString(y_end),
 		Priority = 1, // Z order?
 		// Hover child element because a root window cannot collect clicks properly
 		hover = {
+			Tooltip = "$Buy$",
 			OnMouseIn = GuiAction_SetTag("OnHover"),
 			OnMouseOut = GuiAction_SetTag("Std"),
 			OnClick = GuiAction_Call(this, "ToggleVisibility"),
 			BackgroundColor = {Std = nil, OnHover = 0x50000000 },
-			//GraphicsName = GetGraphicsName(is_open),
-			Symbol = { Std = Icon_Buy, OnHover = Icon_Buy },
-			Text = { Std = Format("$Buy$%s", hotkey_string), OnHover = Format("<c ffff00>$Buy$</c>%s", hotkey_string) },
+			icon = {
+				Left = "0.4em", Right = "100%-0.4em", Top = "0.2em", Bottom = "100%-0.6em",
+				Symbol = Icon_Buy,
+			},
+			hotkey = {
+				Style = GUI_TextHCenter | GUI_TextBottom,
+				Text = hotkey_string,
+			},
 		}
 	};
 	buymenu_toggle_id = GuiOpen(buymenu_button_menu);

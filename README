@@ -77,10 +77,62 @@ OpenClonk writes game messages, errors and crash information to OpenClonk.log
 in the user data directory. Log entries are appended across launches so that
 crash details remain available after a restart. Android uncaught runtime
 exceptions are appended to the same active log as native crash handler output.
+Log messages are not shown on the loading screen.
 Open Settings > Log to view or reload the current log and to export the complete
 file. Desktop exports are written to OpenClonk-export.log in the user data
 directory. On Android, the system save dialog lets the user choose the download
 location.
+
+Network games are also written to a log of their own, OpenClonk-Network.log.
+It helps to find out why a game stuttered, broke off or could not be joined:
+connections and their quality, downloads, and which device the others had to
+wait for. Lines marked [PROBLEM] are worth a look first. Open Settings > Log >
+Network games to view, save (OpenClonk-Network-export.log) or delete it. The
+file contains player names and network addresses, but no chat messages. If a
+game had problems, save the logs of all devices and compare them by time.
+
+App icon
+--------
+The mobile app icon shows a Clonk with a pickaxe and is rendered from the
+game's own models by tools/icon/render_app_icon.py. The Android icon is in
+android/app/src/main/res; icons in the sizes for iOS/iPadOS and SailfishOS are
+in packaging/icons for use by those app packages.
+
+Symbols
+-------
+All symbols in the menus and in the game share one line style on every
+platform: goals, rules, the display during the game, buttons and settings.
+They are drawn by tools/icon/render_symbols.py (needs Python 3 and Pillow);
+change that script instead of the pictures. Pictures of things in the game,
+such as tools, animals or buildings, are not symbols and stay as they are.
+
+Playing in the same Wi-Fi
+-------------------------
+Two or more devices in the same Wi-Fi or local network can play together, also
+without internet: one player chooses Network > New Wi-Fi game, the others see
+the game at the top of the list under Network and join it. All devices need the
+same version of OpenClonk; games of other versions are listed, but cannot be
+joined. If no game is found, check that the devices are not in a guest network
+and that a firewall does not block UDP port 11114 (search) and the ports 11111
+to 11113 (game). The ports can be changed in Settings > Network.
+
+Safety in network games
+-----------------------
+Only the host can change the game for everyone, and players can only control
+their own Clonks. The connection is not encrypted, though: the password of a
+game and chat messages can be read by others in the same network. Do not use a
+password that you also use elsewhere. Only join games and install mods from
+people you trust.
+
+Help in the game
+----------------
+The home screen and the player menu open a help with the basics, a bestiary
+and descriptions of all structures, vehicles, tools, weapons, resources, plants,
+goals and rules. planet/System.ocg/Help.txt lists the entries, HelpDE.txt and
+HelpUS.txt hold the texts. After adding or changing objects, adjust these files
+and run tools/help/update_help.py, which reads costs, values and makers from the
+object definitions and renders the pictures. With --check it only checks that no
+text is missing; CI does this as well.
 
 Menu design
 -----------
@@ -90,8 +142,22 @@ floating shapes, specular edges and clear focus states. The persistent HUD
 remains a separate content layer. See docs/menu-design.md for the cross-platform
 rules, accessibility requirements and Apple research sources; Android-specific
 integration is documented in docs/android/menu-design.md. Compact phone layouts
-use orientation-aware grouping, scrolling and large touch targets. New
+use orientation-aware grouping, scrolling and large touch targets. The on-screen
+keyboard opens only when a text field is tapped, and the field stays visible
+above it. New
 configurations use the bundled, SIL OFL-licensed Inter font for clear small-screen
 text; native Android screens also use Inter Bold. Endeavour and custom font
-choices remain available. Release notes are available through Settings > News
-and appear once on the first start of each new version.
+choices remain available. Release notes are available on the home screen and
+appear once on the first start of each new version. Settings > Versions shows the
+installed version and what has changed in each version.
+
+Settings
+--------
+All settings are stored when the settings screen is closed and when a mobile
+system moves the app to the background. Unless a language is chosen in Settings >
+Program, the game follows the system language (German or English). On touch
+devices, Settings > Controls explains the gestures, mirrors them for
+left-handed players and turns the jump button off; the resolution and window mode are only offered on desktop
+systems. Name, color, Clonk style and picture of a player are changed in Players >
+Properties; the key assignment of a player is only offered there on desktop systems. On Android, the configuration is the file "config" in the user data
+directory of the app.

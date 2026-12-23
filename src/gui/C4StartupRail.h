@@ -13,9 +13,27 @@
 
 namespace StartupSymbol
 {
-	enum Type { Home, Play, Learn, Network, Players, Mods, Settings, About, Exit, Notes, Editor };
+	enum Type
+	{
+		Home, Play, Learn, Network, Players, Mods, Settings, About, Exit, Notes, Editor,
+		Record, Games, Chat, Comment, League, Lock, Unlock, Update, Clock, Join, Star, Folder, Book, Save, Warning,
+		Picture, Cube, Package, Group, Check, Question, Search, Next,
+		Paw, Leaf, Cart, Tool, Sword, Flag
+	};
 	// Line symbol in the given square
 	void Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr);
+	// Turning globe with a light running around it: waiting for the network
+	void DrawSearching(C4Surface *sfc, float x, float y, float size);
+	// Globe with a small cross: no connection
+	void DrawNoConnection(C4Surface *sfc, float x, float y, float size);
+
+	// Menus show these symbols instead of the painted icons. Both return false for icons without a symbol.
+	bool HasSymbol(int32_t icon);
+	// Any symbol as an icon, for places without a matching standard icon
+	constexpr C4GUI::Icons AsIcon(Type type) { return C4GUI::Icons(C4GUI::Ico_Symbol + type); }
+	bool DrawIcon(C4Surface *sfc, int32_t icon, float x, float y, float size, bool enabled = true);
+	// Options that are switched on are drawn highlighted.
+	bool IsSwitchedOn(int32_t icon);
 }
 
 // The rail itself. Every entry leads to one of the main screens.

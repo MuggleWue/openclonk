@@ -724,6 +724,61 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetLocalAddresses()
 	return result;
 }
 
+std::vector<C4NetIO::HostAddress> C4NetIO::GetBroadcastAddresses()
+{
+	std::vector<HostAddress> result;
+	auto add = [&result](const sockaddr_in &address)
+	{
+		HostAddress host(reinterpret_cast<const sockaddr *>(&address));
+		if (!host.IsNull() && std::find(result.begin(), result.end(), host) == result.end())
+			result.push_back(host);
+	};
+
+#ifdef HAVE_WINSOCK
+	ULONG size = 16000;
+	std::vector<char> buffer;
+	ULONG rv = ERROR_BUFFER_OVERFLOW;
+	for (int i = 0; i < 3 && rv == ERROR_BUFFER_OVERFLOW; ++i)
+	{
+		buffer.resize(size);
+		rv = GetAdaptersAddresses(AF_INET,
+			GAA_FLAG_SKIP_ANYCAST|GAA_FLAG_SKIP_MULTICAST|GAA_FLAG_SKIP_DNS_SERVER|GAA_FLAG_SKIP_FRIENDLY_NAME,
+			nullptr, reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()), &size);
+	}
+	if (rv != NO_ERROR) return result;
+	for (auto adapter = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()); adapter; adapter = adapter->Next)
+	{
+		if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK ||
+		    adapter->IfType == IF_TYPE_PPP || adapter->IfType == IF_TYPE_TUNNEL)
+			continue;
+		for (auto unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next)
+		{
+			// (networks of one or two addresses have no broadcast address)
+			const unsigned int prefix = unicast->OnLinkPrefixLength;
+			if (unicast->Address.lpSockaddr->sa_family != AF_INET || prefix < 1 || prefix > 30) continue;
+			sockaddr_in address = *reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
+			address.sin_addr.s_addr |= htonl(0xffffffffu >> prefix);
+			add(address);
+		}
+	}
+#else
+	struct ifaddrs *addrs;
+	if (getifaddrs(&addrs) < 0)
+		return result;
+	for (struct ifaddrs *a = addrs; a; a = a->ifa_next)
+	{
+		const unsigned int need = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+		if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET || (a->ifa_flags & need) != need) continue;
+		// (null for networks without broadcast address)
+		if (const sockaddr *broadcast = a->ifa_broadaddr)
+			add(*reinterpret_cast<const sockaddr_in *>(broadcast));
+	}
+	freeifaddrs(addrs);
+#endif
+
+	return result;
+}
+
 // *** C4NetIO
 
 // construction / destruction
@@ -1726,6 +1781,12 @@ size_t C4NetIOTCP::UnpackPacket(const StdBuf &IBuf, const C4NetIO::addr_t &addr)
 		return 0;
 	std::memcpy(&iPacketSize, getBufPtr<uint8_t>(IBuf, iPos), sizeof(iPacketSize)); // (not aligned)
 	iPos += sizeof(uint32_t);
+	// No packet is that big: do not collect data for it
+	if (iPacketSize > C4NetMaxPacketSize)
+	{
+		Close(addr);
+		return IBuf.getSize();
+	}
 	// packet incomplete?
 	if (iPos + iPacketSize > IBuf.getSize())
 		return 0;
@@ -2575,6 +2636,17 @@ bool C4NetIOSimpleUDP::SetMCLoopback(int fLoopback)
 	return true;
 }
 
+bool C4NetIOSimpleUDP::AllowBroadcast()
+{
+	int on = 1;
+	if (setsockopt(sock, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<char *>(&on), sizeof on) == SOCKET_ERROR)
+	{
+		SetError("could not allow broadcasts", true);
+		return false;
+	}
+	return true;
+}
+
 void C4NetIOSimpleUDP::SetReUseAddress(bool fAllow)
 {
 	fAllowReUse = fAllow;
@@ -3188,6 +3260,8 @@ void C4NetIOUDP::OnPacket(const C4NetIOPacket &Packet, C4NetIO *pNetIO)
 	else
 	{
 		// address add?
+		if (Packet.getStatus() == IPID_AddAddr && Packet.getSize() != sizeof(AddAddrPacket))
+			return;
 		if (Packet.getStatus() == IPID_AddAddr)
 			{ OnAddAddress(Packet.getAddr(), *getBufPtr<AddAddrPacket>(Packet)); return; }
 
@@ -3308,6 +3382,8 @@ bool C4NetIOUDP::Packet::AddFragment(const C4NetIOPacket &Packet, const C4NetIO:
 	bool fFirstFragment = Empty();
 	if (fFirstFragment)
 	{
+		// security
+		if (pHdr->Size > C4NetMaxPacketSize) return false;
 		// init
 		iNr = pHdr->FNr;
 		Data.New(pHdr->Size); Data.SetAddr(addr);
@@ -3497,6 +3573,12 @@ const unsigned int C4NetIOUDP::Peer::iMaxReCheckInterval = 1000; // (ms)
 const unsigned int C4NetIOUDP::Peer::iAckCoalesceInterval = 10; // (ms)
 const unsigned int C4NetIOUDP::Peer::iAckCoalesceCount = 2;
 const unsigned int C4NetIOUDP::Peer::iMaxRetransmitBurst = 2;
+const unsigned int C4NetIOUDP::Peer::iMaxPacketWindow = 2 * (C4NetMaxPacketSize / 256);
+
+unsigned int C4NetIOUDP::Peer::GetWindowEnd(unsigned int iCounter)
+{
+	return iCounter > UINT_MAX - iMaxPacketWindow ? UINT_MAX : iCounter + iMaxPacketWindow;
+}
 
 // construction / destruction
 
@@ -3579,14 +3661,12 @@ bool C4NetIOUDP::Peer::Check(bool fForceCheck)
 	// check if we have something to ask for
 	const unsigned int iMaxAskCnt = 10;
 	unsigned int i, iAskList[iMaxAskCnt], iAskCnt = 0, iMCAskCnt = 0;
-	for (i = iStartAt; i < iRIPacketCounter; i++)
+	for (i = iStartAt; i < iRIPacketCounter && iAskCnt < iMaxAskCnt; i++)
 		if (!IPackets.FragmentPresent(i))
-			if (iAskCnt < iMaxAskCnt)
-				iLastPacketAsked = iAskList[iAskCnt++] = i;
-	for (i = iStartAtMC; i < iRIMCPacketCounter; i++)
+			iLastPacketAsked = iAskList[iAskCnt++] = i;
+	for (i = iStartAtMC; i < iRIMCPacketCounter && iAskCnt + iMCAskCnt < iMaxAskCnt; i++)
 		if (!IMCPackets.FragmentPresent(i))
-			if (iAskCnt + iMCAskCnt < iMaxAskCnt)
-				iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
+			iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
 	int iEAskCnt = iAskCnt + iMCAskCnt;
 	// no re-check limit? set it
 	if (!fNoReCheck)
@@ -3618,7 +3698,9 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket, const addr_t &Packet
 	bool fBroadcasted = !!(pHdr->StatusByte & 0x80);
 	// save packet nr (copied: std::max takes a reference, and the member of
 	// the packed header is not aligned)
+	// (limited: a wrong number must not make us wait for lots of packets)
 	unsigned int iNr = pHdr->Nr;
+	iNr = std::min(iNr, GetWindowEnd(fBroadcasted ? iIMCPacketCounter : iIPacketCounter));
 	(fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter) = std::max<unsigned int>((fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter), iNr);
 	// what type of packet is it?
 	switch (pHdr->StatusByte & 0x7f)
@@ -3769,6 +3851,8 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket, const addr_t &Packet
 			}
 			break;
 		}
+		// too far ahead? drop it, we will ask for it when it is its turn
+		if (pHdr->Nr >= GetWindowEnd(fBroadcasted ? iIMCPacketCounter : iIPacketCounter)) break;
 		// find or create packet
 		bool fAddPacket = false;
 		PacketList *pPacketList = fBroadcasted ? &IMCPackets : &IPackets;
@@ -3794,7 +3878,7 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket, const addr_t &Packet
 		if (rPacket.getSize() < sizeof(CheckPacketHdr)) break;
 		const CheckPacketHdr *pPkt = getBufPtr<CheckPacketHdr>(rPacket);
 		// check packet size
-		if (rPacket.getSize() < sizeof(CheckPacketHdr) + (pPkt->AskCount + pPkt->MCAskCount) * sizeof(int)) break;
+		if (rPacket.getSize() < sizeof(CheckPacketHdr) + (uint64_t{pPkt->AskCount} + pPkt->MCAskCount) * sizeof(int)) break;
 		// clear all acknowledged packets
 		CStdLock OutLock(&OutCSec);
 		C4TimeMilliseconds tAckedSent = OPackets.GetNewestAckedFirstSent(pPkt->AckNr);

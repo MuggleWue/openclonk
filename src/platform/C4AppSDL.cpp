@@ -27,6 +27,7 @@
 #include "graphics/C4DrawGL.h"
 #include "gui/C4Gui.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4Startup.h"
 #include "platform/C4GamePadCon.h"
 #include "platform/C4Window.h"
 
@@ -168,23 +169,68 @@ void C4AbstractApp::Quit()
 	fQuitMsgReceived = true;
 }
 
+#ifdef OC_PLATFORM_ANDROID
+// Handled by MainActivity.onUnhandledMessage
+constexpr Uint32 ANDROID_COMMAND_SHOW_KEYBOARD = 0x8000;
+#endif
+
 void C4AbstractApp::UpdateTextInput()
 {
 	// Only enable SDL text input when a GUI control actually accepts text.
 	// Keeping it active during gameplay triggers OS IMEs and macOS's
 	// press-and-hold character accent popup when holding movement keys.
-	bool want = C4Application::Instance().pGUI && C4Application::Instance().pGUI->WantsTextInput();
+	auto *gui = C4Application::Instance().pGUI;
+	C4GUI::Control *control = gui ? gui->GetTextInputControl() : nullptr;
+	SDL_Window *main_window = pWindow ? pWindow->window : nullptr;
+	if (TouchGestures.IsEnabled() && main_window && control && control == text_input_control && !SDL_TextInputActive(main_window) && text_input_open)
+	{
+		// The player has closed the on-screen keyboard. Leave the field, or the keyboard would open again right away.
+		gui->LeaveTextInput();
+		control = nullptr;
+	}
+	if (main_window && control)
+	{
+		// Tell the system where the text is, so that it moves the picture up if the on-screen keyboard would cover it.
+		const C4Rect &bounds = control->GetBounds();
+		int32_t x = 0, y = 0;
+		control->ClientPos2ScreenPos(x, y);
+		const float scale = C4GUI::GetZoom() / pWindow->GetPixelDensity();
+		const SDL_Rect area = { int(x * scale), int(y * scale), int(bounds.Wdt * scale), int(bounds.Hgt * scale) };
+		SDL_Rect old_area;
+		if (!SDL_GetTextInputArea(main_window, &old_area, nullptr) || !SDL_RectsEqual(&area, &old_area))
+			SDL_SetTextInputArea(main_window, &area, 0);
+#ifdef __ANDROID__
+		// Android reads the area only when the keyboard opens.
+		if (control != text_input_control && SDL_TextInputActive(main_window))
+			SDL_StopTextInput(main_window);
+#endif
+	}
+	if (control != text_input_control) text_input_open = false;
+	text_input_control = control;
+	const bool want = control != nullptr;
 	auto sync = [want](SDL_Window *window)
 	{
 		if (!window) return;
 		if (want == SDL_TextInputActive(window)) return;
+		// The on-screen keyboard closes with a delay and would not open again until then.
+		if (want && SDL_ScreenKeyboardShown(window)) return;
 		if (want)
 			SDL_StartTextInput(window);
 		else
 			SDL_StopTextInput(window);
 	};
-	SDL_Window *main_window = pWindow ? pWindow->window : nullptr;
 	sync(main_window);
+	if (main_window && want && SDL_TextInputActive(main_window)) text_input_open = true;
+	if (text_input_requested && TouchGestures.IsEnabled() && main_window && want && SDL_TextInputActive(main_window))
+	{
+		// The system can hide the keyboard without telling SDL, which then takes it for open.
+#ifdef OC_PLATFORM_ANDROID
+		SDL_SendAndroidMessage(ANDROID_COMMAND_SHOW_KEYBOARD, 0);
+#else
+		SDL_StartTextInput(main_window);
+#endif
+	}
+	text_input_requested = false;
 	SDL_Window *focused = SDL_GetKeyboardFocus();
 	if (focused && focused != main_window)
 		sync(focused);
@@ -420,6 +466,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		break;
 	case SDL_EVENT_DID_ENTER_BACKGROUND:
 		TouchGestures.CancelAll();
+		// Mobile systems end apps in the background without further notice
+		C4Startup::OnEnterBackground();
+		if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
 		LogSilent(LogAppPaused);
 		break;
 	case SDL_EVENT_DID_ENTER_FOREGROUND:

@@ -19,6 +19,7 @@
 #define INC_C4StartupModsDlg
 
 #include "gui/C4Startup.h"
+#include "gui/C4StartupRail.h"
 #include "network/C4InteractiveThread.h"
 #include "platform/StdSync.h"
 
@@ -287,7 +288,7 @@ private:
 	void LayoutLabels();
 	int32_t GetDesiredHeight() const;
 
-	C4GUI::Icons defaultIcon{ C4GUI::Icons::Ico_Resource };
+	C4GUI::Icons defaultIcon{ StartupSymbol::AsIcon(StartupSymbol::Package) };
 
 	std::unique_ptr<ModXMLData> modXMLData;
 

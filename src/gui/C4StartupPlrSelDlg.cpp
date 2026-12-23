@@ -181,8 +181,8 @@ void C4StartupPlrSelDlg::PlayerListItem::Load(const std::string &rsFilename)
 	else
 	{
 		// no custom icon: create default by player color
-		fctIcon.Create(iHeight,iHeight);
-		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
+		fctIcon.Create(4 * iHeight, 4 * iHeight); // large, so it stays sharp on touch devices
+		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, 0xff000000 | Core.PrefColorDw);
 	}
 	GrabIcon(fctIcon);
 	// done loading
@@ -229,8 +229,8 @@ void C4StartupPlrSelDlg::PlayerListItem::UpdateCore(C4PlayerInfoCore & NewCore)
 	{
 		fHasCustomIcon = false;
 		int32_t iHeight = GetBounds().Hgt;
-		C4FacetSurface fctIcon; fctIcon.Create(iHeight,iHeight);
-		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
+		C4FacetSurface fctIcon; fctIcon.Create(4 * iHeight, 4 * iHeight); // large, so it stays sharp on touch devices
+		C4Application::Instance().GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, 0xff000000 | Core.PrefColorDw);
 		GrabIcon(fctIcon);
 	}
 	// update in selection
@@ -832,9 +832,7 @@ void C4StartupPlrSelDlg::DoBack()
 void C4StartupPlrSelDlg::OnNewBtn(C4GUI::Control *btn)
 {
 	if (eMode != PSDM_Player) return;
-	C4GUI::Dialog *pDlg;
-	GetScreen()->ShowRemoveDlg(pDlg=new C4StartupPlrPropertiesDlg(nullptr, this));
-	pDlg->SetPos(std::min<int32_t>(GetBounds().Wdt/10, GetBounds().Wdt - pDlg->GetBounds().Wdt), std::min<int32_t>(GetBounds().Hgt/4, GetBounds().Hgt - pDlg->GetBounds().Hgt));
+	GetScreen()->ShowRemoveDlg(new C4StartupPlrPropertiesDlg(nullptr, this));
 }
 
 bool C4StartupPlrSelDlg::CheckPlayerName(const std::string &Playername, std::string &Filename, const std::string *pPrevFilename, bool fWarnEmpty)
@@ -984,10 +982,7 @@ void C4StartupPlrSelDlg::OnPropertyBtn(C4GUI::Control *btn)
 		// show property dialog for selected player
 		PlayerListItem *pSel = static_cast<PlayerListItem *>(GetSelection());
 		if (!pSel) return;
-		C4GUI::Dialog *pDlg;
-		GetScreen()->ShowRemoveDlg(pDlg=new C4StartupPlrPropertiesDlg(pSel, this));
-		pDlg->SetPos(std::min<int32_t>(GetBounds().Wdt/10, GetBounds().Wdt - pDlg->GetBounds().Wdt),
-		             (GetBounds().Hgt - pDlg->GetBounds().Hgt) / 2);
+		GetScreen()->ShowRemoveDlg(new C4StartupPlrPropertiesDlg(pSel, this));
 	}
 	break;
 
@@ -1166,19 +1161,20 @@ private:
 };
 
 C4StartupPlrColorPickerDlg::C4StartupPlrColorPickerDlg(C4PlayerInfoCore *plrcore)
-	: Dialog(400, 296 + C4GUI_ButtonAreaHgt, LoadResStr("IDS_DLG_PLAYERCOLORSELECTION"), false), plrcore(plrcore)
+	: Dialog(528, C4GUI::MenuDesign::DialogTitleHeight() + 288, LoadResStr("IDS_DLG_PLAYERCOLORSELECTION"), false), plrcore(plrcore)
 {
 	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 1, true);
+	// The buttons are beside the colors, as the height of a phone has no room for them below.
+	C4GUI::ComponentAligner caButtonArea(caMain.GetFromRight(136), 8, 8);
 
 	picker = new Picker(caMain.GetFromTop(280));
 	picker->SetColor(plrcore->PrefColorDw);
 	AddElement(picker);
 
 	// buttons
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(C4GUI_ButtonAreaHgt), 0, 0);
-	caButtonArea = C4GUI::ComponentAligner(caButtonArea.GetCentered(2*128 + 4*8, C4GUI_ButtonAreaHgt), 8, 8);
-	C4GUI::Button *cancelButton = new C4GUI::CancelButton(caButtonArea.GetFromRight(128));
-	C4GUI::Button *okButton = new C4GUI::OKButton(caButtonArea.GetFromRight(128));
+	const int32_t buttonHeight = C4GUI::MenuDesign::TouchTargetHeight();
+	C4GUI::Button *cancelButton = new C4GUI::CancelButton(caButtonArea.GetFromBottom(buttonHeight));
+	C4GUI::Button *okButton = new C4GUI::OKButton(caButtonArea.GetFromBottom(buttonHeight));
 	AddElement(okButton);
 	AddElement(cancelButton);
 }
@@ -1338,8 +1334,35 @@ void C4StartupPlrColorPickerDlg::Picker::DoDragging(C4GUI::CMouse &rMouse, int32
 
 /* ---- Player property dlg ---- */
 
+namespace
+{
+	// Measures of the player properties. Everything fits above each other on a phone in landscape.
+	constexpr int32_t PropMargin = 16, PropGap = 8, PropGroupGap = 28;
+	int32_t PropControlSize() { return C4GUI::MenuDesign::TouchTargetHeight(40); }
+	int32_t PropLabelHeight() { return C4Application::Instance().GraphicsResource.TextFont.GetLineHeight() + 4; }
+	int32_t PropTitleHeight() { return C4Application::Instance().GraphicsResource.CaptionFont.GetLineHeight() + PropGap; }
+	int32_t PropButtonHeight() { return C4GUI::MenuDesign::TouchTargetHeight(36); }
+	// Touch devices are always played with the gestures, so there is nothing to choose.
+	bool PropHasControlChoice() { return !C4GUI::MenuDesign::IsTouch(); }
+
+	int32_t PropPictureWidth()
+	{
+		return std::max(PropControlSize(), C4Application::Instance().GraphicsResource.TextFont.GetTextWidth(LoadResStr("IDS_CTL_PICTURE")));
+	}
+	int32_t PropDialogWidth()
+	{
+		return 2 * PropMargin + 6 * PropControlSize() + 4 * PropGap + 2 * PropGroupGap + PropPictureWidth();
+	}
+	int32_t PropDialogHeight()
+	{
+		const int32_t row_height = PropLabelHeight() + PropControlSize() + PropGap;
+		return 2 * PropMargin + PropTitleHeight() + PropLabelHeight() + C4GUI::MenuDesign::FormFieldHeight() + PropGap
+		     + (PropHasControlChoice() ? 2 : 1) * row_height + PropGap + PropButtonHeight();
+	}
+}
+
 C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerListItem * pForPlayer, C4StartupPlrSelDlg *pParentDlg)
-		: Dialog(C4Startup::Get()->Graphics.fctPlrPropBG.Wdt, C4Startup::Get()->Graphics.fctPlrPropBG.Hgt, "", false), pMainDlg(pParentDlg), pForPlayer(pForPlayer), fClearBigIcon(false)
+		: Dialog(PropDialogWidth(), PropDialogHeight(), "", false), pMainDlg(pParentDlg), pForPlayer(pForPlayer), fClearBigIcon(false)
 {
 	if (pForPlayer)
 	{
@@ -1359,127 +1382,102 @@ C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerL
 		C4P.OldPrefAutoContextMenu = 1;
 		C4P.OldPrefControl = 0;
 	}
-	const int32_t BetweenElementDist = 2;
-	// use black fonts here
-	CStdFont *pUseFont = &C4Startup::Get()->Graphics.BookFont;
-	CStdFont *pSmallFont = &C4Startup::Get()->Graphics.BookSmallFont;
-	// get positions
+	CStdFont &rCaptionFont = C4Application::Instance().GraphicsResource.CaptionFont;
+	CStdFont &rTextFont = C4Application::Instance().GraphicsResource.TextFont;
+	const int32_t iSize = PropControlSize(), iLabelHgt = PropLabelHeight();
 	UpdateSize();
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 1, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(C4GUI_ButtonAreaHgt), 0,0);
-	// dlg title
-	const char *szTitle;
-	if (pForPlayer)
+	const int32_t iWdt = GetClientRect().Wdt;
+	int32_t y = 0;
+	const auto add_label = [&](const char *szText, int32_t x, int32_t iLabelWdt)
 	{
-		szTitle = LoadResStr("IDS_DLG_PLAYER2");
-	}
-	else
+		AddElement(new C4GUI::Label(szText, C4Rect(x, y, iLabelWdt, iLabelHgt), ALeft, C4GUI::MenuDesign::TextSecondary, &rTextFont, false));
+	};
+	typedef C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton> PropArrowButton;
+	const auto add_arrow = [&](C4GUI::ArrowButton::ArrowFct eDir, int32_t x, C4GUI::DlgCallback<C4StartupPlrPropertiesDlg>::Func pFn, const char *szTip)
 	{
-		szTitle = LoadResStr("IDS_PLR_NEWPLAYER");
-	}
-	C4GUI::Label *pLbl = new C4GUI::Label(szTitle, caMain.GetFromTop(pUseFont->GetLineHeight()), ALeft, C4StartupFontClr, pUseFont, false);
-	AddElement(pLbl);
-	caMain.ExpandTop(-BetweenElementDist);
-	// place name label
-	EmplaceElement<C4GUI::Label>(LoadResStr("IDS_CTL_NAME2"), caMain.GetFromTop(pSmallFont->GetLineHeight()), ALeft, C4StartupFontClr, pSmallFont, false);
-	// place name edit
-	pNameEdit = new C4GUI::Edit(caMain.GetFromTop(C4GUI::Edit::GetCustomEditHeight(pUseFont)));
-	pNameEdit->SetFont(pUseFont);
-	pNameEdit->SetColors(C4StartupEditBGColor, C4StartupFontClr, C4StartupEditBorderColor);
+		auto *pBtn = new PropArrowButton(eDir, C4Rect(x, y + iLabelHgt, iSize, iSize), pFn);
+		pBtn->SetToolTip(szTip);
+		AddElement(pBtn);
+	};
+
+	// title
+	AddElement(new C4GUI::Label(LoadResStr(pForPlayer ? "IDS_DLG_PLAYER2" : "IDS_PLR_NEWPLAYER"), C4Rect(0, y, iWdt, rCaptionFont.GetLineHeight()),
+	                            ALeft, C4GUI::MenuDesign::TextPrimary, &rCaptionFont, false));
+	y += PropTitleHeight();
+
+	// name
+	add_label(LoadResStr("IDS_CTL_NAME2"), 0, iWdt);
+	y += iLabelHgt;
+	pNameEdit = new C4GUI::Edit(C4Rect(0, y, iWdt, C4GUI::MenuDesign::FormFieldHeight()));
+	pNameEdit->SetFormStyle(C4GUI::FormVariant::Panel);
 	pNameEdit->InsertText(C4P.PrefName.c_str(), false);
 	pNameEdit->SetMaxText(C4MaxName);
 	AddElement(pNameEdit);
-	SetFocus(pNameEdit, false);
-	caMain.ExpandTop(-BetweenElementDist);
+	// would open the on-screen keyboard, which covers the rest of the dialog
+	if (!C4GUI::MenuDesign::IsTouch()) SetFocus(pNameEdit, false);
+	y += pNameEdit->GetBounds().Hgt + PropGap;
 
-	int32_t iControlPicSize = C4GUI::ArrowButton::GetDefaultHeight(); // GetGridCell(0,3,0,1,-1,-1,false,2)
-	int32_t label_hgt = pSmallFont->GetLineHeight();
-
-	// place color label
-	C4GUI::ComponentAligner caColorArea(caMain.GetFromTop(iControlPicSize + BetweenElementDist + label_hgt), 2, 0);
-	C4GUI::ComponentAligner caPictureArea(caColorArea.GetFromRight(iControlPicSize, iControlPicSize + BetweenElementDist + label_hgt), 2,0);
-	caColorArea.ExpandLeft(2);
-	EmplaceElement<C4GUI::Label>(FormatString("%s:", LoadResStr("IDS_CTL_COLOR")).c_str(), caColorArea.GetFromTop(label_hgt), ALeft, C4StartupFontClr, pSmallFont, false);
-	caColorArea.ExpandTop(-BetweenElementDist);
-	// place picture label
-	EmplaceElement<C4GUI::Label>(LoadResStr("IDS_CTL_PICTURE"), caPictureArea.GetFromTop(label_hgt), ALeft, C4StartupFontClr, pSmallFont, false);
-	caPictureArea.ExpandTop(-BetweenElementDist);
-	// place color controls
-	C4GUI::Button *pBtn; const char *szTip;
-	szTip = LoadResStr("IDS_DLGTIP_PLAYERCOLORS");
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Left, caColorArea.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnClrChangeLeft));
-	pBtn->SetToolTip(szTip);
-	C4Facet &rfctClrPreviewPic = C4Application::Instance().GraphicsResource.fctFlagClr;
-	pClrPreview = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_None, caColorArea.GetFromLeft(rfctClrPreviewPic.GetWidthByHeight(caColorArea.GetHeight())), 'C', &C4StartupPlrPropertiesDlg::OnClrChangeCustom);
-	pClrPreview->SetFacet(rfctClrPreviewPic);
+	// color
+	const int32_t iGroupWdt = 3 * iSize + 2 * PropGap;
+	int32_t x = 0;
+	const char *szTip = LoadResStr("IDS_DLGTIP_PLAYERCOLORS");
+	add_label(FormatString("%s:", LoadResStr("IDS_CTL_COLOR")).c_str(), x, iGroupWdt);
+	add_arrow(C4GUI::ArrowButton::Left, x, &C4StartupPlrPropertiesDlg::OnClrChangeLeft, szTip);
+	pClrPreview = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_None, C4Rect(x + iSize + PropGap, y + iLabelHgt, iSize, iSize), 'C', &C4StartupPlrPropertiesDlg::OnClrChangeCustom);
+	pClrPreview->SetFacet(C4Application::Instance().GraphicsResource.fctFlagClr);
+	pClrPreview->SetToolTip(LoadResStr("IDS_DLG_PLAYERCOLORSELECTION"));
 	AddElement(pClrPreview);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Right, caColorArea.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnClrChangeRight));
-	pBtn->SetToolTip(szTip);
+	add_arrow(C4GUI::ArrowButton::Right, x + 2 * (iSize + PropGap), &C4StartupPlrPropertiesDlg::OnClrChangeRight, szTip);
 	if (!C4P.PrefColorDw) C4P.PrefColorDw=0xff;
-	// Place picture controls
-	AddElement(pPictureBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_Player, caPictureArea.GetAll(), 'P' /* 2do */, &C4StartupPlrPropertiesDlg::OnPictureBtn));
+
+	// clonk style
+	x += iGroupWdt + PropGroupGap;
+	szTip = LoadResStr("IDS_DLGTIP_PLAYERCREWSKIN");
+	add_label(LoadResStr("IDS_CTL_CLONKSKIN"), x, iGroupWdt);
+	add_arrow(C4GUI::ArrowButton::Left, x, &C4StartupPlrPropertiesDlg::OnSkinChangeLeft, szTip);
+	AddElement(pSkinImg = new C4GUI::Picture(C4Rect(x + iSize + PropGap, y + iLabelHgt, iSize, iSize), true));
+	pSkinImg->SetToolTip(szTip);
+	add_arrow(C4GUI::ArrowButton::Right, x + 2 * (iSize + PropGap), &C4StartupPlrPropertiesDlg::OnSkinChangeRight, szTip);
+	UpdatePlayerSkin();
+
+	// picture
+	x += iGroupWdt + PropGroupGap;
+	add_label(LoadResStr("IDS_CTL_PICTURE"), x, iWdt - x);
+	AddElement(pPictureBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_Player, C4Rect(x, y + iLabelHgt, iSize, iSize), 'P' /* 2do */, &C4StartupPlrPropertiesDlg::OnPictureBtn));
 	pPictureBtn->SetToolTip(LoadResStr("IDS_DESC_SELECTAPICTUREANDORLOBBYI"));
 	UpdateBigIcon();
 	UpdatePlayerColor(true);
-	caMain.ExpandTop(-BetweenElementDist);
-	// place control label
-	C4GUI::ComponentAligner caControlArea(caMain.GetFromTop(iControlPicSize + label_hgt + BetweenElementDist), 0,0, false);
-	C4GUI::ComponentAligner caSkinArea(caControlArea.GetFromRight(iControlPicSize + label_hgt + BetweenElementDist), 0,0, false);
-	EmplaceElement<C4GUI::Label>(FormatString("%s:", LoadResStr("IDS_CTL_CONTROL")).c_str(), caControlArea.GetFromTop(label_hgt), ALeft, C4StartupFontClr, pSmallFont, false);
-	caControlArea.ExpandTop(-BetweenElementDist);
-	// place clonk style label
-	EmplaceElement<C4GUI::Label>(LoadResStr("IDS_CTL_CLONKSKIN"), caSkinArea.GetFromTop(label_hgt), ALeft, C4StartupFontClr, pSmallFont, false);
-	caSkinArea.ExpandTop(-BetweenElementDist);
-	// place control controls
-	C4GUI::ComponentAligner caControl(caControlArea.GetFromTop(iControlPicSize), 2,0);
-	szTip = LoadResStr("IDS_DLGTIP_PLAYERCONTROL");
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Left, caControl.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnCtrlChangeLeft));
-	pBtn->SetToolTip(szTip);
-	caControl.ExpandBottom(label_hgt); C4Rect ctrl_name_rect = caControl.GetFromBottom(label_hgt);
-	C4Facet &rfctCtrlPic = C4Application::Instance().GraphicsResource.fctKeyboard; // UpdatePlayerControl() will alternatively set fctGamepad
-	AddElement(pCtrlImg = new C4GUI::Picture(caControl.GetFromLeft(rfctCtrlPic.GetWidthByHeight(caControl.GetHeight())), true));
-	pCtrlImg->SetToolTip(szTip);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Right, caControl.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnCtrlChangeRight));
-	pBtn->SetToolTip(szTip);
-	caControl.ExpandLeft(-10);
+	y += iLabelHgt + iSize + PropGap;
+
+	// control
 	C4P.OldPrefControl = Clamp<int32_t>(C4P.OldPrefControl, 0, C4MaxControlSet-1);
-	ctrl_name_lbl = new C4GUI::Label("CtrlName", ctrl_name_rect, ALeft, C4StartupFontClr, pSmallFont, false, false, true);
-	AddElement(ctrl_name_lbl);
-	UpdatePlayerControl();
+	if (PropHasControlChoice())
+	{
+		C4Facet &rfctCtrlPic = C4Application::Instance().GraphicsResource.fctKeyboard; // UpdatePlayerControl() will alternatively set fctGamepad
+		const int32_t iPicWdt = rfctCtrlPic.GetWidthByHeight(iSize);
+		szTip = LoadResStr("IDS_DLGTIP_PLAYERCONTROL");
+		add_label(FormatString("%s:", LoadResStr("IDS_CTL_CONTROL")).c_str(), 0, iWdt);
+		add_arrow(C4GUI::ArrowButton::Left, 0, &C4StartupPlrPropertiesDlg::OnCtrlChangeLeft, szTip);
+		x = iSize + PropGap;
+		AddElement(pCtrlImg = new C4GUI::Picture(C4Rect(x, y + iLabelHgt, iPicWdt, iSize), true));
+		pCtrlImg->SetToolTip(szTip);
+		x += iPicWdt + PropGap;
+		add_arrow(C4GUI::ArrowButton::Right, x, &C4StartupPlrPropertiesDlg::OnCtrlChangeRight, szTip);
+		x += iSize + 2 * PropGap;
+		ctrl_name_lbl = new C4GUI::Label("CtrlName", C4Rect(x, y + iLabelHgt + (iSize - rTextFont.GetLineHeight()) / 2, iWdt - x, rTextFont.GetLineHeight()), ALeft, C4GUI::MenuDesign::TextPrimary, &rTextFont, false, false, true);
+		AddElement(ctrl_name_lbl);
+		UpdatePlayerControl();
+		y += iLabelHgt + iSize + PropGap;
+	}
 
-	C4GUI::ComponentAligner caSkin(caSkinArea.GetFromTop(iControlPicSize), 2,0);
-	szTip = LoadResStr("IDS_DLGTIP_PLAYERCREWSKIN");
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Left, caSkin.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnSkinChangeLeft));
-	pBtn->SetToolTip(szTip);
-	C4Facet rfctSkinPic = C4Application::Instance().GraphicsResource.fctClonkSkin.GetPhase(0);
-	AddElement(pSkinImg = new C4GUI::Picture(caSkin.GetFromLeft(rfctSkinPic.GetWidthByHeight(caSkin.GetHeight())), true));
-	pSkinImg->SetToolTip(szTip);
-	pSkinImg->SetFacet(C4Application::Instance().GraphicsResource.fctClonkSkin.GetPhase(0));
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Right, caSkin.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnSkinChangeRight));
-	pBtn->SetToolTip(szTip);
-	caSkin.ExpandLeft(-10);
-	UpdatePlayerSkin();
-
-	caMain.ExpandTop(-BetweenElementDist);
-	// place buttons
-	// OK
-	C4GUI::Button *pBtnOK = new C4GUI::OKIconButton(C4Rect(147-GetMarginLeft(), 295+35-GetMarginTop(), 54, 33), C4GUI::Ico_None);
-	AddElement(pBtnOK);
-	// Cancel
-	C4GUI::Button *pBtnAbort = new C4GUI::CancelIconButton(C4Rect(317-GetMarginLeft(), 16-GetMarginTop(), 21, 21), C4GUI::Ico_None);
-	AddElement(pBtnAbort);
+	// buttons
+	y += PropGap;
+	const int32_t iBtnWdt = (iWdt - PropGap) / 2;
+	AddElement(new C4GUI::OKButton(C4Rect(0, y, iBtnWdt, PropButtonHeight())));
+	AddElement(new C4GUI::CancelButton(C4Rect(iWdt - iBtnWdt, y, iBtnWdt, PropButtonHeight())));
 	// when called from player selection screen: input dlg always closed in the end
 	// otherwise, modal proc will delete
 	if (pMainDlg) SetDelOnClose();
-}
-
-void C4StartupPlrPropertiesDlg::DrawElement(C4TargetFacet &cgo)
-{
-	if (C4GUI::MenuDesign::IsEnabled(this))
-		C4GUI::MenuDesign::DrawPanel(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt,
-		                             C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, 16.0f);
-	else
-		C4Startup::Get()->Graphics.fctPlrPropBG.Draw(cgo.Surface, rcBounds.x+cgo.TargetX, rcBounds.y+cgo.TargetY);
 }
 
 bool IsColorConflict(uint32_t dwClr1, uint32_t dwClr2);
@@ -1578,7 +1576,7 @@ void C4StartupPlrPropertiesDlg::UserClose(bool fOK)
 
 		// Warn that gamepad controls are still unfinished.
 		C4PlayerControlAssignmentSet *control_set = C4Game::Active().PlayerControlUserAssignmentSets.GetSetByName(C4P.PrefControl.c_str());
-		if (control_set && control_set->HasGamepad())
+		if (PropHasControlChoice() && control_set && control_set->HasGamepad())
 		{
 			GetScreen()->ShowMessageModal(
 					LoadResStr("IDS_DLG_GAMEPADEXPERIMENTAL"),

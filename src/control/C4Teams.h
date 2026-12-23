@@ -102,7 +102,7 @@ public:
 	};
 
 	// team distribution configuration
-	enum TeamDist
+	enum TeamDist : int
 	{
 		TEAMDIST_First     = 0,
 		TEAMDIST_Free      = 0, // anyone can choose teams

@@ -28,9 +28,12 @@
 
 namespace
 {
-// Every capture makes a tile-based GPU flush its tiles. Later layers of a
-// frame reuse the last backdrop once this many have been taken.
-constexpr int MaxCapturesPerFrame = 4;
+// Further layers of a frame share the last backdrop.
+constexpr int MaxLayers = 4;
+// Every capture copies the whole screen and makes a tile-based GPU flush its
+// tiles. The blur hides that a backdrop is one frame old, so each layer only
+// takes a new one in every second frame, in turn with the layer below.
+constexpr unsigned int CaptureInterval = 2;
 
 enum BlurUniforms { BU_Source, BU_Texel, BU_Upsample, BU_Count };
 enum GlassUniforms { GU_Backdrop, GU_Rect, GU_Clip, GU_Target, GU_Tint, GU_Rim, GU_Shape, GU_Mode, GU_Count };
@@ -147,15 +150,16 @@ struct C4GlassRenderer::Impl
 		GLuint id{0};
 		int wdt{0}, hgt{0};
 	};
-	enum { Copy, Down4, Down8, Down16, Up8, Up4, TextureCount };
+	enum { Copy, Down4, Down8, Down16, Up8, Up4, TextureCount = Up4 + MaxLayers }; // one Up4 for each layer
 
 	C4Shader blur, glass;
 	Texture textures[TextureCount];
 	unsigned int vao{0};
 	bool failed{false};
 	bool stale{true};
-	bool captured{false};
-	int captures{0};
+	int layer{-1};         // that is being drawn, -1 before the first backdrop of a frame
+	unsigned int frame{0};
+	unsigned int captured[MaxLayers]{}; // frame of the last capture, 0 if there is none
 
 	bool Prepare();
 	bool Resize(int wdt, int hgt);
@@ -203,7 +207,7 @@ void C4GlassRenderer::Impl::FreeTextures()
 		if (texture.id) glDeleteTextures(1, &texture.id);
 		texture = Texture();
 	}
-	captured = false;
+	std::fill(std::begin(captured), std::end(captured), 0);
 	stale = true;
 }
 
@@ -211,12 +215,12 @@ bool C4GlassRenderer::Impl::Resize(int wdt, int hgt)
 {
 	if (textures[Copy].id && textures[Copy].wdt == wdt && textures[Copy].hgt == hgt) return true;
 	FreeTextures();
-	const int divisors[TextureCount] = {1, 4, 8, 16, 8, 4};
+	const int divisors[Up4 + 1] = {1, 4, 8, 16, 8, 4};
 	for (int i = 0; i < TextureCount; ++i)
 	{
 		auto &texture = textures[i];
-		texture.wdt = std::max(1, wdt / divisors[i]);
-		texture.hgt = std::max(1, hgt / divisors[i]);
+		texture.wdt = std::max(1, wdt / divisors[std::min<int>(i, Up4)]);
+		texture.hgt = std::max(1, hgt / divisors[std::min<int>(i, Up4)]);
 		glGenTextures(1, &texture.id);
 		glBindTexture(GL_TEXTURE_2D, texture.id);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, texture.wdt, texture.hgt, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
@@ -246,10 +250,16 @@ void C4GlassRenderer::Impl::Pass(const Texture &from, const Texture &to, bool up
 
 bool C4GlassRenderer::Impl::Capture(C4Surface *target)
 {
-	if (!stale && captured) return true;
-	if (captured && captures >= MaxCapturesPerFrame) return true;
+	if (!stale) return true;
+	if (layer == MaxLayers - 1) return true;
 	auto *gl = C4Application::Instance().pGL;
+	gl->FlushSprites();
 	if (!Resize(target->Wdt, target->Hgt)) return false;
+	++layer;
+	stale = false;
+	const unsigned int age = frame - captured[layer];
+	if (captured[layer] && (age < CaptureInterval || (age == CaptureInterval && (frame + layer) % CaptureInterval)))
+		return true;
 
 	// Copies from the current framebuffer; the driver resolves multisampling.
 	glActiveTexture(GL_TEXTURE0);
@@ -274,7 +284,7 @@ bool C4GlassRenderer::Impl::Capture(C4Surface *target)
 		Pass(textures[Down4], textures[Down8], false);
 		Pass(textures[Down8], textures[Down16], false);
 		Pass(textures[Down16], textures[Up8], true);
-		Pass(textures[Up8], textures[Up4], true);
+		Pass(textures[Up8], textures[Up4 + layer], true);
 		glEnable(GL_BLEND);
 		glBindVertexArray(0);
 	}
@@ -287,9 +297,7 @@ bool C4GlassRenderer::Impl::Capture(C4Surface *target)
 		failed = true;
 		return false;
 	}
-	stale = false;
-	captured = true;
-	++captures;
+	captured[layer] = frame;
 	return true;
 }
 
@@ -299,8 +307,8 @@ C4GlassRenderer::~C4GlassRenderer() = default;
 void C4GlassRenderer::BeginFrame()
 {
 	impl->stale = true;
-	impl->captured = false;
-	impl->captures = 0;
+	impl->layer = -1;
+	if (!++impl->frame) ++impl->frame; // 0 means never
 }
 
 void C4GlassRenderer::BeginLayer()
@@ -343,7 +351,7 @@ bool C4GlassRenderer::Draw(C4Surface *target, float x, float y, float wdt, float
 	if (backdrop)
 	{
 		call.AllocTexUnit(GU_Backdrop);
-		glBindTexture(GL_TEXTURE_2D, impl->textures[Impl::Up4].id);
+		glBindTexture(GL_TEXTURE_2D, impl->textures[Impl::Up4 + std::max(impl->layer, 0)].id);
 	}
 	call.SetUniform4f(GU_Rect, x, y, wdt, hgt);
 	call.SetUniform4f(GU_Clip, clip.x, clip.y, clip.Wdt, clip.Hgt);

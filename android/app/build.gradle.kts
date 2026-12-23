@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -38,8 +39,8 @@ fun config(key: String): String? =
     providers.gradleProperty(key).orNull
         ?: localProps.getProperty(key)?.takeIf { it.isNotBlank() }
 
-val NDK_VERSION = "26.1.10909125"
-val SDL3_VERSION = "3.2.16" // keep in sync with tools/android/build_dependencies.sh
+val NDK_VERSION = "28.2.13676358"
+val SDL3_VERSION = "3.4.22" // keep in sync with tools/android/build_dependencies.sh
 
 val repoRoot = rootProject.projectDir.parentFile
 val hostToolsDir = File(rootProject.projectDir, "build/host-tools")
@@ -78,8 +79,19 @@ val depSentinels = listOf(
     "include/freetype2", "include/harfbuzz/hb.h"
 )
 
+// The script writes its own checksum when it is done, so changed versions in
+// it are noticed. (A prefix that was built by hand has no such file.)
+fun depsCurrent(): Boolean {
+    val built = File(depsPrefix, "dependencies.sha256")
+    if (!built.isFile) return config("openclonkDepsPrefix") != null
+    val script = File(repoRoot, "tools/android/build_dependencies.sh").readBytes()
+    val sum = MessageDigest.getInstance("SHA-256").digest(script)
+        .joinToString("") { eachByte -> "%02x".format(eachByte) }
+    return built.readText().trim() == sum
+}
+
 fun depsBuilt(): Boolean =
-    listOf("arm64-v8a", "x86_64").all { abi ->
+    depsCurrent() && listOf("arm64-v8a", "x86_64").all { abi ->
         depSentinels.all { File(depsPrefix, "$abi/$it").exists() } &&
             (File(depsPrefix, "$abi/lib/libz.a").exists() || File(depsPrefix, "$abi/lib/libz.so").exists())
     }
@@ -133,15 +145,15 @@ fun findHostTool(name: String): File =
 
 android {
     namespace = "org.openclonk.app"
-    compileSdk = 34
+    compileSdk = 36
     ndkVersion = NDK_VERSION
 
     defaultConfig {
         applicationId = "org.openclonk.app"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 7
-        versionName = "9.0.6"
+        targetSdk = 36
+        versionCode = 17
+        versionName = "9.0.16"
 
         externalNativeBuild {
             cmake {

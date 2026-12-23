@@ -19,6 +19,7 @@
 
 #include "control/C4GameControl.h"
 #include "game/C4Application.h"
+#include "network/C4GameControlNetwork.h"
 #include "network/C4Network2Discover.h"
 #include "network/C4Network2Reference.h"
 
@@ -862,6 +863,16 @@ bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnec
 {
 	if (!pConn) return false;
 
+	// Some packets contain others (forwarded, post-mortem). There is no use for
+	// deep nesting.
+	static thread_local int iDepth = 0;
+	struct DepthGuard
+	{
+		DepthGuard() { ++iDepth; }
+		~DepthGuard() { --iDepth; }
+	} guard;
+	if (iDepth > 8) return false;
+
 	// accept only PID_Conn and PID_Ping on non-accepted connections. A connection
 	// that was accepted and has been closed since still gets its packets that
 	// were waiting for the main thread when it closed, and those the peer
@@ -885,6 +896,14 @@ bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnec
 #ifndef _DEBUG
 		pConn->Close();
 #endif
+		pConn->DelRef();
+		return false;
+	}
+	catch (const std::exception &e)
+	{
+		// (e.g. out of memory)
+		C4Application::Instance().InteractiveThread.ThreadLog("Network: error: Failed to unpack packet id %02x: %s", rPacket.getStatus(), e.what());
+		pConn->Close();
 		pConn->DelRef();
 		return false;
 	}
@@ -1095,6 +1114,13 @@ void C4Network2IO::HandlePacket(char cStatus, const C4PacketBase *pPacket, C4Net
 	case PID_FwdReq:
 	{
 		GETPKT(C4PacketFwd, rPkt);
+		// only the host forwards
+		if (!LCCore.isHost() || pConn->isHost()) break;
+		if (!IsForwardAllowed(rPkt.getData(), pConn->getClientID()))
+		{
+			C4Application::Instance().InteractiveThread.ThreadLogS("Network: Ignored forward request by client %d", pConn->getClientID());
+			break;
+		}
 		HandleFwdReq(rPkt, pConn);
 	}
 	break;
@@ -1104,6 +1130,11 @@ void C4Network2IO::HandlePacket(char cStatus, const C4PacketBase *pPacket, C4Net
 		GETPKT(C4PacketFwd, rPkt);
 		// only received accidently?
 		if (!rPkt.DoFwdTo(LCCore.getID())) break;
+		// only the host forwards, and only control
+		if (!pConn->isHost()) break;
+		if (!rPkt.getData().getSize()) break;
+		const uint8_t cFwdStatus = *getBufPtr<uint8_t>(rPkt.getData());
+		if (cFwdStatus != PID_Control && cFwdStatus != PID_ControlPkt) break;
 		// handle
 		C4NetIOPacket Packet(rPkt.getData(), pConn->getPeerAddr());
 		HandlePacket(Packet, pConn, true);
@@ -1140,6 +1171,26 @@ void C4Network2IO::HandlePacket(char cStatus, const C4PacketBase *pPacket, C4Net
 	}
 
 #undef GETPKT
+}
+
+bool C4Network2IO::IsForwardAllowed(const StdBuf &rData, int iByClient)
+{
+	// The receivers get the packet from us, so they trust it like one of our own.
+	// Clients use forwarding for their own control only.
+	if (!rData.getSize()) return false;
+	const uint8_t cStatus = *getBufPtr<uint8_t>(rData);
+	if (cStatus != PID_Control && cStatus != PID_ControlPkt) return false;
+	try
+	{
+		C4IDPacket Pkt; C4PacketBase &PktB = Pkt;
+		PktB.unpack(C4NetIOPacket(rData, C4NetIO::addr_t()));
+		if (cStatus == PID_Control)
+			return C4GameControlNetwork::IsControlBy(static_cast<const C4GameControlPacket &>(*Pkt.getPkt()), iByClient);
+		else
+			return C4GameControlNetwork::IsControlBy(static_cast<const C4PacketControlPkt &>(*Pkt.getPkt()), iByClient, false);
+	}
+	catch (const StdCompiler::Exception &) { return false; }
+	catch (const std::exception &) { return false; }
 }
 
 void C4Network2IO::HandleFwdReq(const C4PacketFwd &rFwd, C4Network2IOConnection *pBy)

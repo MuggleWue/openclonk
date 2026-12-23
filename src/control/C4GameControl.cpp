@@ -278,7 +278,11 @@ bool C4GameControl::Prepare()
 		if (eMode != CM_Network) return false;
 
 		// check GameGo
-		return Network.CtrlReady(ControlTick);
+		{
+			const bool ready = Network.CtrlReady(ControlTick);
+			C4Application::Instance().Network.NetLog.OnControl(ready);
+			return ready;
+		}
 	default:
 		return false;
 	}

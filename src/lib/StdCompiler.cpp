@@ -126,7 +126,13 @@ void StdCompilerBinRead::Word(int16_t &rShort)  { ReadValue(rShort); }
 void StdCompilerBinRead::Word(uint16_t &rShort) { ReadValue(rShort); }
 void StdCompilerBinRead::Byte(int8_t &rByte)    { ReadValue(rByte); }
 void StdCompilerBinRead::Byte(uint8_t &rByte)   { ReadValue(rByte); }
-void StdCompilerBinRead::Boolean(bool &rBool)   { ReadValue(rBool); }
+void StdCompilerBinRead::Boolean(bool &rBool)
+{
+	// (the data can contain any value, a bool cannot)
+	uint8_t value = 0;
+	ReadValue(value);
+	rBool = value != 0;
+}
 void StdCompilerBinRead::Character(char &rChar) { ReadValue(rChar); }
 
 void StdCompilerBinRead::String(std::string &str, RawCompileType type)
@@ -149,8 +155,9 @@ void StdCompilerBinRead::String(std::string &str, RawCompileType type)
 
 void StdCompilerBinRead::Raw(void *pData, size_t iSize, RawCompileType eType)
 {
-	if (iPos + iSize > Buf.getSize())
+	if (iSize > Buf.getSize() - iPos)
 		{ excEOF(); return; }
+	if (!iSize) return;
 	// Copy data
 	memcpy(pData, Buf.getPtr(iPos), iSize);
 	iPos += iSize;
@@ -445,9 +452,9 @@ void StdCompilerINIRead::NameEnd(bool fBreak)
 			// Report unused entries
 			if (pNode->Pos && !fBreak)
 				Warn(R"(Unexpected %s "%s"!)", pNode->Section ? "section" : "value", pNode->Name.c_str());
-			// delete node
+			// delete node (and the nodes below it, which nobody has read)
 			pNext = pNode->NextChild;
-			delete pNode;
+			FreeNameNode(pNode);
 		}
 		// Remove name so it won't be found again
 		NameNode *pParent = pName->Parent;
@@ -910,7 +917,8 @@ char StdCompilerINIRead::ReadEscapedChar()
 	if (*pPos >= 0 && iscntrl((unsigned char)*pPos))
 	{
 		Warn("Nonprintable character found in string: %02x", static_cast<unsigned char>(*pPos));
-		return *pPos;
+		// (always go on, except at the end of the data: the caller waits for the end of the string)
+		return *pPos ? *pPos++ : '\0';
 	}
 	// Not escaped? Just return it
 	if (*pPos != '\\') return *pPos++;
@@ -935,13 +943,16 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read everything that looks like it might be hexadecimal - MSVC does it this way, so do not sue me.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 				{ iCode = iCode * 16 + (isdigit((unsigned char)*pPos) ? *pPos - '0' : *pPos - 'a' + 10); pPos++; }
 			while (isxdigit((unsigned char)*pPos));
 			// Done. Don't bother to check the range (we aren't doing anything mission-critical here, are we?)
 			return char(iCode);
 		}
+	case '\0':
+		// The data ends after the backslash
+		return '\0';
 	default:
 		// Not octal? Let it pass through.
 		if (!isdigit((unsigned char)*pPos) || *pPos >= '8')
@@ -949,7 +960,7 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read it the octal way.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 				{ iCode = iCode * 8 + (*pPos - '0'); pPos++;}
 			while (isdigit((unsigned char)*pPos) && *pPos < '8');

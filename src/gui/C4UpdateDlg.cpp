@@ -149,7 +149,7 @@ void C4UpdateDlg::UpdateText()
 
 void C4UpdateDlg::RedirectToDownloadPage()
 {
-	OpenURL("http://www.openclonk.org/download");
+	OpenURL("https://www.openclonk.org/download");
 }
 
 bool C4UpdateDlg::DoUpdate(const char *szUpdateURL, C4GUI::Screen *pScreen)

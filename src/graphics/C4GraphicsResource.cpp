@@ -72,10 +72,7 @@ void C4GraphicsResource::Default()
 	fctConstruction.Default();
 	fctEnergy.Default();
 	fctArrow.Default();
-	fctExit.Default();
-	fctHand.Default();
 	fctGamepad.Default();
-	fctBuild.Default();
 
 	fctCrewClr.Default();
 	fctFlagClr.Default();
@@ -125,10 +122,7 @@ void C4GraphicsResource::Clear()
 	fctEnergy.Clear();
 	fctOptions.Clear();
 	fctArrow.Clear();
-	fctExit.Clear();
-	fctHand.Clear();
 	fctGamepad.Clear();
-	fctBuild.Clear();
 	fctTransformKnob.Clear();
 	// GUI data
 	sfcCaption.Clear(); sfcButton.Clear(); sfcButtonD.Clear(); sfcScroll.Clear(); sfcContext.Clear();
@@ -283,10 +277,7 @@ bool C4GraphicsResource::Init()
 	if (!LoadFile(fctOptions,     "Options",      Files, C4FCT_Height, C4FCT_Full, false, 0))             return false;
 	if (!LoadFile(fctUpperBoard,  "UpperBoard",   Files, C4FCT_Full,   C4FCT_Full, false, C4SF_Tileable)) return false; // tileable
 	if (!LoadFile(fctArrow,       "Arrow",        Files, C4FCT_Height, C4FCT_Full, false, 0))             return false;
-	if (!LoadFile(fctExit,        "Exit",         Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false;
-	if (!LoadFile(fctHand,        "Hand",         Files, C4FCT_Height, C4FCT_Full, false, 0))             return false;
 	if (!LoadFile(fctGamepad,     "Gamepad",      Files, 80,           C4FCT_Full, false, 0))             return false;
-	if (!LoadFile(fctBuild,       "Build",        Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false;
 	if (!LoadFile(fctTransformKnob,"TransformKnob",Files,C4FCT_Full,   C4FCT_Full, false, 0))             return false;
 
 	// achievements

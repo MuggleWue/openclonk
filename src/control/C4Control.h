@@ -46,6 +46,11 @@ public:
 
 	void SetByClient(int32_t iByClient);
 
+	// Controls come from other computers: check that the sender may do this.
+	// (All clients get the same result, so the game stays synchronous.)
+	bool MayControlPlayer(int32_t iPlayer) const;
+	bool MayUseEditor() const;
+
 	virtual bool PreExecute() const { return true; }
 	virtual void Execute() const = 0;
 	virtual void PreRec(C4Record *pRecord) { }
@@ -97,7 +102,7 @@ public:
 
 // *** control packets
 
-enum C4CtrlValueType
+enum C4CtrlValueType : int // (fixed type: network data can contain any value)
 {
 	C4CVT_None = -1,
 	C4CVT_ControlRate = 0,
@@ -368,7 +373,7 @@ public:
 	DECLARE_C4CONTROL_VIRTUALS
 };
 
-enum C4ControlClientUpdType
+enum C4ControlClientUpdType : int // (fixed type: network data can contain any value)
 {
 	CUT_None = -1, CUT_Activate = 0, CUT_SetObserver = 1, CUT_SetReady = 2
 };
@@ -443,7 +448,7 @@ public:
 	void Strip();
 };
 
-enum C4ControlEMObjectAction
+enum C4ControlEMObjectAction : int // (fixed type: network data can contain any value)
 {
 	EMMO_Move,      // move objects by offset
 	EMMO_MoveForced,// move objects by offset and ignore HorizontalFixed
@@ -478,7 +483,7 @@ public:
 	DECLARE_C4CONTROL_VIRTUALS
 };
 
-enum C4ControlEMDrawAction
+enum C4ControlEMDrawAction : int // (fixed type: network data can contain any value)
 {
 	EMDT_SetMode,     // set new landscape mode
 	EMDT_Brush,       // drawing tool
@@ -508,7 +513,7 @@ public:
 	DECLARE_C4CONTROL_VIRTUALS
 };
 
-enum C4ControlMessageType
+enum C4ControlMessageType : int // (fixed type: network data can contain any value)
 {
 	C4CMT_Normal    = 0,
 	C4CMT_Me        = 1,
@@ -562,7 +567,7 @@ public:
 	DECLARE_C4CONTROL_VIRTUALS
 };
 
-enum C4ControlVoteType
+enum C4ControlVoteType : int // (fixed type: network data can contain any value)
 {
 	VT_None = -1,
 	VT_Cancel,

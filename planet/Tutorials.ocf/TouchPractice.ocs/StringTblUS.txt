@@ -1,5 +1,5 @@
 MsgTouchMove=Put your #move# thumb on the #move# side and drag it sideways: your Clonk walks in that direction for as long as you hold.
-MsgTouchJump=Drag your #move# thumb up to jump. Drag diagonally to jump in that direction.
+MsgTouchJump=Drag your #move# thumb up to jump. Drag diagonally to jump in that direction. Or tap the button with the arrow at the bottom of the #act# side.
 MsgTouchDig=Hold the #act# side: your Clonk uses the shovel and digs to where your finger is. A short tap uses an item once.
 MsgTouchPickUp=There are rocks in front of you. Rest your #move# thumb without moving until your Clonk picks one up.
 MsgTouchThrow=Tap the rock at the top to take it in hand. Then swipe quickly on the #act# side to throw it. Swiping down drops it.

@@ -20,6 +20,8 @@
 
 #include <png.h>
 
+#include <vector>
+
 class CPNGFile
 {
 private:
@@ -37,6 +39,8 @@ private:
 
 	std::unique_ptr<uint8_t[]> pImageData; // uncompressed image in memory
 	int iRowSize;     // size of one row of data (equals pitch)
+	std::vector<uint8_t *> RowPointers; // for libpng; a member because libpng leaves functions by longjmp
+	void SetRowPointers();
 
 	bool Read(uint8_t *pData, size_t iLength);  // read from file; false if past the end
 	bool DoLoad();    // perform png-file loading after file data ptr has been set

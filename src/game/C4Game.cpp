@@ -3078,7 +3078,7 @@ bool C4Game::InitGame(C4Group &group, InitMode init_mode, bool load_sky, C4Value
 		return false;
 	}
 	TextureMap.ClearCachedPixels();
-	SetInitProgress(96);
+	SetInitProgress(88);
 	// the savegame flag is set if runtime data is present, in which case this is to be used
 	// except for scenario sections
 	if (landscape_loaded && (!C4S.Head.SaveGame || init_mode == IM_Section))

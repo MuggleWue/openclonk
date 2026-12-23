@@ -1532,6 +1532,9 @@ void C4Player::InitControl()
 			auto *alternate = ControlSet == wasd ? keypad : wasd;
 			if (is_used(ControlSet) && !is_used(alternate)) ControlSet = alternate;
 		}
+		// Without a gamepad, touch devices are played with the gestures, whatever the player file says.
+		if (ControlSet && ControlSet->HasGamepad() && C4Application::Instance().TouchGestures.IsEnabled() && !FindGamepad())
+			ControlSet = C4Game::Active().PlayerControlUserAssignmentSets.GetDefaultSet();
 		if (ControlSet) ControlSetName = ControlSet->GetName();
 		// init gamepad
 		if (ControlSet && ControlSet->HasGamepad())

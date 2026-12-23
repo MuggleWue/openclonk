@@ -30,6 +30,9 @@
 #endif
 
 const int C4HTTPQueryTimeout = 10; // (s)
+// Answers that are bigger are not accepted
+const size_t C4HTTPMaxTextSize = 16 * 1024 * 1024;
+const size_t C4HTTPMaxBinarySize = 512 * 1024 * 1024;
 
 // mini HTTP client
 class C4HTTPClient : public StdSchedulerProc

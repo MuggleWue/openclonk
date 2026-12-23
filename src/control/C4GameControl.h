@@ -29,7 +29,7 @@ enum C4ControlMode
 	CM_Replay       // control = replay
 };
 
-enum C4ControlDeliveryType
+enum C4ControlDeliveryType : int
 {
 	CDT_Queue   = 0,  // Send in control queue (sync)
 	CDT_Sync    = 1,  // Send, delay execution until net is sync (sync)

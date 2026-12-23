@@ -64,7 +64,8 @@ private:
 
 #ifdef HAVE_SYS_INOTIFY_H
 	int fd;
-	std::map<int, const char *> watch_descriptors;
+	CStdCSec watch_descriptors_lock; // used by the main thread and the thread of Execute
+	std::map<int, std::string> watch_descriptors;
 #elif defined(_WIN32)
 
 	HANDLE hEvent;

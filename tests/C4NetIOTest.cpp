@@ -15,6 +15,7 @@
 
 #include <C4Include.h>
 #include "network/C4NetIO.h"
+#include "network/C4Network2Discover.h"
 
 #include <gtest/gtest.h>
 
@@ -96,6 +97,49 @@ TEST_F(C4NetIOTest, HostAddressCategories)
 	}
 }
 
+
+// A client that searches in the local network finds the host, by its reference
+// server port, but only when the host accepts clients.
+TEST_F(C4NetIOTest, LocalGameDiscovery)
+{
+	if (getenv("SKIP_IPV6_TEST"))
+		GTEST_SKIP() << "no dual-stack sockets";
+	if (C4NetIO::GetBroadcastAddresses().empty())
+		GTEST_SKIP() << "no local network";
+	const uint16_t port = 21114, refserver_port = 21111;
+	C4Network2IODiscover host(refserver_port);
+	C4Network2IODiscoverClient client;
+	ASSERT_TRUE(host.Init(port)) << host.GetError();
+	ASSERT_TRUE(client.Init(port)) << client.GetError();
+
+	auto search = [&]()
+	{
+		client.Clear();
+		if (!client.StartDiscovery()) return false;
+		for (int i = 0; i < 50 && !client.getDiscoverCount(); ++i)
+		{
+			host.Execute(10);
+			client.Execute(10);
+		}
+		return client.getDiscoverCount() > 0;
+	};
+
+	EXPECT_FALSE(search());
+	host.SetDiscoverable(true);
+#ifdef __linux__
+	ASSERT_TRUE(search());
+#else
+	// The firewall or the privacy settings of the system may block it
+	if (!search()) GTEST_SKIP() << "the system does not deliver broadcasts";
+#endif
+	C4NetIO::addr_t addr;
+	while (client.PopDiscover(addr))
+	{
+		EXPECT_EQ(refserver_port, addr.GetPort());
+		EXPECT_FALSE(addr.IsNullHost());
+		EXPECT_FALSE(addr.IsMulticast());
+	}
+}
 
 // Tests C4NetIOTCP::Bind
 TEST_F(C4NetIOTest, TCPBind)

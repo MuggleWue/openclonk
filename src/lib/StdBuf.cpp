@@ -73,12 +73,16 @@ bool StdBuf::SaveToFile(const char *szFile) const
 void StdBuf::CompileFunc(StdCompiler *pComp, int iType)
 {
 	// Size (guess it is a small value most of the time - if it's big, an extra byte won't hurt anyway)
-	uint32_t tmp = iSize; pComp->Value(mkIntPackAdapt(tmp)); iSize = tmp;
+	uint32_t tmp = iSize; pComp->Value(mkIntPackAdapt(tmp));
 	pComp->Separator(StdCompiler::SEP_PART2);
 	// Read/write data
 	if (pComp->isDeserializer())
 	{
-		New(iSize);
+		// do not allocate more than there can be
+		// (excEOF: when a record is read in parts, the rest may follow)
+		if (tmp > pComp->getRemainingSize())
+			{ Clear(); pComp->excEOF("data size is larger than the remaining data"); return; }
+		New(tmp);
 		pComp->Raw(getMData(), iSize, StdCompiler::RawCompileType(iType));
 	}
 	else

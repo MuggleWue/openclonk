@@ -149,7 +149,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 			// background instead of a loading screen, so menus and the lobby appear seamlessly on top of it.
 			// (Scenario loading happens after leaving the lobby and keeps the full loading screen.)
 			const bool background_only = C4Application::Instance().IsInStartupState() || C4Game::Active().IsPreLobbyInit();
-			C4Application::Instance().GraphicsSystem.pLoaderScreen->Draw(cgo, background_only ? C4LoaderScreen::Flag::BACKGROUND : C4LoaderScreen::Flag::ALL, C4Game::Active().InitProgress, &LogBuffer);
+			C4Application::Instance().GraphicsSystem.pLoaderScreen->Draw(cgo, background_only ? C4LoaderScreen::Flag::BACKGROUND : C4LoaderScreen::Flag::ALL, C4Game::Active().InitProgress);
 		}
 		else
 			// loader not yet loaded: black BG

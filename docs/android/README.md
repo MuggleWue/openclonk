@@ -50,6 +50,13 @@ are density-independent points.
 | Tap with two fingers | Second function of the item |
 | Third finger | Player menu |
 
+The **jump button** in the lower corner of the action side sends the control
+`Jump`, so one hand can walk while the other jumps. It only takes the touches on
+its own circle, never pairs up with another finger, and is hidden while a menu
+is open or the scenario has disabled jumping. Dragging up on the movement side
+also jumps. Settings > Controls turns the button off
+(`TouchJumpButton` in the configuration); mirroring moves it to the other corner.
+
 On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
 bottom to interact and the button at the top right for the player menu. In

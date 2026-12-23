@@ -244,6 +244,7 @@ public:
 	int32_t GamepadGuiControl;
 	int32_t MouseAutoScroll; // auto scroll strength
 	bool TouchMirrored; // touch control: walk with the right hand
+	bool TouchJumpButton; // touch control: jump button on the action side
 	C4PlayerControlAssignmentSets UserSets;
 
 	void CompileFunc(StdCompiler *compiler);

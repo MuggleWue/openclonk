@@ -46,7 +46,7 @@ public:
 	bool HandleBackButton() const;
 	// Ends all gestures, e.g. when the window loses focus.
 	void CancelAll();
-	// Movement stick and aim marker, in screen pixels.
+	// Movement stick, aim marker and jump button, in screen pixels.
 	void Draw(C4Surface *surface) const;
 
 private:
@@ -57,6 +57,7 @@ private:
 		Action,     // anywhere else: use, throw, build
 		Pair,       // one of two fingers that move or zoom the view
 		Menu,       // operates a dialog or menu
+		Jump,       // on the jump button
 		Object,     // drags or selects an object that wants to be touched
 		Finished    // gesture is over, waits for the finger to lift
 	};
@@ -94,6 +95,9 @@ private:
 	void FingerUp(Finger &finger);
 	void FingerCancel(Finger &finger);
 	bool IsMovementArea(float x, float y) const;
+	// Centre and radius of the jump button. False while it is not shown.
+	static bool GetJumpButton(float &x, float &y, float &radius);
+	static float GetDisplayScale();
 
 	void MoveMovement(Finger &finger);
 	void EndMovement(Finger &finger, bool cancel);

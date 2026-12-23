@@ -1413,6 +1413,11 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pTouchPage->AddElement(pCheck);
+		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_TOUCHJUMPBUTTON"), &C4Config::Active().Controls.TouchJumpButton, nullptr);
+		pCheck->SetToolTip(LoadResStr("IDS_DESC_TOUCHJUMPBUTTON"));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pCheck->SetFormStyle();
+		pTouchPage->AddElement(pCheck);
 		// overview of the gestures
 		form.Gap(C4GUI_FormRowSpacing);
 		auto [help, help_hgt] = pUseFont->BreakMessage(LoadResStr("IDS_MSG_TOUCHHELP"), form.GetWidth(), true);

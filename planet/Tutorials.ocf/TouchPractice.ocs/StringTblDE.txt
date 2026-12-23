@@ -1,5 +1,5 @@
 MsgTouchMove=Lege den #move#en Daumen auf die #move#e Seite und ziehe ihn zur Seite: Dein Clonk läuft in diese Richtung, solange du hältst.
-MsgTouchJump=Ziehe den #move#en Daumen nach oben, um zu springen. Schräg nach oben springst du in diese Richtung.
+MsgTouchJump=Ziehe den #move#en Daumen nach oben, um zu springen. Schräg nach oben springst du in diese Richtung. Oder tippe auf den Knopf mit dem Pfeil unten auf der #act#en Seite.
 MsgTouchDig=Halte die #act#e Seite gedrückt: Dein Clonk benutzt die Schaufel und gräbt dorthin, wo dein Finger ist. Kurzes Tippen benutzt einen Gegenstand einmal.
 MsgTouchPickUp=Vor dir liegen Steine. Lass den #move#en Daumen ruhig liegen, bis dein Clonk einen Stein aufhebt.
 MsgTouchThrow=Tippe oben auf den Stein, um ihn in die Hand zu nehmen. Wische dann auf der #act#en Seite schnell in eine Richtung, um ihn zu werfen. Nach unten wischen legt ihn ab.

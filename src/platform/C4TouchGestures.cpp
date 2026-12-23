@@ -34,6 +34,9 @@ constexpr float kStickRadiusPt = 64.0f;   // the stick follows a finger that mov
 constexpr float kFlingPt = 36.0f;
 constexpr float kSelectionStepPt = 44.0f;
 constexpr float kAimMarkerPt = 34.0f;
+constexpr float kJumpButtonPt = 34.0f;      // radius
+constexpr float kJumpButtonEdgePt = 76.0f;  // from its centre to the edges of the screen
+constexpr float kJumpButtonSlackPt = 6.0f;  // touches just beside it count, too
 constexpr uint64_t kTapMs = 280;
 constexpr uint64_t kUseDelayMs = 190;     // time to tell a fling from holding
 constexpr uint64_t kPickUpDelayMs = 380;
@@ -125,6 +128,32 @@ bool C4TouchGestures::IsMovementArea(float x, float y) const
 	return x < width_ * 0.38f && y > height_ * 0.28f;
 }
 
+float C4TouchGestures::GetDisplayScale()
+{
+	auto *app_window = C4Application::Instance().pWindow;
+	const float scale = app_window ? app_window->GetDisplayScale() : 1.0f;
+	return scale > 0.0f ? scale : 1.0f;
+}
+
+bool C4TouchGestures::GetJumpButton(float &x, float &y, float &radius)
+{
+	const auto &controls = C4Config::Active().Controls;
+	if (!controls.TouchJumpButton) return false;
+	C4Viewport *viewport = nullptr;
+	auto *player = GetPlayer(&viewport);
+	if (!player || !player->Cursor || !player->Control.IsControlEnabled("Jump")) return false;
+	// Menus take up the whole screen on touch devices.
+	if (C4GUI::IsActive() || player->Menu.IsActive() || (player->Cursor->Menu && player->Cursor->Menu->IsActive())) return false;
+	auto &menus = C4Game::Active().ScriptGuiRoot;
+	if (menus && menus->HasMenu(player->Number)) return false;
+	const float scale = GetDisplayScale();
+	const C4Rect out = viewport->GetOutputRect();
+	radius = kJumpButtonPt * scale;
+	x = controls.TouchMirrored ? out.x + kJumpButtonEdgePt * scale : out.x + out.Wdt - kJumpButtonEdgePt * scale;
+	y = out.y + out.Hgt - kJumpButtonEdgePt * scale;
+	return true;
+}
+
 void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 {
 	if (!enabled_) return;
@@ -133,8 +162,6 @@ void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 	int width = 0, height = 0;
 	SDL_GetWindowSizeInPixels(window, &width, &height);
 	if (width <= 0 || height <= 0) return;
-	auto *app_window = C4Application::Instance().pWindow;
-	const float scale = app_window ? app_window->GetDisplayScale() : 1.0f;
 	Phase phase;
 	switch (event.type)
 	{
@@ -145,7 +172,7 @@ void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 	default: return;
 	}
 	// Finger coordinates are normalized to the window.
-	HandleFinger(phase, event.fingerID, event.x * width, event.y * height, width, height, scale > 0.0f ? scale : 1.0f, SDL_NS_TO_MS(event.timestamp));
+	HandleFinger(phase, event.fingerID, event.x * width, event.y * height, width, height, GetDisplayScale(), SDL_NS_TO_MS(event.timestamp));
 }
 
 void C4TouchGestures::HandleFinger(Phase phase, uint64_t id, float x, float y, int width, int height, float scale, uint64_t time)
@@ -206,6 +233,15 @@ void C4TouchGestures::FingerDown(uint64_t id, float x, float y)
 			EndPair(true);
 			Send({"PlayerMenu"}, true);
 		}
+		return;
+	}
+	// The jump button is no part of the action side. Its finger never pairs up, so
+	// walking and jumping can start at the same time.
+	float jump_x, jump_y, jump_radius;
+	if (GetJumpButton(jump_x, jump_y, jump_radius) && Distance(x, y, jump_x, jump_y) <= jump_radius + Points(kJumpButtonSlackPt))
+	{
+		finger.role = Role::Jump;
+		Send({"Jump"}, true);
 		return;
 	}
 	// Two fingers that land together move the view.
@@ -723,6 +759,20 @@ void C4TouchGestures::Draw(C4Surface *surface) const
 	if (!IsActive()) return;
 	const auto circle = [&](float x, float y, float radius, uint32_t tint, uint32_t rim)
 	{ C4GUI::MenuDesign::DrawGlass(surface, x - radius, y - radius, 2 * radius, 2 * radius, tint, rim, radius); };
+	float x, y, radius;
+	if (GetJumpButton(x, y, radius))
+	{
+		const bool pressed = FindRole(Role::Jump);
+		circle(x, y, radius, pressed ? C4GUI::MenuDesign::Selection : C4GUI::MenuDesign::Panel, pressed ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke);
+		// Arrow that leaves the ground
+		const float size = radius * 0.42f, thickness = radius * 0.11f;
+		const auto stroke = [&](float x1, float y1, float x2, float y2)
+		{ C4GUI::DrawFormStroke(surface, x + x1 * size, y + y1 * size, x + x2 * size, y + y2 * size, thickness, C4GUI::MenuDesign::TextPrimary); };
+		stroke(0, -1, 0, 0.55f);
+		stroke(-0.65f, -0.35f, 0, -1);
+		stroke(0.65f, -0.35f, 0, -1);
+		stroke(-0.75f, 1, 0.75f, 1);
+	}
 	if (const Finger *finger = FindRole(Role::Movement))
 	{
 		if (finger->move == MoveState::Walking)

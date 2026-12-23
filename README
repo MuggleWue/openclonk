@@ -163,6 +163,14 @@ choices remain available. Release notes are available on the home screen and
 appear once on the first start of each new version. Settings > Versions shows the
 installed version and what has changed in each version.
 
+Credits
+-------
+The About page in the side bar names everyone who has contributed to OpenClonk.
+The mobile versions are at the top: Sebastian (MuggleWue) started and leads the
+app for Android and develops it further; versions for iOS/iPadOS and SailfishOS
+are in preparation. The names are in src/gui/C4StartupAboutDlg.cpp and
+Credits.txt.
+
 Settings
 --------
 All settings are stored when the settings screen is closed and when a mobile

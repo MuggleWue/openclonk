@@ -101,6 +101,28 @@ musicAndSound =
 	{"Martin Strohmeier", "K-Pone"},
 };
 
+// The mobile versions, with what was contributed. Translated, unlike the lists of names.
+static struct MobileVersionsList : public PersonList
+{
+	const Entry developer{"Sebastian", "MuggleWue"};
+
+	void WriteTo(const LineFn &add_line) override
+	{
+		add_line(FormatString("%s <c f7f76f>(%s)</c>", developer.name, developer.nick).c_str(), false);
+		add_line(LoadResStr("IDS_ABOUT_MOBILE_ANDROID"), false);
+		add_line(LoadResStr("IDS_ABOUT_MOBILE_PLANNED"), false);
+	}
+
+	std::string ToString() override
+	{
+		std::stringstream out;
+		out << developer.name << " (" << developer.nick << ")\n";
+		out << LoadResStr("IDS_ABOUT_MOBILE_ANDROID") << "\n";
+		out << LoadResStr("IDS_ABOUT_MOBILE_PLANNED") << "\n";
+		return out.str();
+	}
+} mobileVersions;
+
 static struct ContributorList : public PersonList
 {
 	static const std::vector<Entry> contributorsThisRelease, contributors, packageMaintainers;
@@ -288,6 +310,7 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 			C4Rect rc(0, y, iContentW, std::max(80, 4*rUseFont.GetLineHeight()));
 			y += DrawPersonList(title, persons, rc)+12;
 		};
+		drawSection(C4StartupAboutMobileVersions, mobileVersions);
 		drawSection(C4StartupAboutEngineAndTools, engineAndTools);
 		drawSection(C4StartupAboutScriptingAndContent, scriptingAndContent);
 		drawSection(C4StartupAboutAdministration, administration);
@@ -319,6 +342,10 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.",
 		caButtons.GetFromBottom(rUseFont.GetLineHeight()));
 
+	// three lines with the space that the text box leaves between and around them
+	const int32_t iMobileHgt = C4Startup::Get()->Graphics.HeadingFont.GetLineHeight() + 4 + 6*rUseFont.GetLineHeight();
+	C4Rect rcMobile = caMain.GetFromTop(iMobileHgt);
+	DrawPersonList(C4StartupAboutMobileVersions, mobileVersions, rcMobile);
 	C4GUI::ComponentAligner caDevelopers(caMain.GetFromTop(caMain.GetHeight() * 1/2), 0,0, false);
 	C4GUI::ComponentAligner caContributors(caMain.GetFromTop(caMain.GetHeight()), 0,0, false);
 	DrawPersonList(C4StartupAboutEngineAndTools, engineAndTools, caDevelopers.GetFromLeft(caMain.GetWidth()*1/3));
@@ -343,6 +370,7 @@ int32_t C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect
 {
 	static const char *const headings[] = { "Engine and tools", "Scripting and content", "Administration", "Art and content", "Music and sound", "Contributors" };
 	const char *heading = title >= 0 && size_t(title) < std::size(headings) ? headings[title] : "";
+	if (title == C4StartupAboutMobileVersions) heading = LoadResStr("IDS_ABOUT_MOBILE");
 	CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
 	CStdFont &rHeadingFont = C4Startup::Get()->Graphics.HeadingFont;
 	C4GUI::Window *pParent = pCreditsParent ? pCreditsParent : this;
@@ -399,6 +427,9 @@ bool C4StartupAboutDlg::SaveCredits()
 
 	credits << "\n<Administration>\n";
 	credits << administration.ToString();
+
+	credits << "\n<Mobile Versions>\n";
+	credits << mobileVersions.ToString();
 
 	credits << "\n<Special Thanks to Contributors>\n";
 	credits << contributors.ToString();

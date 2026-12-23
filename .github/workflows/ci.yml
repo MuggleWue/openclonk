@@ -147,9 +147,9 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-      - name: Cache libraries
+      - name: Restore libraries
         id: deps
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             android-prefix
@@ -158,6 +158,15 @@ jobs:
       - name: Build libraries
         if: steps.deps.outputs.cache-hit != 'true'
         run: OC_ANDROID_PREFIX="$PWD/android-prefix" OC_DEPS_WORK="$PWD/android-deps" bash tools/android/build_dependencies.sh
+      - name: Save libraries
+        # Right away: they are worth keeping even if the app does not build
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            android-prefix
+            android-deps/src/SDL3-*/android-project
+          key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Restore compiler cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

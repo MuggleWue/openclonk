@@ -201,7 +201,8 @@ left-handed players and turns the jump button off (while digging, the movement s
 sets the direction); the resolution and window mode are only offered on desktop
 systems. Name, color, Clonk style and picture of a player are changed in Players >
 Properties. The picture can be any PNG or JPEG file (on Android, iPhone and iPad any
-photo of the photo library, on SailfishOS those in the folders Pictures and Downloads), which is then moved, enlarged, rotated and cropped in the game.
+photo of the photo library, on SailfishOS those in the folders Pictures and
+Downloads), which is then moved, enlarged, rotated and cropped in the game.
 The key assignment of a player is only offered there on desktop systems. On
 Android, the configuration is the file "config" in the user data
 directory of the app. On SailfishOS, configuration, players and logs are in

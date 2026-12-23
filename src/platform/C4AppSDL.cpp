@@ -37,6 +37,16 @@
 
 #include <utility>
 
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(WITH_QT_EDITOR)
+// Here and not in PlatformAbstraction.cpp, as the server is not linked with SDL
+bool OpenURL(const char *szURL)
+{
+	if (SDL_OpenURL(szURL)) return true;
+	LogF("Could not open %s: %s", szURL, SDL_GetError());
+	return false;
+}
+#endif
+
 // Drawable pixels per window coordinate unit (2 on most high-DPI screens)
 static float WindowPixelDensity(SDL_WindowID id)
 {

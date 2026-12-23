@@ -32,6 +32,7 @@ protected:
 	bool OnEscape() override { DoBack(); return true; }
 	void DrawElement(C4TargetFacet &cgo) override;
 	bool KeyBack() { DoBack(); return true; }
+	void OnHomepageBtn(C4GUI::Control *btn);
 	void OnLegalBtn(C4GUI::Control *btn);
 #ifdef WITH_AUTOMATIC_UPDATE
 	void OnUpdateBtn(C4GUI::Control *btn);

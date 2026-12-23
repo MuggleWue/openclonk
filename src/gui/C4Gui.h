@@ -498,6 +498,8 @@ namespace C4GUI
 		virtual void MouseEnter(CMouse &rMouse) {}; // called when mouse cursor enters element region
 		virtual void MouseLeave(CMouse &rMouse) {}; // called when mouse cursor leaves element region
 
+		virtual bool OnTouchZoom(float factor) { return false; } // two fingers move apart (factor > 1) or together; return whether the element can do that
+
 		virtual void StartDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam); // called by element in MouseInput: start dragging
 		virtual void DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam);   // called by mouse: dragging process
 		virtual void StopDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam); // called by mouse: mouse released after dragging process
@@ -1702,6 +1704,7 @@ namespace C4GUI
 			if (pSelectionDblClickHandler) pSelectionDblClickHandler->DeRef();
 			if ((pSelectionDblClickHandler = pToHandler)) pSelectionDblClickHandler->Ref();
 		}
+		bool HasSelectionDblClickFn() const { return !!pSelectionDblClickHandler; }
 
 		void ScrollToBottom() // set scrolling to bottom range
 		{ if (pClientWindow) pClientWindow->ScrollToBottom(); }
@@ -2816,6 +2819,11 @@ namespace C4GUI
 		void TouchInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam);
 		bool IsTouchTarget(int32_t iX, int32_t iY); // whether a dialog or menu takes this touch
 		bool IsTouchScrollable(int32_t iX, int32_t iY); // whether dragging from here scrolls
+		bool TouchZoom(int32_t iX, int32_t iY, float factor); // two fingers on the element at this position; returns whether it can be zoomed
+		const Element *GetDoubleTapTarget(int32_t iX, int32_t iY); // the list item at this position if a double tap opens it; only to be compared, as it may be deleted at any time
+	private:
+		template <typename Function> void ForEachTouchElement(int32_t iX, int32_t iY, Function function); // from the dialog to the innermost element, until function returns false
+	public:
 		bool RecheckMouseInput();                                       // do mouse movement iusing last input flags
 
 		bool ShowMessage(const char *szMessage, const char *szCaption, Icons icoIcon, int32_t *piConfigDontShowAgainSetting=nullptr); // show message

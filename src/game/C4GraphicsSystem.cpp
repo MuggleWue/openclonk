@@ -318,6 +318,7 @@ bool C4GraphicsSystem::SaveScreenshot(bool save_all, float zoom_factor_all)
 	while (FileExists(filepath = C4Config::Active().AtScreenshotPath(filename.c_str())));
 
 	// log if successful/where it has been stored
+	C4LogOnScreen on_screen;
 	bool can_save = DoSaveScreenshot(save_all, filepath, zoom_factor_all);
 	if (!can_save)
 	{

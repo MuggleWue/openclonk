@@ -24,9 +24,12 @@
 #include "network/C4PacketBase.h"
 
 #include <atomic>
+#include <map>
+#include <memory>
 
 // constants
 const int32_t C4ControlBacklog = 100, // (ctrl ticks)
+              C4ControlHistory = 20000, // (ctrl ticks) kept for clients that are still joining
               C4ClientIDAll = C4ClientIDUnknown,
               C4ControlOverflowLimit = 3, // (ctrl ticks)
               C4MaxPreSend = 15; // (frames) - must be smaller than C4ControlBacklog!
@@ -63,7 +66,7 @@ protected:
 
 	// local status
 	int32_t iClientID;
-	bool fHost, fActivated;
+	bool fHost{false}, fActivated;
 	C4GameControlNetworkMode eMode{CNM_Decentral};
 	int32_t iTargetTick;
 
@@ -87,6 +90,11 @@ protected:
 	// control list
 	C4GameControlPacket *pCtrlStack{nullptr};
 	CStdCSec CtrlCSec;
+	// host: complete control older than C4ControlBacklog. A client that joins
+	// the running game may be far behind while it loads. If it misses control
+	// from that time, it has to be able to request it.
+	std::map<int32_t, std::unique_ptr<C4GameControlPacket>> OldCtrl;
+	std::atomic<bool> fKeepOldCtrl{false};
 
 	// list of clients (activated only!)
 	C4GameControlClient *pClients{nullptr};
@@ -177,6 +185,7 @@ protected:
 	C4GameControlPacket *getCtrl(int32_t iClientID, int32_t iCtrlTick); // by both
 	void AddCtrl(std::unique_ptr<C4GameControlPacket> pCtrl);
 	void ClearCtrl(int32_t iBeforeTick = -1);
+	C4GameControlPacket *getCompleteCtrl(int32_t iCtrlTick); // host: includes old control
 	void CheckCompleteCtrl(bool fSetEvent); // by both
 	C4GameControlPacket *PackCompleteCtrl(int32_t iTick); // by main thread
 

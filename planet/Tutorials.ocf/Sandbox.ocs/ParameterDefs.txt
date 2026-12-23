@@ -1,47 +1,49 @@
 [ParameterDef]
+Name=$MapShape$
+Description=$DescMapShape$
+ID=MapShape
+Default=1
+
+	[Options]
+
+		[Option]
+		Name=$MapShapeNarrow$
+		Description=$DescMapShapeNarrow$
+		Value=0
+
+		[Option]
+		Name=$MapShapeBasic$
+		Description=$DescMapShapeBasic$
+		Value=1
+
+		[Option]
+		Name=$MapShapeWide$
+		Description=$DescMapShapeWide$
+		Value=2
+
+[ParameterDef]
 Name=$MapSize$
 Description=$DescMapSize$
 ID=MapSize
-Default=4
+Default=1
 
 	[Options]
-		
-		[Option]
-		Name=$MapSizeNarrowSmall$
-		Value=0
-		
-		[Option]
-		Name=$MapSizeNarrowNormal$
-		Value=1
-		
-		[Option]
-		Name=$MapSizeNarrowLarge$
-		Value=2
 
 		[Option]
-		Name=$MapSizeBasicSmall$
-		Value=3
-		
+		Name=$MapSizeSmall$
+		Description=$DescMapSizeSmall$
+		Value=0
+
 		[Option]
-		Name=$MapSizeBasicNormal$
-		Value=4
-		
+		Name=$MapSizeNormal$
+		Description=$DescMapSizeNormal$
+		Value=1
+
 		[Option]
-		Name=$MapSizeBasicLarge$
-		Value=5
-		
-		[Option]
-		Name=$MapSizeWideSmall$
-		Value=6
-		
-		[Option]
-		Name=$MapSizeWideNormal$
-		Value=7
-		
-		[Option]
-		Name=$MapSizeWideLarge$
-		Value=8
-		
+		Name=$MapSizeLarge$
+		Description=$DescMapSizeLarge$
+		Value=2
+
 [ParameterDef]
 Name=$MapType$
 Description=$DescMapType$
@@ -52,18 +54,22 @@ Default=1
 		
 		[Option]
 		Name=$MapTypeEmpty$
+		Description=$DescMapTypeEmpty$
 		Value=0
 		
 		[Option]
 		Name=$MapTypeFlatland$
+		Description=$DescMapTypeFlatland$
 		Value=1
 		
 		[Option]
 		Name=$MapTypeHills$
+		Description=$DescMapTypeHills$
 		Value=2
 		
 		[Option]
 		Name=$MapTypeMountains$
+		Description=$DescMapTypeMountains$
 		Value=3
 
 [ParameterDef]
@@ -86,20 +92,23 @@ Default=0
 Name=$Goal$
 Description=$DescGoal$
 ID=Goal
-Default=1
+Default=0
 	
 	[Options]
 		
 		[Option]
 		Name=$NoGoal$
+		Description=$DescNoGoal$
 		Value=0
 		
 		[Option]
 		Name=$GoalMining$
+		Description=$DescGoalMining$
 		Value=1
 		
 		[Option]
 		Name=$GoalExpansion$
+		Description=$DescGoalExpansion$
 		Value=2
 		
 [ParameterDef]
@@ -112,12 +121,15 @@ Default=2
 	
 		[Option]
 		Name=$GodModeOff$
+		Description=$DescGodModeOff$
 		Value=0
 		
 		[Option]
 		Name=$GodModeHost$
+		Description=$DescGodModeHost$
 		Value=1
 		
 		[Option]
 		Name=$GodModeAll$
+		Description=$DescGodModeAll$
 		Value=2

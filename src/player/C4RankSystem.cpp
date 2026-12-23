@@ -259,7 +259,7 @@ bool C4RankSystem::DrawRankSymbol(C4FacetSurface *fctSymbol, int32_t iRank, C4Fa
 				}
 				fctExtended = pfctRankSymbols->GetPhase(iExtended);
 			}
-			int32_t iSize = pfctRankSymbols->Wdt;
+			int32_t iSize = pfctRankSymbols->Wdt * std::max(pfctRankSymbols->Surface->Scale, 1); // all pixels of the picture
 			if (!cgoDrawDirect)
 			{
 				fctSymbol->Create(iSize,iSize);
@@ -281,7 +281,7 @@ bool C4RankSystem::DrawRankSymbol(C4FacetSurface *fctSymbol, int32_t iRank, C4Fa
 			}
 			else if (fOwnSurface)
 			{
-				int32_t iSize = pfctRankSymbols->Wdt;
+				int32_t iSize = pfctRankSymbols->Wdt * std::max(pfctRankSymbols->Surface->Scale, 1); // all pixels of the picture
 				fctSymbol->Create(iSize,iSize);
 				pfctRankSymbols->DrawX(fctSymbol->Surface, 0,0,iSize,iSize,iBaseRank);
 			}

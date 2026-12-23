@@ -38,6 +38,7 @@
 #include "gui/C4StartupOptionsDlg.h"
 #include "gui/C4StartupPlrSelDlg.h"
 #include "gui/C4StartupRail.h"
+#include "gui/C4StartupSandboxDlg.h"
 #include "gui/C4StartupScenSelDlg.h"
 #include "gui/C4StartupModsDlg.h"
 
@@ -169,6 +170,7 @@ C4Startup::DialogID C4Startup::GetSection()
 	{
 	case SDID_ScenSelNetwork: return SDID_NetJoin;
 	case SDID_Legal: return SDID_About;
+	case SDID_Sandbox: return SDID_ScenSel;
 	default: return eLastDlgID;
 	}
 }
@@ -220,6 +222,9 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 		break;
 	case SDID_Mods:
 		pToDlg = std::make_unique<C4StartupModsDlg>();
+		break;
+	case SDID_Sandbox:
+		pToDlg = std::make_unique<C4StartupSandboxDlg>();
 		break;
 	case SDID_Back:
 		pToDlg = std::move(pLastDlg);
@@ -469,6 +474,8 @@ bool C4Startup::SetStartScreen(const char *szScreen, const char *szSubDialog)
 		eLastDlgID = SDID_ScenSelNetwork;
 	else if (SEqualNoCase(szScreen, "net"))
 		eLastDlgID = SDID_NetJoin;
+	else if (SEqualNoCase(szScreen, "sandbox"))
+		eLastDlgID = SDID_Sandbox;
 	else if (SEqualNoCase(szScreen, "mods"))
 		eLastDlgID = SDID_Mods;
 	else if (SEqualNoCase(szScreen, "options"))

@@ -40,6 +40,18 @@ bool LogFatal(const char *szMessage); // log message and store it as a fatal err
 void ResetFatalError();               // clear any fatal error message
 const char *GetFatalError();          // return message that was set as fatal error, if any
 
+// While an instance exists, logged lines appear on the screen during the game even if the player
+// switched the log display off: chat, answers to the player's own input, saved games.
+class C4LogOnScreen
+{
+	const bool active;
+public:
+	explicit C4LogOnScreen(bool active = true);
+	~C4LogOnScreen();
+	C4LogOnScreen(const C4LogOnScreen &) = delete;
+	C4LogOnScreen &operator=(const C4LogOnScreen &) = delete;
+};
+
 size_t GetLogPos(); // get current log position;
 std::optional<std::string> GetLogSection(size_t iStart, size_t iLength); // re-read log data from file
 std::optional<std::string> GetLogContents();

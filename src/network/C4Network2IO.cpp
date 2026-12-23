@@ -723,6 +723,7 @@ void C4Network2IO::OnThreadEvent(C4InteractiveEventType eEvent, void *pEventData
 		if (!fDiscardEvents)
 			HandlePacket(pData->Packet, pData->Conn, false);
 		// clear up
+		--pData->Conn->iMainThreadPackets;
 		pData->Conn->DelRef();
 		delete pData;
 	}
@@ -972,6 +973,7 @@ bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnec
 		NetEvPacketData *pEvData = new NetEvPacketData;
 		pEvData->Packet.Take(rPacket.Duplicate());
 		pEvData->Conn = pConn; pConn->AddRef();
+		++pConn->iMainThreadPackets;
 		// trigger event
 		if (!C4Application::Instance().InteractiveThread.PushEvent(Ev_Net_Packet, pEvData))
 			C4Application::Instance().InteractiveThread.ThreadLogS("...push event ");
@@ -1282,6 +1284,11 @@ void C4Network2IO::CheckTimeout()
 	for (C4Network2IOConnection *pConn = pConnList, *pNext; pConn; pConn = pNext)
 	{
 		pNext = pConn->pNext;
+		// The peer has answered, but the main thread had no time yet to accept
+		// the connection? It is busy when it loads the game, which takes long on
+		// slow devices. That is not the peer's fault, so do not count the time.
+		if (!pConn->isClosed() && !pConn->isAccepted() && pConn->iMainThreadPackets > 0)
+			pConn->iTimestamp = time(nullptr);
 		// status timeout
 		if (!pConn->isClosed() && !pConn->isAccepted())
 			if (difftime(time(nullptr), pConn->getTimestamp()) > C4NetAcceptTimeout)

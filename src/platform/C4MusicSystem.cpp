@@ -49,6 +49,24 @@ void C4MusicSystem::SelectContext()
 #endif
 }
 
+void C4MusicSystem::SetDevicePaused(bool paused)
+{
+	if (device_paused == paused) return;
+	device_paused = paused;
+	if (MODInitialized) ApplyDevicePaused();
+}
+
+void C4MusicSystem::ApplyDevicePaused()
+{
+#if AUDIO_TK == AUDIO_TK_OPENAL && defined(HAVE_ALEXT) && !defined(OC_PLATFORM_WEB)
+	ALCdevice *device = GetDevice();
+	if (!device || !alcIsExtensionPresent(device, "ALC_SOFT_pause_device")) return;
+	auto change = reinterpret_cast<LPALCDEVICEPAUSESOFT>(
+		alcGetProcAddress(device, device_paused ? "alcDevicePauseSOFT" : "alcDeviceResumeSOFT"));
+	if (change) change(device);
+#endif
+}
+
 void C4MusicSystem::StartAsyncInitMOD()
 {
 #if AUDIO_TK == AUDIO_TK_OPENAL && !defined(OC_PLATFORM_WEB)
@@ -89,6 +107,7 @@ bool C4MusicSystem::InitializeMOD()
 			return false;
 		}
 		MODInitialized = true;
+		if (device_paused) ApplyDevicePaused();
 		return true;
 	}
 	alcDevice = alcOpenDevice(nullptr);
@@ -106,6 +125,7 @@ bool C4MusicSystem::InitializeMOD()
 		return false;
 	}
 	MODInitialized = true;
+	if (device_paused) ApplyDevicePaused();
 	return true;
 #endif
 	return false;

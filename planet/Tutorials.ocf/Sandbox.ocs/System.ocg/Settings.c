@@ -33,8 +33,8 @@ global func InitMapSettings()
 		// Load map size from scenario parameters.
 		// The shape of the map can be narrow[1:3], basic[4:3] or wide[3:1].
 		// The size of the map can be small, normal, large.
-		var size = 25 * ((SCENPAR_MapSize % 3) + 2);
-		var shape = [[2, 6], [4, 3], [6, 2]][SCENPAR_MapSize / 3];
+		var size = 25 * (SCENPAR_MapSize + 2);
+		var shape = [[2, 6], [4, 3], [6, 2]][SCENPAR_MapShape];
 		Settings_MapWdt = size * shape[0];
 		Settings_MapHgt = size * shape[1];
 	}

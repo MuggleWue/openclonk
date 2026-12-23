@@ -59,7 +59,7 @@ constexpr int
 	C4SymbolSize = 35,
 	C4UpperBoardHeight = 50,
 	C4PictureSize = 64,
-	C4MaxBigIconSize = 64;
+	C4MaxBigIconSize = 160;
 
 constexpr int C4P_MaxPosition = 4;
 

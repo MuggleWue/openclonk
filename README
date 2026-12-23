@@ -77,7 +77,10 @@ OpenClonk writes game messages, errors and crash information to OpenClonk.log
 in the user data directory. Log entries are appended across launches so that
 crash details remain available after a restart. Android uncaught runtime
 exceptions are appended to the same active log as native crash handler output.
-Log messages are not shown on the loading screen.
+Log messages are not shown on the loading screen. During the game they are only
+shown at the left of the screen if this is turned on: Settings > Graphics > Show
+log during the game, or Options > Display in the player menu. Chat messages and
+answers to the player's own input, such as saving the game, are always shown.
 Open Settings > Log to view or reload the current log and to export the complete
 file. Desktop exports are written to OpenClonk-export.log in the user data
 directory. On Android, the system save dialog lets the user choose the download
@@ -134,6 +137,14 @@ and run tools/help/update_help.py, which reads costs, values and makers from the
 object definitions and renders the pictures. With --check it only checks that no
 text is missing; CI does this as well.
 
+Free play (sandbox)
+-------------------
+Free Play on the home screen leads to the sandbox, a game without a task. Its own
+screen shows all options at a glance: shape and size of the map, landscape,
+goal and god mode. The options come from ParameterDefs.txt in
+planet/Tutorials.ocf/Sandbox.ocs. To play it with others, choose it under
+Network when starting a new game.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid
@@ -144,7 +155,8 @@ rules, accessibility requirements and Apple research sources; Android-specific
 integration is documented in docs/android/menu-design.md. Compact phone layouts
 use orientation-aware grouping, scrolling and large touch targets. The on-screen
 keyboard opens only when a text field is tapped, and the field stays visible
-above it. New
+above it. A double tap (or double click) on a list entry opens it, e.g. a folder
+or scenario in the game selection. New
 configurations use the bundled, SIL OFL-licensed Inter font for clear small-screen
 text; native Android screens also use Inter Bold. Endeavour and custom font
 choices remain available. Release notes are available on the home screen and
@@ -154,10 +166,16 @@ installed version and what has changed in each version.
 Settings
 --------
 All settings are stored when the settings screen is closed and when a mobile
-system moves the app to the background. Unless a language is chosen in Settings >
+system moves the app to the background. Settings > Sound switches music and sounds on
+or off and sets their volume. On mobile systems, both pause while the app is in the
+background. Unless a language is chosen in Settings >
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
-left-handed players and turns the jump button off; the resolution and window mode are only offered on desktop
+left-handed players and turns the jump button off (while digging, the movement side
+sets the direction); the resolution and window mode are only offered on desktop
 systems. Name, color, Clonk style and picture of a player are changed in Players >
-Properties; the key assignment of a player is only offered there on desktop systems. On Android, the configuration is the file "config" in the user data
+Properties. The picture can be any PNG or JPEG file (on Android any photo of the
+photo library), which is then moved, enlarged, rotated and cropped in the game.
+The key assignment of a player is only offered there on desktop systems. On
+Android, the configuration is the file "config" in the user data
 directory of the app.

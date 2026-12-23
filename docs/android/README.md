@@ -50,6 +50,11 @@ are density-independent points.
 | Tap with two fingers | Second function of the item |
 | Third finger | Player menu |
 
+While a **shovel** is in use, dragging on the movement side sets the digging
+direction, because digging ignores the walking direction. It stays when the thumb
+lets go, until the finger on the action side moves by 24 points and aims again.
+Items opt in to this with the script function `IsSteeredByMovement`.
+
 The **jump button** in the lower corner of the action side sends the control
 `Jump`, so one hand can walk while the other jumps. It only takes the touches on
 its own circle, never pairs up with another finger, and is hidden while a menu
@@ -61,6 +66,8 @@ On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
 bottom to interact and the button at the top right for the player menu. In
 menus, tap to press, drag to scroll, and hold for a description or context menu.
+Two quick taps on the same list entry open it like a double click: a folder or
+scenario in the game selection, a network game, a player or a mod.
 A tap beside a menu closes it. The player menu also contains the scoreboard, chat,
 connections and pause; a touch continues a paused game.
 `Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step.
@@ -72,7 +79,7 @@ so all tutorials describe the right input.
 SDL's synthetic touch→mouse events are disabled
 (`SDL_HINT_TOUCH_MOUSE_EVENTS=0`) when touch handling is active, so input is
 never handled twice. Extra fingers during an active drag are ignored until
-all fingers lift, and cancellations release held buttons, so no input state
+all fingers lift, except for enlarging the player picture with two fingers, and cancellations release held buttons, so no input state
 can get stuck.
 
 On desktop builds touch handling can be forced for testing with
@@ -85,6 +92,16 @@ finger events).
 SDL only notices that the player closes it with the back button, not with the
 keyboard's own button or a gesture. Every tap on a text field therefore also sends
 `COMMAND_SHOW_KEYBOARD` to `MainActivity`, which shows the keyboard again.
+
+## Player picture from the photo library
+
+`C4ImagePicker::Start` calls `MainActivity.pickPicture`, and `PicturePicker` opens the
+photo picker of the system (Android 13 and newer) or a file chooser for pictures.
+The app gets only the chosen picture and needs no permission. It is turned
+upright, scaled down to at most 1024 pixels and stored as a PNG file in the cache,
+so every format that Android can read works. `C4StartupPortraitDlg` polls for the
+file, deletes it after loading and lets the player choose the part to show.
+Other systems use the file dialog of SDL.
 
 ## Data paths
 
@@ -100,6 +117,18 @@ The engine parses these in `C4Application::DoInit` into
 `C4ConfigGeneral::DeterminePaths()` prefers over config file values. Temporary files go to
 `<user-data-path>/tmp/`, and the configuration is `<user-data-path>/config`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
+
+## Music and sounds
+
+OpenAL Soft (`libopenal.so`) plays music and sounds with OpenSL ES, which is part of
+all supported Android versions. It is a shared library because of its license, the LGPL.
+
+- `Music.ocg` is a folder in the game data, not a packed group: the engine keeps all
+  music of a packed group in memory, but reads files of a folder while it plays them.
+- In the background, SDL stops the main thread, but not the threads of OpenAL.
+  `PauseSoundInBackground` (`C4AppSDL.cpp`) therefore pauses the OpenAL device as soon as SDL reports
+  the change. It listens to SDL events that iOS sends, too, so future apps can share it.
+- The volume keys always change the media volume (`MainActivity`).
 
 ## Games in the same Wi-Fi
 
@@ -130,6 +159,10 @@ latest part is displayed; the saved file is complete.
   60 % of the usual rate or a frame takes 250 ms or longer, and a `[PERF]` summary every
   minute: average and lowest FPS, frame time percentiles, processor use, memory
   and number of objects.
+- During the game, log lines are not shown at the left of the screen unless
+  `ShowLog` is set (**Settings > Graphics**, or Options > Display in the player
+  menu). Lines logged while a `C4LogOnScreen` exists are always shown: chat and
+  answers to the player's own input.
 - At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
 
 **Settings > Log > Network games** shows `OpenClonk-Network.log`, written by
@@ -170,7 +203,7 @@ hand-drawn `drawable/ic_launcher_monochrome.xml`.
 That is all. The first build takes roughly 30–60 minutes and automatically:
 
 - cross-builds all native dependencies (zlib, libpng, libjpeg-turbo,
-  freetype, harfbuzz, OpenSSL, curl, SDL3) for `arm64-v8a` and `x86_64`
+  freetype, harfbuzz, OpenSSL, curl, SDL3, ogg, vorbis, OpenAL Soft) for `arm64-v8a` and `x86_64`
   into `android/build/android-deps` (`checkOpenClonkConfig` triggers
   `tools/android/build_dependencies.sh`; validated with NDK r28,
   incremental via stamps),
@@ -244,8 +277,8 @@ tools/android/build_dependencies.sh
 - `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
   `OC_PLATFORM_GLES` macro (Web + Android) marks code that must avoid
   desktop-GL-only functions/constants (Epoxy, `GL_BGRA`, `glGetTexImage`,
-  `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output, primitive
-  restart, base-vertex drawing). Android conservatively follows the Web
+  `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output,
+  base-vertex drawing). Android conservatively follows the Web
   code path for GL capabilities (e.g. `HasBaseVertex=false`, so meshes are
   skinned on the GPU with adjusted vertex buffer offsets and three uniform
   rows per bone); web-specific behavior (emscripten, JS
@@ -266,10 +299,10 @@ tools/android/build_dependencies.sh
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
   asset extraction, and the conservative GLES code paths (GPU skinning
-  without base-vertex drawing, no primitive restart) during real playtests.
-- **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
-  (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
-  pause/resume.
+  without base-vertex drawing) during real playtests.
+- **Audio**: check on real devices that music and sounds do not stutter, and that they
+  follow headphones and Bluetooth devices. The game does not ask for the audio focus, so
+  music of other apps keeps playing next to it.
 - **Lifecycle**: pause/resume on app backgrounding
   (SDL sends `SDL_EVENT_WILL_ENTER_BACKGROUND` / `SDL_EVENT_DID_ENTER_FOREGROUND`),
   GL context loss on backgrounding, and clean shutdown need handling and
@@ -283,8 +316,8 @@ tools/android/build_dependencies.sh
   open.
 - **Game data**: the asset zip has the groups of the Web port and the scenario
   folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
-  `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option
-  `--include-music`). The debug APK is about 107 MB; downloadable content needs
+  `tools/android/pack_game_data.py`). Music takes about 33 MB of it (option
+  `--no-music` leaves it out). The debug APK is about 145 MB; downloadable content needs
   a strategy.
 - **Touch controls UX**: evaluate the gestures with playtests on real devices.
 - **Store packaging**: signing, versioning, Play Store requirements.
@@ -300,7 +333,11 @@ the engine, too, but the app shells need permission for it: iOS/iPadOS the entit
 `com.apple.developer.networking.multicast` (Apple has to approve it) and
 `NSLocalNetworkUsageDescription`
 ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
-SailfishOS the Sailjail permission `Internet`. The shared engine menu design is already
+SailfishOS the Sailjail permission `Internet`. Sound needs OpenAL Soft on both
+(on SailfishOS with the Sailjail permission `Audio`). For the player picture, `C4ImagePicker`
+needs one more implementation each: `PHPickerViewController` on iOS/iPadOS (no
+permission needed) and `ImagePickerPage` of `Sailfish.Pickers` on SailfishOS (Sailjail
+permission `Pictures`); moving and cropping the picture is part of the engine. The shared engine menu design is already
 platform-independent; future native shells must follow `docs/menu-design.md`
 and use native Liquid Glass materials where available instead of creating a
 separate visual language.

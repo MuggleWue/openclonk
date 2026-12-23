@@ -16,6 +16,7 @@ struct SDL_TouchFingerEvent;
 class C4Player;
 class C4Surface;
 class C4Viewport;
+namespace C4GUI { class Element; }
 
 // Native touch control. In the game, gestures are recognized here and sent to
 // the player as game controls (walk, dig, throw, ...); no mouse or keyboard
@@ -57,6 +58,7 @@ private:
 		Action,     // anywhere else: use, throw, build
 		Pair,       // one of two fingers that move or zoom the view
 		Menu,       // operates a dialog or menu
+		MenuZoom,   // second finger on a picture in a menu that can be zoomed
 		Jump,       // on the jump button
 		Object,     // drags or selects an object that wants to be touched
 		Finished    // gesture is over, waits for the finger to lift
@@ -109,6 +111,9 @@ private:
 	void StartUse(Finger &finger);
 	void EndAction(Finger &finger, bool cancel);
 	void Fling(const Finger &finger);
+	void AimFromClonk(float dx, float dy) const; // aims in a direction, wherever the finger is
+	void UpdateSteering(const Finger &action);
+	void AimUse(const Finger &finger) const;
 
 	void StartPair(Finger &a, Finger &b);
 	void MovePair();
@@ -117,6 +122,7 @@ private:
 	bool StartMenu(Finger &finger);
 	void MoveMenu(Finger &finger);
 	void EndMenu(Finger &finger, bool cancel);
+	void ZoomMenu(); // after one of the two fingers has moved
 	void MenuPointer(const Finger &finger, int32_t button, uint32_t flags = 0) const;
 
 	bool Send(std::initializer_list<const char *> controls, bool down) const;
@@ -137,6 +143,17 @@ private:
 	uint64_t event_time_ = 0; // time of the finger event that is being handled
 	// A tap in the movement area waits briefly: a second touch turns it into choosing the target.
 	uint64_t pending_tap_time_ = 0;
+	// List item in a menu that a second tap would open. Never dereferenced: it may be deleted by now.
+	const C4GUI::Element *tapped_item_ = nullptr;
+	uint64_t tapped_time_ = 0;
+
+	// The stick steers items such as the shovel while the action finger uses them.
+	bool steer_ready_ = false;            // the item in use can be steered, and the values below are set
+	bool steering_ = false;               // the stick aims, not the finger
+	float steer_x_ = 0, steer_y_ = 0;     // last direction of the stick
+	float aim_from_x_ = 0, aim_from_y_ = 0;     // where the action finger and the stick were
+	float stick_from_x_ = 0, stick_from_y_ = 0; // when one of them took over the aim
+	uint64_t stick_time_ = 0;             // tells whether the stick was put down anew
 
 	bool pair_moved_ = false;
 	bool pair_using_ = false;             // alternative use while both fingers rest

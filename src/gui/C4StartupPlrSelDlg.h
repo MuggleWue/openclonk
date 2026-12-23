@@ -22,6 +22,8 @@
 #include "gui/C4Startup.h"
 #include "object/C4InfoCore.h"
 
+class C4PictureCutout;
+
 // startup dialog: Player selection
 class C4StartupPlrSelDlg : public C4StartupDlg
 {
@@ -245,6 +247,7 @@ protected:
 	C4PlayerInfoCore C4P; // player info core copy currently being edited
 	C4FacetSurface fctOldBigIcon;
 	C4FacetSurface fctNewBigIcon; // if assigned, save new picture/bigicon
+	StdBuf new_big_icon_png; // the same as a file
 	bool fClearBigIcon; // if true, delete current picture/bigicon
 	const char *GetID() override { return "PlrPropertiesDlg"; }
 
@@ -270,8 +273,8 @@ private:
 	void UpdatePlayerSkin();
 	void UpdateBigIcon();
 
-	bool SetNewPicture(C4Surface &srcSfc, C4FacetSurface *trgFct, int32_t iMaxSize, bool fColorize);
-	void SetNewPicture(const char *szFromFilename); // set new bigicon by loading and scaling if necessary. If szFromFilename==nullptr, clear bigicon
+	bool SetNewPicture(const C4PictureCutout &cutout);
+	void SaveNewPicture(C4Group &player_file);
 
 public:
 	C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerListItem * pForPlayer, C4StartupPlrSelDlg *pMainDlg);

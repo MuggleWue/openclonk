@@ -35,7 +35,7 @@ const int32_t C4NetResDiscoverTimeout = 10, // (s)
               C4NetResMaxBadLoads = 3, // give up if a file was damaged this many times
               C4NetResLoadTimeout = 60, // (s)
               C4NetResDeleteTime = 60, // (s)
-              C4NetResMaxBigicon = 20; // maximum size, in KB, of bigicon
+              C4NetResMaxBigicon = 64; // maximum size, in KB, of bigicon
 
 const int32_t C4NetResIDAnonymous = -2;
 

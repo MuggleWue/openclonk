@@ -29,7 +29,8 @@ set(OC_LICENSE_LIST
 	licenses/xiph.txt "OGG Library"
 	licenses/getopt.txt "Getopt Library"
 	licenses/apache.txt "Various Libraries"
-	licenses/LGPL.txt "Various Libraries"
+	licenses/LGPL.txt "OpenAL Soft and various libraries"
+	licenses/openal-soft.txt "Parts of OpenAL Soft"
 	thirdparty/pcg/pcg_random.hpp "PCG Random number generator"
 	thirdparty/timsort/README.rst "Timsort"
 	thirdparty/tinyxml2/LICENSE.txt "TinyXML-2"
@@ -434,6 +435,8 @@ set(OC_GUI_SOURCES
 	src/gui/C4StartupAboutDlg.h
 	src/gui/C4StartupLegalDlg.cpp
 	src/gui/C4StartupLegalDlg.h
+	src/gui/C4StartupSandboxDlg.cpp
+	src/gui/C4StartupSandboxDlg.h
 	src/gui/C4StartupMainDlg.cpp
 	src/gui/C4StartupMainDlg.h
 	src/gui/C4StartupNetDlg.cpp
@@ -444,9 +447,13 @@ set(OC_GUI_SOURCES
 	src/gui/C4StartupOptionsDlg.h
 	src/gui/C4StartupPlrSelDlg.cpp
 	src/gui/C4StartupPlrSelDlg.h
+	src/gui/C4StartupPortraitDlg.cpp
+	src/gui/C4StartupPortraitDlg.h
 	src/gui/C4StartupScenSelDlg.cpp
 	src/gui/C4StartupScenSelDlg.h
 	src/platform/C4AppSDL.cpp
+	src/platform/C4ImagePicker.cpp
+	src/platform/C4ImagePicker.h
 	src/platform/C4TouchGestures.cpp
 	src/platform/C4TouchGestures.h
 	src/platform/C4WindowSDL.cpp

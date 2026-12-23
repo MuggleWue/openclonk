@@ -25,11 +25,13 @@
 
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
-#include "gui/C4FileSelDlg.h"
+#include "graphics/StdPNG.h"
 #include "gui/C4MouseControl.h"
 #include "gui/C4StartupMainDlg.h"
+#include "gui/C4StartupPortraitDlg.h"
 #include "lib/C4Random.h"
 #include "lib/StdColors.h"
+#include "network/C4Network2Res.h"
 #include "player/C4RankSystem.h"
 
 // font clrs
@@ -315,7 +317,7 @@ void C4StartupPlrSelDlg::CrewListItem::Load(C4Group &rGrp, const std::string &rs
 	else
 	{
 		// no custom icon: create default by rank system
-		if (C4RankSystem::DrawRankSymbol(&fctIcon, Core.Rank, &C4Application::Instance().GraphicsResource.fctRank, C4Application::Instance().GraphicsResource.iNumRanks, true))
+		if (C4RankSystem::DrawRankSymbol(&fctIcon, Core.Rank, &C4Application::Instance().GraphicsResource.fctRank, C4Application::Instance().GraphicsResource.iNumRanks, false))
 			GrabIcon(fctIcon);
 	}
 	// backup group loaded from - assumes it stays valid!
@@ -1612,7 +1614,7 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 					if (PlrGroup.Open(C4Config::Active().AtUserDataPath(Filename.c_str())))
 					{
 						if (fClearBigIcon || fctNewBigIcon.Surface) PlrGroup.Delete(C4CFN_BigIcon);
-						if (fctNewBigIcon.Surface) fctNewBigIcon.GetFace().SavePNG(PlrGroup, C4CFN_BigIcon);
+						if (fctNewBigIcon.Surface) SaveNewPicture(PlrGroup);
 						if (PlrGroup.Close()) fSucc = true;
 						if (fClearBigIcon || fctNewBigIcon.Surface) pForPlayer->GrabCustomIcon(fctNewBigIcon);
 					}
@@ -1637,7 +1639,7 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 					// Add BigIcon
 					if (fctNewBigIcon.Surface)
 					{
-						fctNewBigIcon.GetFace().SavePNG(PlrGroup, C4CFN_BigIcon);
+						SaveNewPicture(PlrGroup);
 					}
 					// Close group
 					if (PlrGroup.Close()) fSucc=true;
@@ -1662,61 +1664,58 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 	Dialog::OnClosed(fOK);
 }
 
-bool C4StartupPlrPropertiesDlg::SetNewPicture(C4Surface &srcSfc, C4FacetSurface *trgFct, int32_t iMaxSize, bool fColorize)
+bool C4StartupPlrPropertiesDlg::SetNewPicture(const C4PictureCutout &cutout)
 {
-	if (fColorize)
+	// Other players only get to see pictures up to a certain file size.
+	std::string temp_name = std::string(C4Group_GetTempPath()) + C4CFN_BigIcon;
+	MakeTempFilename(&temp_name);
+	bool success = false;
+	for (int32_t size : { C4MaxBigIconSize, 128, 96, 64 })
 	{
-		C4Surface srcSfcClr;
-		if (!srcSfcClr.CreateColorByOwner(&srcSfc)) return false;
-		return trgFct->CopyFromSfcMaxSize(srcSfcClr, iMaxSize, C4P.PrefColorDw);
+		const std::vector<uint32_t> pixels = cutout.Render(size);
+		CPNGFile png;
+		if (!png.Create(size, size, true)) break;
+		for (int32_t y = 0; y < size; ++y)
+			std::copy_n(&pixels[size_t(y) * size], size, png.GetRow(y));
+		if (!png.Save(temp_name.c_str()) || !new_big_icon_png.LoadFromFile(temp_name.c_str())) break;
+		if (new_big_icon_png.getSize() > C4NetResMaxBigicon * 1024) continue;
+		fctNewBigIcon.Clear();
+		success = fctNewBigIcon.GetFace().CreateFromPixels(size, size, 0, pixels.data());
+		if (success) fctNewBigIcon.Set(&fctNewBigIcon.GetFace(), 0, 0, size, size);
+		break;
 	}
-	else
-	{
-		return trgFct->CopyFromSfcMaxSize(srcSfc, iMaxSize);
-	}
+	EraseFile(temp_name.c_str());
+	return success;
 }
 
-void C4StartupPlrPropertiesDlg::SetNewPicture(const char *szFromFilename)
+void C4StartupPlrPropertiesDlg::SaveNewPicture(C4Group &player_file)
 {
-	if (!szFromFilename)
-	{
-		// If szFromFilename==nullptr, clear bigicon
-		fClearBigIcon = true;
-		fctNewBigIcon.Clear();
-	}
-	else
-	{
-		// else set new bigicon by loading and scaling if necessary.
-		C4Surface sfcNewPic;
-		C4Group SrcGrp;
-		std::optional<std::string> sParentPath = GetParentPath(szFromFilename);
-		bool fSucc = false;
-		if (sParentPath && SrcGrp.Open(sParentPath->c_str()))
-		{
-			if (sfcNewPic.Load(SrcGrp, GetFilename(szFromFilename), false, false, 0))
-			{
-				fSucc = true;
-				if (!SetNewPicture(sfcNewPic, &fctNewBigIcon, C4MaxBigIconSize, true)) fSucc = false;
-			}
-		}
-		if (!fSucc)
-		{
-			// error!
-			GetScreen()->ShowErrorMessage(FormatString(LoadResStr("IDS_PRC_NOGFXFILE"), szFromFilename, SrcGrp.GetError()).c_str());
-		}
-	}
-	// update icon
-	UpdateBigIcon();
+	StdBuf png;
+	png.Copy(new_big_icon_png);
+	player_file.Add(C4CFN_BigIcon, png, false, true);
 }
 
 void C4StartupPlrPropertiesDlg::OnPictureBtn(C4GUI::Control *pBtn)
 {
-	std::string sNewPic;
-	if (C4PortraitSelDlg::SelectPortrait(GetScreen(), &sNewPic))
+	const C4Facet &default_picture = C4Application::Instance().GraphicsResource.fctPlayerClr;
+	const bool has_old_picture = !fClearBigIcon && fctOldBigIcon.Surface;
+	const C4Facet &shown_picture = fctNewBigIcon.Surface ? static_cast<const C4Facet &>(fctNewBigIcon) : has_old_picture ? static_cast<const C4Facet &>(fctOldBigIcon) : default_picture;
+	auto dlg = std::make_unique<C4StartupPortraitDlg>(shown_picture, default_picture, fctNewBigIcon.Surface || has_old_picture);
+	if (!GetScreen()->ShowModalDlg(dlg.get(), false)) return;
+	switch (dlg->GetResult())
 	{
-		SetNewPicture(sNewPic.empty() ? nullptr : sNewPic.c_str());
-
+	case C4StartupPortraitDlg::Result::Unchanged:
+		return;
+	case C4StartupPortraitDlg::Result::Default:
+		fClearBigIcon = true;
+		fctNewBigIcon.Clear();
+		fctNewBigIcon.Default();
+		break;
+	case C4StartupPortraitDlg::Result::Picture:
+		if (!SetNewPicture(dlg->GetCutout())) GetScreen()->ShowErrorMessage(LoadResStr("IDS_ERR_LOADPICTURE"));
+		break;
 	}
+	UpdateBigIcon();
 }
 
 void C4StartupPlrPropertiesDlg::UpdateBigIcon()

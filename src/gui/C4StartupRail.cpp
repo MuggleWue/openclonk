@@ -322,6 +322,25 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 	case Flag:
 		line(0.2f, 0.08f, 0.2f, 0.92f); line(0.2f, 0.12f, 0.86f, 0.12f); line(0.86f, 0.12f, 0.7f, 0.34f); line(0.7f, 0.34f, 0.86f, 0.56f); line(0.86f, 0.56f, 0.2f, 0.56f);
 		break;
+	case SandCastle:
+		line(0.08f, 0.92f, 0.08f, 0.5f); line(0.08f, 0.5f, 0.22f, 0.5f); line(0.22f, 0.5f, 0.22f, 0.6f); line(0.22f, 0.6f, 0.36f, 0.6f);
+		line(0.36f, 0.6f, 0.36f, 0.34f); line(0.36f, 0.34f, 0.64f, 0.34f); line(0.64f, 0.34f, 0.64f, 0.6f);
+		line(0.64f, 0.6f, 0.78f, 0.6f); line(0.78f, 0.6f, 0.78f, 0.5f); line(0.78f, 0.5f, 0.92f, 0.5f); line(0.92f, 0.5f, 0.92f, 0.92f);
+		line(0.92f, 0.92f, 0.08f, 0.92f);
+		line(0.42f, 0.92f, 0.42f, 0.8f); arc(0.5f, 0.8f, 0.08f, pi, 2 * pi); line(0.58f, 0.8f, 0.58f, 0.92f);
+		line(0.5f, 0.34f, 0.5f, 0.06f); line(0.5f, 0.06f, 0.72f, 0.13f); line(0.72f, 0.13f, 0.5f, 0.21f);
+		break;
+	case Plus:
+		line(0.5f, 0.14f, 0.5f, 0.86f);
+		[[fallthrough]];
+	case Minus:
+		line(0.14f, 0.5f, 0.86f, 0.5f);
+		break;
+	case Rotate:
+		// clockwise, open at the upper right
+		arc(0.5f, 0.54f, 0.36f, 0, pi * 1.65f);
+		line(0.66f, 0.22f, 0.68f, 0.02f); line(0.66f, 0.22f, 0.46f, 0.26f);
+		break;
 	}
 }
 

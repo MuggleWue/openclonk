@@ -35,6 +35,9 @@ public func IsDigging() { return is_digging; }
 
 public func HoldingEnabled() { return true; }
 
+// Digging ignores the walking direction. With touch control, the movement side sets the digging direction instead.
+public func IsSteeredByMovement() { return true; }
+
 public func DefaultCrosshairAngle(object clonk, int d) { return 900 * d; }
 
 public func ControlUseStart(object clonk, int x, int y)

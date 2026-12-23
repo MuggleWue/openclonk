@@ -407,6 +407,8 @@ set(OC_CLONK_SOURCES
 	src/lib/StdMeshMaterial.cpp
 	src/lib/StdMeshUpdate.cpp
 	src/network/C4Network2.cpp
+	src/network/C4NetworkLog.cpp
+	src/network/C4NetworkLog.h
 	src/object/C4Def.cpp
 	src/object/C4ObjectGraphics.cpp
 	src/object/C4ObjectScript.cpp

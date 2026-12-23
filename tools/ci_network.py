@@ -13,7 +13,8 @@ processes and talk over TCP/UDP on localhost:
 
 The host and every client that stays to the end must log the same
 ProfileSlice checksum, none may log a desync ("Synchronization loss") or
-another error, and all processes must shut down by themselves.
+another error, and all processes must shut down by themselves. Each must
+have written the game to its log of network games (OpenClonk-Network.log).
 
 The checksum differs from the one of a single player run (ci_checksum.py):
 the joining players and the synchronization for the runtime join change the
@@ -132,6 +133,8 @@ class Process:
 		self.log_path = os.path.join(self.userdata, 'log.txt')
 		# Has the network details that are not printed to the console.
 		self.full_log_path = os.path.join(self.userdata, 'OpenClonk.log')
+		# The separate log of network games, see C4NetworkLog.
+		self.network_log_path = os.path.join(self.userdata, 'OpenClonk-Network.log')
 		# Thread stacks of a process that hung, see dump_stacks.
 		self.stacks_path = os.path.join(self.userdata, 'stacks.txt')
 		self.proc = None
@@ -238,6 +241,11 @@ def check(processes, host, lobby, leaver, joiner):
 		errors = ERROR_LINE.findall(text) + [line for line in DESYNC_LINES if line in text]
 		if errors:
 			problems.append('%s: %d error(s), first: %s' % (p.name, len(errors), errors[0]))
+		# The log of network games must cover the game from start to end.
+		network_log = p.text(p.network_log_path)
+		for line in ('=== Network game start ', 'Overview: ', 'Summary: ', '=== Network game end '):
+			if line not in network_log:
+				problems.append('%s: "%s" missing in the network log' % (p.name, line.strip()))
 	# The lobby clients take part from the start, the runtime joiner does not.
 	for p in lobby:
 		if 'ProfileSlice: start' not in texts[p.name]:
@@ -306,6 +314,7 @@ def main():
 			if p.proc:
 				print('\n===== %s: end of console output =====\n%s' % (p.name, p.text()[-2000:]))
 				print('\n===== %s: end of OpenClonk.log =====\n%s' % (p.name, p.text(p.full_log_path)[-4000:]))
+				print('\n===== %s: end of OpenClonk-Network.log =====\n%s' % (p.name, p.text(p.network_log_path)[-4000:]))
 				if p.timed_out:
 					print('\n===== %s: thread stacks before it was killed =====\n%s' % (p.name, p.text(p.stacks_path)[:20000]))
 		print()

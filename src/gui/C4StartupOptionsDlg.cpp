@@ -276,11 +276,11 @@ namespace
 		}
 	};
 
-	// Page that shows the log and lets it be saved and deleted
+	// Page that shows the log or the log of network games and lets it be saved and deleted
 	class LogSheet : public C4GUI::Tabular::Sheet
 	{
 	private:
-		enum class Filter { All, Errors, Performance };
+		enum class Filter { All, Errors, Performance, Network };
 
 		class FilterButton : public C4GUI::Button
 		{
@@ -313,9 +313,11 @@ namespace
 			return std::any_of(texts.begin(), texts.end(), [&line](const char *text) { return line.find(text) != std::string::npos; });
 		}
 
-		enum class Kind { Normal, Crash, Error, Drop, Performance };
-		static Kind GetKind(const std::string &line)
+		enum class Kind { Normal, Crash, Error, Drop, Performance, NetworkGame };
+		static Kind GetKind(const std::string &line, bool network)
 		{
+			// (names of players and files could look like something else)
+			if (network) return Contains(line, {C4NetworkLog::TagProblem}) ? Kind::Error : Contains(line, {C4NetworkLog::GameStart}) ? Kind::NetworkGame : Kind::Normal;
 			if (Contains(line, {"[CRASH]", "Caught signal", "[Android runtime crash]"})) return Kind::Crash;
 			if (Contains(line, {C4PerformanceMonitor::TagDrop})) return Kind::Drop;
 			if (Contains(line, {C4PerformanceMonitor::TagSummary})) return Kind::Performance;
@@ -328,19 +330,20 @@ namespace
 			auto &font = C4Application::Instance().GraphicsResource.TextFont;
 			const auto add_line = [&](const std::string &text, uint32_t clr) { pLogText->AddTextLine(text.empty() ? " " : text.c_str(), &font, clr, false, false); };
 			pLogText->ClearText(false);
-			const std::string log = GetLogContents().value_or(std::string());
+			const bool network = filter == Filter::Network;
+			const std::string log = (network ? NetworkLog().GetContents() : GetLogContents()).value_or(std::string());
 			// The numbers are of the whole file, but only the end of it is shown.
 			constexpr size_t max_display_size = 96 * 1024;
 			struct Line { std::string text; Kind kind; };
 			std::deque<Line> lines;
 			size_t shown_size = 0;
 			bool truncated = false, in_details = false;
-			int32_t crashes = 0, errors = 0, drops = 0;
+			int32_t crashes = 0, errors = 0, drops = 0, network_games = 0;
 			std::istringstream stream(log);
 			for (std::string text; std::getline(stream, text); )
 			{
 				if (!text.empty() && text.back() == '\r') text.pop_back();
-				Kind kind = GetKind(text);
+				Kind kind = GetKind(text, network);
 				// what follows a crash without a time belongs to it: stack trace
 				const bool has_time = text.size() > 9 && text[0] == '[' && text[3] == ':' && text[6] == ':';
 				if (has_time) in_details = false;
@@ -352,6 +355,7 @@ namespace
 				}
 				else if (in_details) kind = Kind::Crash;
 				else if (kind == Kind::Error) ++errors;
+				else if (kind == Kind::NetworkGame) ++network_games;
 				else if (kind == Kind::Drop && !Contains(text, {"drop ended"})) ++drops;
 				if (filter == Filter::Errors && kind != Kind::Crash && kind != Kind::Error) continue;
 				if (filter == Filter::Performance && kind != Kind::Drop && kind != Kind::Performance) continue;
@@ -364,15 +368,20 @@ namespace
 					truncated = true;
 				}
 			}
+			if (network) add_line(LoadResStr("IDS_MSG_NETLOGINFO"), C4GUI::MenuDesign::TextSecondary);
 			if (truncated) add_line(LoadResStr("IDS_MSG_LOGTRUNCATED"), C4GUI::MenuDesign::TextSecondary);
-			if (lines.empty()) add_line(LoadResStr(log.empty() ? "IDS_MSG_LOGEMPTY" : "IDS_MSG_LOGNOENTRIES"), C4GUI::MenuDesign::TextSecondary);
+			if (lines.empty()) add_line(LoadResStr(network ? "IDS_MSG_NETLOGEMPTY" : log.empty() ? "IDS_MSG_LOGEMPTY" : "IDS_MSG_LOGNOENTRIES"), C4GUI::MenuDesign::TextSecondary);
 			for (const auto &line : lines)
 				add_line(line.text, line.kind == Kind::Crash ? 0xffff8a80 : line.kind == Kind::Error ? 0xffffb4a8 : line.kind == Kind::Drop ? 0xffffd479 :
-				         line.kind == Kind::Performance ? 0xff9fd0ff : 0xffe0e6ee);
+				         line.kind == Kind::Performance || line.kind == Kind::NetworkGame ? 0xff9fd0ff : 0xffe0e6ee);
 			pLogText->UpdateHeight();
 			pLogText->ScrollToBottom();
-			pSummary->SetText(FormatString(LoadResStr("IDS_MSG_LOGSUMMARY"), int(crashes), int(errors), int(drops), int((log.size() + 1023) / 1024)).c_str(), false);
+			const int size = int((log.size() + 1023) / 1024);
+			if (network) pSummary->SetText(FormatString(LoadResStr("IDS_MSG_NETLOGSUMMARY"), int(network_games), int(errors), size).c_str(), false);
+			else pSummary->SetText(FormatString(LoadResStr("IDS_MSG_LOGSUMMARY"), int(crashes), int(errors), int(drops), size).c_str(), false);
 		}
+
+		static C4NetworkLog &NetworkLog() { return C4Application::Instance().Network.NetLog; }
 
 		void SetFilter(Filter to_filter) { filter = to_filter; Reload(); }
 
@@ -380,16 +389,22 @@ namespace
 
 		void OnDeleteBtn(C4GUI::Control *)
 		{
-			if (!GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGDELETE"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnYesNo, C4GUI::Ico_Confirm)) return;
-			if (!ClearLog())
+			if (!GetScreen()->ShowMessageModal(LoadResStr(filter == Filter::Network ? "IDS_MSG_NETLOGDELETE" : "IDS_MSG_LOGDELETE"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnYesNo, C4GUI::Ico_Confirm)) return;
+			if (!(filter == Filter::Network ? NetworkLog().Clear() : ClearLog()))
 				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGDELETEERROR"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 			Reload();
 		}
 
 		void OnExportBtn(C4GUI::Control *)
 		{
+			const std::string path = filter == Filter::Network ? C4NetworkLog::GetPath() : GetLogFilePath();
+			if (filter == Filter::Network && !FileExists(path.c_str()))
+			{
+				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_NETLOGEMPTY"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Notify);
+				return;
+			}
 			std::string target;
-			if (!ExportLogFile(GetLogFilePath().c_str(), &target))
+			if (!ExportLogFile(path.c_str(), &target))
 				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGEXPORTERROR"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 			else if (!target.empty())
 				GetScreen()->ShowMessageModal(FormatString(LoadResStr("IDS_MSG_LOGEXPORTSUCCESS"), target.c_str()).c_str(), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Notify);
@@ -415,7 +430,7 @@ namespace
 				return font.GetTextWidth(shown.c_str(), true) + 28;
 			};
 			int32_t x = area.x;
-			const std::pair<const char *, Filter> filters[] = {{"IDS_LOG_ALL", Filter::All}, {"IDS_LOG_ERRORS", Filter::Errors}, {"IDS_LOG_PERFORMANCE", Filter::Performance}};
+			const std::pair<const char *, Filter> filters[] = {{"IDS_LOG_ALL", Filter::All}, {"IDS_LOG_ERRORS", Filter::Errors}, {"IDS_LOG_PERFORMANCE", Filter::Performance}, {"IDS_LOG_NETWORK", Filter::Network}};
 			for (const auto &[id, value] : filters)
 			{
 				const int32_t wdt = button_width(LoadResStr(id));

@@ -220,6 +220,8 @@ bool LogSilent(const char *szMessage, bool fConsole)
 			// copy otherwise
 			if (*pSrc) TimeMessage += *pSrc++;
 		}
+		// Network games have a log of their own
+		C4Application::Instance().Network.NetLog.OnLogMessage(std::string_view(TimeMessage).substr(strlen(timestamp)));
 		TimeMessage += '\n';
 
 		// Save into log file
@@ -316,6 +318,8 @@ bool LogFatal(const char *szMessage)
 		if (!sFatalError.empty()) sFatalError += '|';
 		sFatalError += szMessage;
 	}
+	if (C4Application::Instance().Network.NetLog.IsActive())
+		C4Application::Instance().Network.NetLog.Problem("%s", szMessage);
 	// write to log - note that Log might overwrite a static buffer also used in szMessage
 	return !!Log(FormatString(LoadResStr("IDS_ERR_FATAL"), szMessage).c_str());
 }

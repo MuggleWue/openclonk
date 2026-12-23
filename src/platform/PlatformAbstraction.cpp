@@ -149,7 +149,9 @@ bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 	return result;
 #else
 	if (!szTargetPath) return false;
-	std::string target_path = C4Config::Active().AtUserDataPath("OpenClonk-export.log");
+	std::string name = GetFilename(szSourcePath);
+	name = name.substr(0, name.rfind(".log")) + "-export.log";
+	std::string target_path = C4Config::Active().AtUserDataPath(name.c_str());
 	if (!CopyFile(szSourcePath, target_path.c_str(), false)) return false;
 	*szTargetPath = target_path;
 	return true;

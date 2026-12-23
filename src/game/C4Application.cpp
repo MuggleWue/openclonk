@@ -119,6 +119,8 @@ C4Application::C4Application():
 
 C4Application::~C4Application()
 {
+	// Close log first: it writes the control tick, so it needs the control
+	CloseLog();
 	pGame.reset();
 	pNetwork.reset();
 	pIRCClient.reset();
@@ -133,8 +135,6 @@ C4Application::~C4Application()
 	pConsole.reset();
 	// clear gamepad
 	pGamePadControl.reset();
-	// Close log
-	CloseLog();
 }
 
 void C4Application::SetDraw(std::unique_ptr<C4Draw> draw, CStdGL *gl)

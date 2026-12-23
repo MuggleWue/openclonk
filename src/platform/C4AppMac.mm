@@ -29,9 +29,9 @@ bool IsGermanSystem()
 
 bool OpenURL(const char* szURL)
 {
-	std::string command = std::string("open ") + '"' + szURL + '"';
-	std::system(command.c_str());
-	return true;
+	NSString* string = [NSString stringWithUTF8String: szURL];
+	NSURL* url = string ? [NSURL URLWithString: string] : nil;
+	return url && [[NSWorkspace sharedWorkspace] openURL: url];
 }
 
 bool EraseItemSafe(const char* szFilename)

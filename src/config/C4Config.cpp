@@ -483,6 +483,11 @@ bool C4Config::Save()
 				LogF("Error saving configuration to %s", filename.c_str());
 				return false;
 			}
+#ifndef _WIN32
+			// The file may contain a league login: other users of the computer must not read it
+			if (chmod(filename.c_str(), S_IRUSR | S_IWUSR))
+				LogSilentF("Could not restrict access to the configuration: %s", strerror(errno));
+#endif
 		}
 	}
 	catch (const StdCompiler::Exception &exception)

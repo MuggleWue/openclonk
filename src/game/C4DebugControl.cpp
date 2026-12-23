@@ -2152,6 +2152,9 @@ void C4DebugControl::Poll(const char *app_state_name, int32_t render_frame)
 			if (!has_pending) alive = false;
 		}
 
+		// (a command may have closed all clients, e.g. quit)
+		if (i >= st.clients.size())
+			break;
 		if (!alive)
 			st.CloseClient(i);
 		else

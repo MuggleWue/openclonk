@@ -101,24 +101,28 @@ musicAndSound =
 	{"Martin Strohmeier", "K-Pone"},
 };
 
+static const char *const HomepageURL = "https://github.com/MuggleWue/openclonk";
+
 // The mobile versions, with what was contributed. Translated, unlike the lists of names.
 static struct MobileVersionsList : public PersonList
 {
-	const Entry developer{"Sebastian", "MuggleWue"};
+	const char *const developer = "MuggleWue";
 
 	void WriteTo(const LineFn &add_line) override
 	{
-		add_line(FormatString("%s <c f7f76f>(%s)</c>", developer.name, developer.nick).c_str(), false);
+		add_line(FormatString("<c f7f76f>%s</c>", developer).c_str(), false);
 		add_line(LoadResStr("IDS_ABOUT_MOBILE_ANDROID"), false);
 		add_line(LoadResStr("IDS_ABOUT_MOBILE_PLANNED"), false);
+		add_line(FormatString("Homepage: %s", HomepageURL).c_str(), false);
 	}
 
 	std::string ToString() override
 	{
 		std::stringstream out;
-		out << developer.name << " (" << developer.nick << ")\n";
+		out << developer << "\n";
 		out << LoadResStr("IDS_ABOUT_MOBILE_ANDROID") << "\n";
 		out << LoadResStr("IDS_ABOUT_MOBILE_PLANNED") << "\n";
+		out << "Homepage: " << HomepageURL << "\n";
 		return out.str();
 	}
 } mobileVersions;
@@ -282,8 +286,11 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.", rcTrademark);
 		const int32_t iButtonW = (rcButtons.Wdt-8)/2;
 		const int32_t iButtonY = rcButtons.y + (iButtonsH == 64 ? (rcButtons.Hgt-52)/2 : 0);
-		C4Rect rcLegal(rcButtons.x+(rcButtons.Wdt-iButtonW)/2, iButtonY, iButtonW, 52);
-		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
+		C4Rect rcHomepage(rcButtons.x, iButtonY, iButtonW, 52);
+		C4Rect rcLegal(rcButtons.x+rcButtons.Wdt-iButtonW, iButtonY, iButtonW, 52);
+		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_HOMEPAGE"), rcHomepage, &C4StartupAboutDlg::OnHomepageBtn);
+		btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
+		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
 		btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 #ifdef WITH_AUTOMATIC_UPDATE
 		C4Rect rcUpdate(rcButtons.x, rcButtons.y+60, rcButtons.Wdt, 52);
@@ -332,18 +339,25 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()*1/8), 0,0, false);
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
 	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(0,2,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
+#ifdef WITH_AUTOMATIC_UPDATE
+	const int32_t iButtonCount = 3;
+#else
+	const int32_t iButtonCount = 2;
+#endif
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_HOMEPAGE"), caButtons.GetGridCell(0,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnHomepageBtn));
+	btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(1,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 #ifdef WITH_AUTOMATIC_UPDATE
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), caButtons.GetGridCell(1,2,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnUpdateBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), caButtons.GetGridCell(2,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnUpdateBtn));
 	btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
 #endif
 
 	EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.",
 		caButtons.GetFromBottom(rUseFont.GetLineHeight()));
 
-	// three lines with the space that the text box leaves between and around them
-	const int32_t iMobileHgt = C4Startup::Get()->Graphics.HeadingFont.GetLineHeight() + 4 + 6*rUseFont.GetLineHeight();
+	// four lines with the space that the text box leaves between and around them
+	const int32_t iMobileHgt = C4Startup::Get()->Graphics.HeadingFont.GetLineHeight() + 4 + 7*rUseFont.GetLineHeight();
 	C4Rect rcMobile = caMain.GetFromTop(iMobileHgt);
 	DrawPersonList(C4StartupAboutMobileVersions, mobileVersions, rcMobile);
 	C4GUI::ComponentAligner caDevelopers(caMain.GetFromTop(caMain.GetHeight() * 1/2), 0,0, false);
@@ -455,6 +469,13 @@ void C4StartupAboutDlg::OnUpdateBtn(C4GUI::Control *btn)
 	C4UpdateDlg::CheckForUpdates(GetScreen());
 }
 #endif
+
+void C4StartupAboutDlg::OnHomepageBtn(C4GUI::Control *btn)
+{
+	// Without a browser, the player can still read the address
+	if (!OpenURL(HomepageURL))
+		GetScreen()->ShowMessage(FormatString(LoadResStr("IDS_MSG_HOMEPAGEFAILED"), HomepageURL).c_str(), LoadResStr("IDS_BTN_HOMEPAGE"), C4GUI::Ico_Notify);
+}
 
 void C4StartupAboutDlg::OnLegalBtn(C4GUI::Control *btn)
 {

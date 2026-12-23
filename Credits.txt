@@ -29,9 +29,10 @@ Martin Strohmeier (K-Pone)
 Tobias Zwick (Newton)
 
 <Mobile Versions>
-Sebastian (MuggleWue)
+MuggleWue
 Android: initiative, direction and ongoing development of the app
 iOS / iPadOS and SailfishOS: in preparation
+Homepage: https://github.com/MuggleWue/openclonk
 
 <Special Thanks to Contributors>
 Contributors for OpenClonk 8.0: George Tokmaji (Fulgen), Martin Adam (Win), Merten Ehmig (pluto), Florian Graier (Nachtfalter), Philip Holzmann (Foaly), Dominik Bayerl (Kanibal), Linus Heckemann (sphalerite), Pyrit, Armin Schäfer, Tushar Maheshwari, jok, Tarte, Philip Kern (pkern), Arne Schauf (NativeException), Matthias Mailänder, marsmoon

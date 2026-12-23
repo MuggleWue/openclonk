@@ -166,9 +166,10 @@ installed version and what has changed in each version.
 Credits
 -------
 The About page in the side bar names everyone who has contributed to OpenClonk.
-The mobile versions are at the top: Sebastian (MuggleWue) started and leads the
-app for Android and develops it further; versions for iOS/iPadOS and SailfishOS
-are in preparation. The names are in src/gui/C4StartupAboutDlg.cpp and
+The mobile versions are at the top: MuggleWue started and leads the app for
+Android and develops it further; versions for iOS/iPadOS and SailfishOS are in
+preparation. The Homepage button opens https://github.com/MuggleWue/openclonk
+in the browser. The names are in src/gui/C4StartupAboutDlg.cpp and
 Credits.txt.
 
 Settings

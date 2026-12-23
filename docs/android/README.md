@@ -61,6 +61,8 @@ On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
 bottom to interact and the button at the top right for the player menu. In
 menus, tap to press, drag to scroll, and hold for a description or context menu.
+Two quick taps on the same list entry open it like a double click: a folder or
+scenario in the game selection, a network game, a player or a mod.
 A tap beside a menu closes it. The player menu also contains the scoreboard, chat,
 connections and pause; a touch continues a paused game.
 `Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step.

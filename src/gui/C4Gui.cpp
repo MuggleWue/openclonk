@@ -1359,6 +1359,27 @@ namespace C4GUI
 		return zoomed;
 	}
 
+	const Element *Screen::GetDoubleTapTarget(int32_t iX, int32_t iY)
+	{
+		const Element *item = nullptr;
+		bool in_list = false;
+		ForEachTouchElement(iX, iY, [&](Element *element)
+		{
+			if (item)
+			{
+				// Buttons, check boxes and text fields in an item handle every tap themselves.
+				if (dynamic_cast<Control *>(element)) item = nullptr;
+				return !!item;
+			}
+			if (auto *list = dynamic_cast<ListBox *>(element))
+				in_list = list->HasSelectionDblClickFn();
+			else if (in_list && !dynamic_cast<ScrollWindow *>(element) && !dynamic_cast<ScrollBar *>(element))
+				item = element;
+			return true;
+		});
+		return item;
+	}
+
 	void Screen::TouchInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)
 	{
 		Mouse.SetOwnedMouse(true);

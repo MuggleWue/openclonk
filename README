@@ -152,7 +152,8 @@ rules, accessibility requirements and Apple research sources; Android-specific
 integration is documented in docs/android/menu-design.md. Compact phone layouts
 use orientation-aware grouping, scrolling and large touch targets. The on-screen
 keyboard opens only when a text field is tapped, and the field stays visible
-above it. New
+above it. A double tap (or double click) on a list entry opens it, e.g. a folder
+or scenario in the game selection. New
 configurations use the bundled, SIL OFL-licensed Inter font for clear small-screen
 text; native Android screens also use Inter Bold. Endeavour and custom font
 choices remain available. Release notes are available on the home screen and

@@ -1704,6 +1704,7 @@ namespace C4GUI
 			if (pSelectionDblClickHandler) pSelectionDblClickHandler->DeRef();
 			if ((pSelectionDblClickHandler = pToHandler)) pSelectionDblClickHandler->Ref();
 		}
+		bool HasSelectionDblClickFn() const { return !!pSelectionDblClickHandler; }
 
 		void ScrollToBottom() // set scrolling to bottom range
 		{ if (pClientWindow) pClientWindow->ScrollToBottom(); }
@@ -2819,6 +2820,7 @@ namespace C4GUI
 		bool IsTouchTarget(int32_t iX, int32_t iY); // whether a dialog or menu takes this touch
 		bool IsTouchScrollable(int32_t iX, int32_t iY); // whether dragging from here scrolls
 		bool TouchZoom(int32_t iX, int32_t iY, float factor); // two fingers on the element at this position; returns whether it can be zoomed
+		const Element *GetDoubleTapTarget(int32_t iX, int32_t iY); // the list item at this position if a double tap opens it; only to be compared, as it may be deleted at any time
 	private:
 		template <typename Function> void ForEachTouchElement(int32_t iX, int32_t iY, Function function); // from the dialog to the innermost element, until function returns false
 	public:

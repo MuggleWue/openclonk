@@ -39,7 +39,7 @@ const int32_t C4NetResDiscoverTimeout = 10, // (s)
 
 const int32_t C4NetResIDAnonymous = -2;
 
-enum C4Network2ResType
+enum C4Network2ResType : int
 {
 	NRT_Null=0,
 	NRT_Scenario,
@@ -58,6 +58,7 @@ const StdEnumEntry<C4Network2ResType> C4Network2ResType_EnumMap[] =
 	{ "Definitions", NRT_Definitions },
 	{ "System", NRT_System },
 	{ "Material", NRT_Material },
+	{ nullptr, NRT_Null },
 };
 
 // damn circular dependencies

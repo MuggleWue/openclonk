@@ -28,7 +28,7 @@
 // maximum league count a game can run in
 const int32_t C4NetMaxLeagues = 10;
 
-enum C4LeagueAction
+enum C4LeagueAction : int
 {
 	C4LA_None,      // no action
 

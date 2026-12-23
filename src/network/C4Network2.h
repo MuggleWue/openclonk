@@ -57,7 +57,7 @@ const size_t C4NetStreamingMinBlockSize = 10 * 1024;
 const size_t C4NetStreamingMaxBlockSize = 20 * 1024;
 const int C4NetStreamingInterval = 30; // (s)
 
-enum C4NetGameState
+enum C4NetGameState : int
 {
 	GS_None,    // network not active
 	GS_Init,    // connecting to host, waiting for join data

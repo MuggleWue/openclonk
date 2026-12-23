@@ -874,6 +874,17 @@ bool C4Group::OpenReal(const char *filename)
 	return Error("OpenReal: Not a valid group");
 }
 
+// Checks entry data from a file, which may be damaged or made to cause harm.
+// total_size is the size of all entries up to this one.
+static bool CheckEntryCore(C4GroupEntryCore &core, int64_t &total_size)
+{
+	core.FileName[sizeof(core.FileName) - 1] = '\0';
+	if (core.Size < 0) return false;
+	total_size += core.Size;
+	// offsets have to fit
+	return total_size <= INT32_MAX;
+}
+
 bool C4Group::OpenRealGrpFile()
 {
 	// Auto-detect ZIP archive format by magic bytes
@@ -917,18 +928,22 @@ bool C4Group::OpenRealGrpFile()
 	int file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
 	C4GroupEntryCore corebuf;
+	int64_t total_size = 0;
 	for (int cnt = 0; cnt<file_entries; cnt++)
 	{
 		if (!p->StdFile.Read((uint8_t*)&corebuf, sizeof(C4GroupEntryCore)))
 		{
 			return Error("OpenRealGrpFile: Error reading entries");
 		}
+		if (!CheckEntryCore(corebuf, total_size))
+		{
+			return Error("OpenRealGrpFile: Invalid entry");
+		}
 		// New C4Groups have filenames in UTF-8
 		std::string entryname(corebuf.FileName);
 		EnsureUnicode(entryname);
 		// Prevent overwriting of user stuff by malicuous groups
-		C4InVal::ValidateFilename(&entryname[0],entryname.size());
-		entryname.resize(std::strlen(entryname.c_str()));
+		C4InVal::ValidateString(entryname, C4InVal::VAL_Filename);
 		p->EntryOffset+=sizeof(C4GroupEntryCore);
 		if (!AddEntry(C4GroupEntry::C4GRES_InGroup,
 				      !!corebuf.ChildGroup,
@@ -2744,6 +2759,7 @@ bool C4Group::OpenAsChild(C4Group *mother, const char *entry_name, bool is_exclu
 	C4GroupEntryCore buffer;
 	int file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
+	int64_t total_size = 0;
 	for (int cnt = 0; cnt < file_entries; cnt++)
 	{
 		if (!p->Mother->Read(&buffer, sizeof(C4GroupEntryCore)))
@@ -2753,11 +2769,20 @@ bool C4Group::OpenAsChild(C4Group *mother, const char *entry_name, bool is_exclu
 			return Error("OpenAsChild: Entry reading error");
 		}
 		p->EntryOffset += sizeof(C4GroupEntryCore);
+		if (!CheckEntryCore(buffer, total_size))
+		{
+			CloseExclusiveMother();
+			Clear();
+			return Error("OpenAsChild: Invalid entry");
+		}
+		// Prevent overwriting of user stuff by malicious groups
+		std::string entryname(buffer.FileName);
+		C4InVal::ValidateString(entryname, C4InVal::VAL_Filename);
 		if (!AddEntry(C4GroupEntry::C4GRES_InGroup,
 				      !!buffer.ChildGroup,
 		              buffer.FileName,
 					  buffer.Size,
-		              nullptr,
+		              entryname.c_str(),
 					  nullptr,
 					  false,
 					  false,

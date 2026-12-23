@@ -21,6 +21,7 @@
 #include "gui/C4StartupModsDlg.h"
 
 #include "C4Version.h"
+#include "lib/C4InputValidation.h"
 #include "lib/SHA1.h"
 #include "game/C4Application.h"
 #include "gui/C4UpdateDlg.h"
@@ -39,6 +40,18 @@ using tinyxml2::XMLElement;
 
 // TinyXML, which this code used before, collapsed whitespace in text by default
 static constexpr tinyxml2::Whitespace WhitespaceMode = tinyxml2::COLLAPSE_WHITESPACE;
+
+// Names from the server are used for files: do not let them leave the folder.
+static std::string GetSafeFilename(std::string name)
+{
+	C4InVal::ValidateString(name, C4InVal::VAL_Filename);
+	return name;
+}
+
+static bool IsSameSHA1(const unsigned int (&digest)[5], const std::string &hex)
+{
+	return SEqualNoCase(FormatString("%08x%08x%08x%08x%08x", digest[0], digest[1], digest[2], digest[3], digest[4]).c_str(), hex.c_str());
+}
 
 // Used to parse values of subelements from an XML element.
 std::string getSafeStringValue(const XMLElement *xml, const char *childName, std::string fallback = "", bool isAttribute = false)
@@ -80,13 +93,13 @@ ModXMLData::ModXMLData(const XMLElement *xml, Source source)
 	title = getSafeStringValue(xml, "title", "");
 	// Some titles on the server start with a space.
 	title.erase(0, title.find_first_not_of(' '));
-	assert(IsValidUtf8(title.c_str()));
+	EnsureUnicode(title);
 	author = getSafeStringValue(xml, "author", "");
 	updatedAt = getSafeStringValue(xml, "updatedAt", "");
 	slug = getSafeStringValue(xml, "slug", title);
-	assert(IsValidUtf8(slug.c_str()));
+	EnsureUnicode(slug);
 	description = getSafeStringValue(xml, "description");
-	assert(IsValidUtf8(description.c_str()));
+	EnsureUnicode(description);
 	longDescription = getSafeStringValue(xml, "long_description");
 	if (!description.empty())
 	{
@@ -155,7 +168,9 @@ ModXMLData::ModXMLData(const XMLElement *xml, Source source)
 
 			try
 			{
-				length = std::stoi(lengthString);
+				const int value = std::stoi(lengthString);
+				if (value < 0) continue;
+				length = value;
 			}
 			catch (...)
 			{
@@ -622,8 +637,9 @@ void C4StartupModsDownloader::ModInfo::FromXMLData(const ModXMLData &xmlData)
 
 	for (const auto & fileInfo : xmlData.files)
 	{
-		files.emplace_back(ModInfo::FileInfo{ fileInfo.handle, fileInfo.name, fileInfo.size, fileInfo.sha1 });
-		requiredFilenames.insert(fileInfo.name);
+		const std::string filename = GetSafeFilename(fileInfo.name);
+		files.emplace_back(ModInfo::FileInfo{ fileInfo.handle, filename, fileInfo.size, fileInfo.sha1 });
+		requiredFilenames.insert(filename);
 	}
 }
 
@@ -655,7 +671,7 @@ bool C4StartupModsDownloader::ModInfo::StoreMetadata(const std::string &path)
 std::string C4StartupModsDownloader::ModInfo::GetPath()
 {
 	return std::string(C4Config::Active().General.UserDataPath) + "mods" + DirectorySeparator + \
-		modID + "_" + slug;
+		GetSafeFilename(modID + "_" + slug);
 }
 
 void C4StartupModsDownloader::ModInfo::CheckProgress()
@@ -672,7 +688,8 @@ void C4StartupModsDownloader::ModInfo::CheckProgress()
 
 		if (!postClient->Init() || !postClient->SetServer((C4StartupModsDlg::GetBaseServerURL() + "files/" + files.back().handle).c_str()))
 		{
-			assert(false);
+			errorMessage = std::string(LoadResStr("IDS_MODS_NOINSTALL_CONNECTIONFAIL")) + (postClient->GetError() ? postClient->GetError() : "");
+			postClient.reset();
 			return;
 		}
 		postClient->SetExpectedResponseType(C4HTTPClient::ResponseType::NoPreference);
@@ -694,12 +711,28 @@ void C4StartupModsDownloader::ModInfo::CheckProgress()
 	{
 		if (!postClient->isSuccess())
 		{
-			errorMessage = std::string(LoadResStr("IDS_MODS_NOINSTALL_CONNECTIONFAIL")) + postClient->GetError();
+			errorMessage = std::string(LoadResStr("IDS_MODS_NOINSTALL_CONNECTIONFAIL")) + (postClient->GetError() ? postClient->GetError() : "");
 			CancelRequest();
 			return;
 		}
 		else
 		{
+			const StdBuf &data = postClient->getResultBin();
+			// Is it the file that was announced?
+			if (!files.back().sha1.empty())
+			{
+				sha1 hash;
+				if (data.getSize()) hash.process_bytes(data.getData(), data.getSize());
+				unsigned int digest[5];
+				hash.get_digest(digest);
+				if (!IsSameSHA1(digest, files.back().sha1))
+				{
+					errorMessage = FormatString(LoadResStr("IDS_MODS_NOINSTALL_CHECKSUM"), files.back().name.c_str());
+					CancelRequest();
+					return;
+				}
+			}
+
 			const std::string path = GetPath();
 			if (!CreatePath(path))
 			{
@@ -716,10 +749,16 @@ void C4StartupModsDownloader::ModInfo::CheckProgress()
 				return;
 			}
 
-			const auto newDownloadedBytes = postClient->getDownloadedSize();;
-			totalSuccesfullyDownloadedBytes += newDownloadedBytes;
-			os.write(static_cast<const char*>(postClient->getResultBin().getData()), newDownloadedBytes);
+			totalSuccesfullyDownloadedBytes += postClient->getDownloadedSize();
+			// (not the downloaded size: the transfer may have been compressed)
+			os.write(static_cast<const char*>(data.getData()), data.getSize());
 			os.close();
+			if (!os.good())
+			{
+				errorMessage = LoadResStr("IDS_MODS_NOINSTALL_CREATEFILE");
+				CancelRequest();
+				return;
+			}
 
 			CancelRequest();
 			
@@ -885,7 +924,7 @@ void C4StartupModsDownloader::ExecuteMetadataUpdate()
 		xmlDocument.Parse(postMetadataClient->getResultString());
 		std::cout << postMetadataClient->getResultString();
 
-		if (xmlDocument.Error() || xmlDocument.RootElement() == nullptr)
+		if (xmlDocument.Error() || xmlDocument.RootElement() == nullptr || strcmp(xmlDocument.RootElement()->Name(), "root") != 0)
 		{
 			Log(xmlDocument.ErrorStr());
 			CancelRequest();
@@ -893,7 +932,6 @@ void C4StartupModsDownloader::ExecuteMetadataUpdate()
 			return;
 		}
 		const XMLElement *root = xmlDocument.RootElement();
-		assert(strcmp(root->Name(), "root") == 0);
 
 		// Re-use the parsing from the list entries.
 		ModXMLData modXMLData(root, ModXMLData::Source::DetailView);
@@ -926,7 +964,6 @@ void C4StartupModsDownloader::ExecuteMetadataUpdate()
 			Log((std::string("Answer for ") + modXMLData.id + " was not requested.").c_str());
 			CancelRequest();
 			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_MODS_NOINSTALL_UPDATEMETADATAFAILED"), LoadResStr("IDS_MODS_NOINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
-			assert(false);
 			return;
 		}
 		else
@@ -1103,32 +1140,9 @@ void C4StartupModsDownloader::ModInfo::LocalDiscoveryCheck::Execute()
 		// Check if the file already exists.
 		if (!file.sha1.empty())
 		{
-			const std::string &hashString = file.sha1;
-			uint8_t hash[SHA_DIGEST_LENGTH];
 			const std::string filePath = basePath + DirectorySeparator + file.name;
-			if (GetFileSHA1(filePath.c_str(), hash))
-			{
-				fileExists = true;
-
-				// Match hashes (string against byte array).
-				const size_t byteLen = 2;
-				size_t index = 0;
-				for (size_t offset = 0; offset < hashString.size(); offset += byteLen, index += 1)
-				{
-					// Oddly, the indices of the byte array do not correspond 1-to-1 to a standard sha1 string.
-					const size_t hashIndex = (index / 4 * 4) + (3 - (index % 4));
-					const uint8_t &byte = hash[hashIndex];
-
-					const std::string byteStr = hashString.substr(offset, byteLen);
-					unsigned char byteStrValue = static_cast<unsigned char> (std::stoi(byteStr, nullptr, 16));
-
-					if (byteStrValue != byte)
-					{
-						fileExists = false;
-						break;
-					}
-				}
-			}
+			unsigned int digest[5];
+			fileExists = GetFileSHA1(filePath.c_str(), reinterpret_cast<uint8_t *>(digest)) && IsSameSHA1(digest, file.sha1);
 		}
 
 		if (fileExists)
@@ -2130,7 +2144,7 @@ void C4StartupModsDlg::UpdateList(bool fGotReference, bool onlyWithLocalFiles)
 			xmlDocument.Parse(postClient->getResultString());
 			std::cout << postClient->getResultString() << std::endl;
 
-			if (xmlDocument.Error() || xmlDocument.RootElement() == nullptr)
+			if (xmlDocument.Error() || xmlDocument.RootElement() == nullptr || strcmp(xmlDocument.RootElement()->Name(), "root") != 0)
 			{
 				Log(xmlDocument.ErrorStr());
 				CancelRequest();
@@ -2138,7 +2152,6 @@ void C4StartupModsDlg::UpdateList(bool fGotReference, bool onlyWithLocalFiles)
 				return;
 			}
 			const XMLElement *root = xmlDocument.RootElement();
-			assert(strcmp(root->Name(), "root") == 0);
 
 			// Parse pagination data.
 			pageInfo.totalResults = pageInfo.currentlySkipped = 0;

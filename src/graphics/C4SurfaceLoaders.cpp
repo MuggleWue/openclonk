@@ -296,23 +296,24 @@ static void my_output_message (j_common_ptr cinfo)
 	LogF("libjpeg: %s", buffer);
 }
 static void jpeg_noop (j_decompress_ptr cinfo) {}
-static const unsigned char end_of_input = JPEG_EOI;
+static const JOCTET end_of_input[] = { 0xFF, JPEG_EOI };
 static boolean fill_input_buffer (j_decompress_ptr cinfo)
 {
 	// The doc says to give fake end-of-inputs if there is no more data
-	cinfo->src->next_input_byte = &end_of_input;
-	cinfo->src->bytes_in_buffer = 1;
+	cinfo->src->next_input_byte = end_of_input;
+	cinfo->src->bytes_in_buffer = std::size(end_of_input);
 	return (boolean)true;
 }
 static void skip_input_data (j_decompress_ptr cinfo, long num_bytes)
 {
+	if (num_bytes <= 0) return;
+	if (static_cast<size_t>(num_bytes) >= cinfo->src->bytes_in_buffer)
+	{
+		fill_input_buffer(cinfo);
+		return;
+	}
 	cinfo->src->next_input_byte += num_bytes;
 	cinfo->src->bytes_in_buffer -= num_bytes;
-	if (cinfo->src->bytes_in_buffer <= 0)
-	{
-		cinfo->src->next_input_byte = &end_of_input;
-		cinfo->src->bytes_in_buffer = 1;
-	}
 }
 
 static void my_output_message_silent (j_common_ptr) {}
@@ -354,7 +355,7 @@ static bool DecodeJPEGFromMemory(const uint8_t *pData, size_t size, C4DecodedIma
 
 	const unsigned int w = cinfo.output_width;
 	const unsigned int h = cinfo.output_height;
-	if (!w || !h)
+	if (!w || !h || uint64_t{w} * h > INT32_MAX / sizeof(uint32_t))
 	{
 		jpeg_destroy_decompress(&cinfo);
 		return false;

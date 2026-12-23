@@ -84,18 +84,24 @@ bool CPNGFile::DoLoad()
 	default: return false; // unrecognized image
 	}
 	// allocate mem for the whole image
+	// (sizes come from the file: the product must not overflow)
+	const uint64_t iTotalSize = uint64_t{png_get_rowbytes(png_ptr, info_ptr)} * iHgt;
+	if (!iTotalSize || iTotalSize > INT32_MAX) return false;
 	iRowSize=png_get_rowbytes(png_ptr, info_ptr);
-	pImageData.reset(new unsigned char[iRowSize*iHgt]);
-	// create row ptr buffer
-	unsigned char **ppRowBuf = new unsigned char *[iHgt];
-	unsigned char **ppRows=ppRowBuf; unsigned char *pRow=pImageData.get();
-	for (unsigned int i=0; i<iHgt; ++i,pRow+=iRowSize) *ppRows++=pRow;
+	pImageData.reset(new unsigned char[iTotalSize]);
+	SetRowPointers();
 	// read image!
-	png_read_image(png_ptr, ppRowBuf);
-	// free row buffer
-	delete [] ppRowBuf;
+	png_read_image(png_ptr, RowPointers.data());
+	RowPointers.clear();
 	// success
 	return true;
+}
+
+void CPNGFile::SetRowPointers()
+{
+	RowPointers.resize(iHgt);
+	unsigned char *pRow = pImageData.get();
+	for (unsigned char *&pPointer : RowPointers) { pPointer = pRow; pRow += iRowSize; }
 }
 
 CPNGFile::CPNGFile()
@@ -142,6 +148,7 @@ void CPNGFile::Clear()
 {
 	// free image data
 	pImageData.reset();
+	RowPointers.clear();
 	// clear internal png ptrs
 	ClearPngStructs();
 	// free file ptr if owned
@@ -276,14 +283,10 @@ bool CPNGFile::Save(const char *szFilename)
 	png_write_info(png_ptr, info_ptr);
 	// image data is given as bgr...
 	png_set_bgr(png_ptr);
-	// create row array
-	unsigned char **ppRowBuf = new unsigned char *[iHgt];
-	unsigned char **ppRows=ppRowBuf; unsigned char *pRow=pImageData.get();
-	for (unsigned int i=0; i<iHgt; ++i,pRow+=iRowSize) *ppRows++=pRow;
 	// write image
-	png_write_image(png_ptr, ppRowBuf);
-	// free row buffer
-	delete [] ppRowBuf;
+	SetRowPointers();
+	png_write_image(png_ptr, RowPointers.data());
+	RowPointers.clear();
 	// write end struct
 	png_write_end(png_ptr, info_ptr);
 	// finally, close the file

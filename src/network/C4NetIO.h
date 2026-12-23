@@ -1008,7 +1008,7 @@ protected:
 	// peer list
 	void AddPeer(Peer *pPeer);
 	Peer *GetPeer(const addr_t &addr);
-	Peer *ConnectPeer(const addr_t &PeerAddr, bool fFailCallback, const addr_t &LocalAddr = addr_t());
+	Peer *ConnectPeer(const addr_t &PeerAddr, bool fFailCallback, const addr_t &LocalAddr = addr_t(), bool *pfNewPeer = nullptr);
 	void OnShareFree(CStdCSecEx *pCSec) override;
 
 	// connection check

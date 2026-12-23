@@ -41,6 +41,12 @@ enum C4GameControlNetworkMode
 	CNM_Async     = 2
 };
 
+// The mode as sent by the host: anything unknown counts as the standard mode.
+inline C4GameControlNetworkMode GetValidCtrlMode(int32_t iCtrlMode)
+{
+	return iCtrlMode == CNM_Central ? CNM_Central : iCtrlMode == CNM_Async ? CNM_Async : CNM_Decentral;
+}
+
 // declarations
 class C4GameControlPacket; class C4GameControlClient;
 class C4PacketControlReq; class C4ClientList;
@@ -58,7 +64,7 @@ protected:
 	// local status
 	int32_t iClientID;
 	bool fHost, fActivated;
-	C4GameControlNetworkMode eMode;
+	C4GameControlNetworkMode eMode{CNM_Decentral};
 	int32_t iTargetTick;
 
 	// options
@@ -113,7 +119,7 @@ public:
 	void setTargetFPS(int32_t iToVal) { iTargetFPS = iToVal; }
 
 	// main thread communication
-	bool Init(int32_t iClientID, bool fHost, int32_t iStartTick, bool fActivated, C4Network2 *pNetwork); // by main thread
+	bool Init(int32_t iClientID, bool fHost, int32_t iStartTick, bool fActivated, int32_t iCtrlMode, C4Network2 *pNetwork); // by main thread
 	void Clear(); // by main thread
 
 	void Execute(); // by main thread
@@ -140,7 +146,7 @@ public:
 	// pausing
 	void SetRunning(bool fnRunning, int32_t inTargetTick = -1); // by main thread
 	void SetActivated(bool fnActivated); // by main thread
-	void SetCtrlMode(C4GameControlNetworkMode enMode); // by main thread
+	void SetCtrlMode(int32_t iCtrlMode); // by main thread
 	C4GameControlNetworkMode GetCtrlMode() const { return eMode; } // by main thread
 
 	// performance

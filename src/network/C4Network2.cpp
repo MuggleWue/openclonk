@@ -173,7 +173,7 @@ bool C4Network2::InitHost(bool fLobby)
 		{ NetLog.SetEndReason("the network could not be started", true); Clear(); return false; }
 	// init network control
 	pControl = &C4Application::Instance().Control.Network;
-	pControl->Init(C4ClientIDHost, true, C4Application::Instance().Control.getNextControlTick(), true, this);
+	pControl->Init(C4ClientIDHost, true, C4Application::Instance().Control.getNextControlTick(), true, Status.getCtrlMode(), this);
 	// init league
 	bool fCancel = true;
 	if (!InitLeague(&fCancel) || !LeagueStart(&fCancel))
@@ -1619,7 +1619,7 @@ void C4Network2::HandleJoinData(const C4PacketJoinData &rPkt)
 	iDynamicTick = rPkt.getStartCtrlTick();
 	// initialize control
 	C4Application::Instance().Control.ControlRate = rPkt.Parameters.ControlRate;
-	pControl->Init(rPkt.getClientID(), false, rPkt.getStartCtrlTick(), pLocalClient->isActivated(), this);
+	pControl->Init(rPkt.getClientID(), false, rPkt.getStartCtrlTick(), pLocalClient->isActivated(), Status.getCtrlMode(), this);
 	pControl->CopyClientList(C4Game::Active().Parameters.Clients);
 	// set local core
 	NetIO.SetLocalCCore(pLocalClient->getCore());
@@ -2011,7 +2011,7 @@ void C4Network2::OnStatusAck()
 	if (Status.getState() == GS_Go)
 	{
 		// set mode
-		pControl->SetCtrlMode(static_cast<C4GameControlNetworkMode>(Status.getCtrlMode()));
+		pControl->SetCtrlMode(Status.getCtrlMode());
 		// notify player list of reached status - will add some input to the queue
 		Players.OnStatusGoReached();
 		// start ctrl

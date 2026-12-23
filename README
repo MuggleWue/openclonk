@@ -65,6 +65,12 @@ target Windows:
 To create an installer, you will also need the Nullsoft Install System
 (http://nsis.sourceforge.net/). To create the installer, build the "setup" target.
 
+iPhone and iPad
+===============
+The app needs a Mac with Xcode, CMake and Ninja. tools/ios/build.sh builds
+the libraries, the game data and the app for the simulator or for a device. See
+docs/ios/README.md for signing, installing and testing.
+
 Packaging Notes for OpenClonk 9.0
 =================================
 In OpenClonk 9.0, the following dependencies changed:
@@ -83,8 +89,8 @@ log during the game, or Options > Display in the player menu. Chat messages and
 answers to the player's own input, such as saving the game, are always shown.
 Open Settings > Log to view or reload the current log and to export the complete
 file. Desktop exports are written to OpenClonk-export.log in the user data
-directory. On Android, the system save dialog lets the user choose the download
-location.
+directory. On Android, iPhone and iPad, a dialog of the system asks where to save
+the file.
 
 Network games are also written to a log of their own, OpenClonk-Network.log.
 It helps to find out why a game stuttered, broke off or could not be joined:
@@ -98,8 +104,8 @@ App icon
 --------
 The mobile app icon shows a Clonk with a pickaxe and is rendered from the
 game's own models by tools/icon/render_app_icon.py. The Android icon is in
-android/app/src/main/res; icons in the sizes for iOS/iPadOS and SailfishOS are
-in packaging/icons for use by those app packages.
+android/app/src/main/res, the one for iOS/iPadOS in ios/Assets.xcassets; icons in
+the sizes for SailfishOS are in packaging/icons for use by that app package.
 
 Symbols
 -------
@@ -117,7 +123,10 @@ the game at the top of the list under Network and join it. All devices need the
 same version of OpenClonk; games of other versions are listed, but cannot be
 joined. If no game is found, check that the devices are not in a guest network
 and that a firewall does not block UDP port 11114 (search) and the ports 11111
-to 11113 (game). The ports can be changed in Settings > Network.
+to 11113 (game). The ports can be changed in Settings > Network. iPhone and iPad
+ask once whether OpenClonk may find devices on the local network; this can be
+changed later in the settings of the system, under Privacy & Security > Local
+Network.
 
 Safety in network games
 -----------------------
@@ -167,8 +176,8 @@ Credits
 -------
 The About page in the side bar names everyone who has contributed to OpenClonk.
 The mobile versions are at the top: Sebastian (MuggleWue) started and leads the
-app for Android and develops it further; versions for iOS/iPadOS and SailfishOS
-are in preparation. The names are in src/gui/C4StartupAboutDlg.cpp and
+apps for Android, iPhone and iPad and develops them further; a version for
+SailfishOS is in preparation. The names are in src/gui/C4StartupAboutDlg.cpp and
 Credits.txt.
 
 Settings
@@ -176,14 +185,14 @@ Settings
 All settings are stored when the settings screen is closed and when a mobile
 system moves the app to the background. Settings > Sound switches music and sounds on
 or off and sets their volume. On mobile systems, both pause while the app is in the
-background. Unless a language is chosen in Settings >
+background; on iPhone and iPad, they also follow the silent mode. Unless a language is chosen in Settings >
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
 left-handed players and turns the jump button off (while digging, the movement side
 sets the direction); the resolution and window mode are only offered on desktop
 systems. Name, color, Clonk style and picture of a player are changed in Players >
-Properties. The picture can be any PNG or JPEG file (on Android any photo of the
-photo library), which is then moved, enlarged, rotated and cropped in the game.
+Properties. The picture can be any PNG or JPEG file (on Android, iPhone and iPad any
+photo of the photo library), which is then moved, enlarged, rotated and cropped in the game.
 The key assignment of a player is only offered there on desktop systems. On
 Android, the configuration is the file "config" in the user data
 directory of the app.

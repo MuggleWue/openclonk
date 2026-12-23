@@ -324,20 +324,12 @@ tools/android/build_dependencies.sh
 
 ## iOS/iPadOS and SailfishOS
 
-Not started. Both reuse the same approach (engine stays C++, SDL platform
-layer): iOS via SDL3's iOS backend (Objective-C app shell instead of
-Kotlin), SailfishOS via its Qt/Silica shell. The touch gesture layer is
-platform-independent and can be enabled there with the same
-`C4TouchGestures` mechanism. The search for games in the same Wi-Fi is part of
-the engine, too, but the app shells need permission for it: iOS/iPadOS the entitlement
-`com.apple.developer.networking.multicast` (Apple has to approve it) and
-`NSLocalNetworkUsageDescription`
-([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
-SailfishOS the Sailjail permission `Internet`. Sound needs OpenAL Soft on both
-(on SailfishOS with the Sailjail permission `Audio`). For the player picture, `C4ImagePicker`
-needs one more implementation each: `PHPickerViewController` on iOS/iPadOS (no
-permission needed) and `ImagePickerPage` of `Sailfish.Pickers` on SailfishOS (Sailjail
-permission `Pictures`); moving and cropping the picture is part of the engine. The shared engine menu design is already
-platform-independent; future native shells must follow `docs/menu-design.md`
-and use native Liquid Glass materials where available instead of creating a
-separate visual language.
+The app for iPhone and iPad shares the engine, the libraries and the game data with
+this one; see [docs/ios/README.md](../ios/README.md).
+
+SailfishOS is not started. It can reuse the same approach (engine stays C++, SDL
+platform layer) with a small shell for the system. The touch gestures, the search for
+games in the same Wi-Fi and moving and cropping the player picture are part of the
+engine. The shell needs the Sailjail permissions `Internet`, `Audio` and `Pictures`, and
+`C4ImagePicker` one more implementation (`ImagePickerPage` of `Sailfish.Pickers`).
+Native parts must follow `docs/menu-design.md`.

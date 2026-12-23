@@ -7,9 +7,8 @@ Needs Blender as a Python module, numpy and Pillow:
   uv pip install --python /tmp/icon-venv/bin/python "bpy==4.5.*" numpy pillow
   /tmp/icon-venv/bin/python tools/icon/render_app_icon.py
 
-Writes the Android launcher icon into android/app/src/main/res and the
-iOS/iPadOS icon into ios/Assets.xcassets and the SailfishOS icons into
-packaging/icons.
+Writes the Android launcher icon into android/app/src/main/res, the iOS/iPadOS
+icon into ios/Assets.xcassets and the SailfishOS icons into packaging/icons.
 
 The scene fills an Android adaptive icon canvas (108 dp). Everything that must
 stay visible is within the middle 72 dp, which is also what the other systems

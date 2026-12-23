@@ -1,0 +1,72 @@
+# OpenClonk on iPhone and iPad
+
+The app is the same engine and the same game data as everywhere else. All menus are
+drawn by the engine ([docs/menu-design.md](../menu-design.md)); only the photo picker and
+the dialog for saving log files come from the system. The gestures are described in
+[docs/android/README.md](../android/README.md#touch-gestures).
+
+It needs iOS or iPadOS 16.3 or newer (the C++ library has `std::format` from there on).
+
+## Building
+
+Needs a Mac with Xcode, CMake, Ninja and python3.
+
+```sh
+tools/ios/build.sh simulator        # app for the simulator
+tools/ios/build.sh device           # unsigned build/ios/OpenClonk.ipa
+OC_IOS_TEAM=ABCDE12345 tools/ios/build.sh device   # signed
+tools/ios/build.sh device --project-only           # prepare all, then build in Xcode
+```
+
+The first run builds the libraries (`tools/ios/build_dependencies.sh`); they have the
+versions and checksums of `tools/android/build_dependencies.sh`. Build with a recent
+Xcode: iOS decides by the SDK of an app whether it gets the full screen of new devices.
+
+## Installing on a device
+
+iOS only starts signed apps. There are three ways:
+
+- **Free Apple account and a Mac:** open the project in Xcode, choose your account under
+  Signing & Capabilities and run it on the connected device. If the identifier
+  `org.openclonk.app` is taken, set another one with `OC_IOS_BUNDLE_ID`. The app stops
+  working after 7 days and has to be installed again; players and saved games stay.
+- **Apple Developer Program (paid):** signed builds last a year and can be shared through
+  TestFlight or the App Store.
+- **Without a Mac:** GitHub builds an unsigned `OpenClonk.ipa` for every change (workflow
+  "iOS", artifact `OpenClonk-iOS-unsigned`). It has to be signed with an own Apple account
+  before it can be installed.
+
+## Testing
+
+```sh
+tools/ios/simulator_test.py --screenshots /tmp/screenshots
+tools/ios/simulator_test.py --list
+tools/ios/simulator_test.py --device "iPad mini (A17 Pro)"
+```
+
+This starts the app on an iPhone and an iPad, visits another app and returns, and plays
+the first tutorial. GitHub does the same for every change. The simulator does not show
+how fast the game is on a device, and it has neither silent mode nor the question about
+the local network.
+
+## How it differs from Android
+
+| | |
+| --- | --- |
+| Entry point | `src/game/ClonkMain.cpp`; SDL brings the app shell, system functions are in `src/platform/C4AppIOS.mm` |
+| Game data | Read from the folder `game` of the app, not unpacked |
+| Players, saved games, log | `Library/Application Support/OpenClonk` in the app's own storage, part of the device backup |
+| Background | iOS ends apps that draw in the background, so the engine stops until the app is back |
+| Sound | OpenAL Soft as a framework inside the app (its license, the LGPL, asks for it to be replaceable); follows the silent mode and pauses during calls |
+| Player picture | `src/platform/C4ImagePickerIOS.mm`, without a permission |
+| Exit | iOS apps do not quit themselves, so the home screen has no Exit |
+
+## Games in the same Wi-Fi
+
+iOS allows broadcasts and multicasts only with the entitlement
+`com.apple.developer.networking.multicast`, which Apple grants on request to members of the
+paid program ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)).
+The app does without: it sends the search to every address of the network, one by one
+(`C4Network2IODiscover`). All other devices understand it. In networks with more than 1022
+addresses only the 254 nearest ones are asked. The system asks the player once for access to the
+local network (`NSLocalNetworkUsageDescription`).

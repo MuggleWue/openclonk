@@ -299,6 +299,29 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
 		line(0.42f, 0.3f, 0.62f, 0.5f); line(0.62f, 0.5f, 0.42f, 0.7f);
 		break;
+	case Paw:
+		dot(0.17f, 0.46f, 0.09f); dot(0.38f, 0.24f, 0.1f); dot(0.62f, 0.24f, 0.1f); dot(0.83f, 0.46f, 0.09f);
+		dot(0.5f, 0.6f, 0.17f); dot(0.38f, 0.74f, 0.12f); dot(0.62f, 0.74f, 0.12f);
+		break;
+	case Leaf:
+		arc(0.88f, 0.88f, 0.76f, pi, pi * 1.5f); arc(0.12f, 0.12f, 0.76f, 0, pi * 0.5f);
+		line(0.08f, 0.92f, 0.66f, 0.34f);
+		break;
+	case Cart:
+		line(0.06f, 0.24f, 0.94f, 0.24f); line(0.06f, 0.24f, 0.18f, 0.64f); line(0.94f, 0.24f, 0.82f, 0.64f); line(0.18f, 0.64f, 0.82f, 0.64f);
+		arc(0.32f, 0.79f, 0.11f, 0, 2 * pi); arc(0.68f, 0.79f, 0.11f, 0, 2 * pi);
+		break;
+	case Tool:
+		// pickaxe
+		line(0.12f, 0.88f, 0.7f, 0.3f);
+		arc(0.3f, 0.7f, 0.57f, -pi * 0.56f, pi * 0.06f);
+		break;
+	case Sword:
+		line(0.9f, 0.1f, 0.32f, 0.68f); line(0.2f, 0.52f, 0.48f, 0.8f); line(0.34f, 0.66f, 0.12f, 0.88f);
+		break;
+	case Flag:
+		line(0.2f, 0.08f, 0.2f, 0.92f); line(0.2f, 0.12f, 0.86f, 0.12f); line(0.86f, 0.12f, 0.7f, 0.34f); line(0.7f, 0.34f, 0.86f, 0.56f); line(0.86f, 0.56f, 0.2f, 0.56f);
+		break;
 	}
 }
 

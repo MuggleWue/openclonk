@@ -116,6 +116,16 @@ game and chat messages can be read by others in the same network. Do not use a
 password that you also use elsewhere. Only join games and install mods from
 people you trust.
 
+Help in the game
+----------------
+The home screen and the player menu open a help with the basics, a bestiary
+and descriptions of all structures, vehicles, tools, weapons, resources, plants,
+goals and rules. planet/System.ocg/Help.txt lists the entries, HelpDE.txt and
+HelpUS.txt hold the texts. After adding or changing objects, adjust these files
+and run tools/help/update_help.py, which reads costs, values and makers from the
+object definitions and renders the pictures. With --check it only checks that no
+text is missing; CI does this as well.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid

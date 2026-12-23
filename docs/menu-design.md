@@ -15,6 +15,7 @@ The shared C++ renderer (`src/graphics/C4Glass.cpp`) blurs and refracts a copy o
 - **Settings** list their categories at the left, including **Log**, which also shows the log of network games. On touch devices, **Controls** describes the gestures instead of the key assignments, mirrors them and shows or hides the jump button, and resolution and window mode are left out, as the game always fills the screen. **Versions** marks the installed version; the notes of each version fold out.
 - **In the game**, the menu button at the top right opens the player menu below it. Long menus use several columns before they scroll. On touch devices, it also contains what is on the keyboard otherwise: scoreboard, chat, connections and pause. A touch anywhere continues a paused game.
 - The **jump button** (`C4TouchGestures`) is a round glass surface of 68 dp in the lower corner of the action side, lit up in Selection while it is pressed. Keep that corner free of other HUD elements.
+- The **help** (`C4HelpDlg`) opens from a chip on the home screen and from the player menu. Categories, entries and details stand side by side, on phones with nearly the whole screen. Everything an entry refers to is a button with a picture that leads to that entry. A local game is paused while the help is open.
 - On compact screens, the few options of a screen (record, search on the internet, filters) sit in the title row, and the list below uses the full height. The search bar of the scenario selection is between Back and Open.
 - The **lobby** has no rail. Chat is on the left; tabs with names (teams, players, files, options, scenario) are above the list on the right.
 
@@ -107,6 +108,7 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `planet/Objects.ocd/HUD.ocd/ObjectInteractionMenu.ocd/OIM_NewStyle.ocd` is the look of the exchange menu, `planet/Objects.ocd/Libraries.ocd/Constructor.ocd` that of the construction menu.
 - `src/gui/C4GameLobby.cpp` contains the lobby and its compact layout.
 - `src/gui/C4StartupRail.cpp` contains the navigation rail, the cards and chips of the home screen and the line symbols.
+- `src/gui/C4HelpDlg.cpp` shows the help, `src/gui/C4HelpContent.cpp` reads it from `planet/System.ocg/Help*.txt`.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
 - `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
 

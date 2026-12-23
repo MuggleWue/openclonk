@@ -1514,8 +1514,10 @@ void C4Application::UpdateLayout()
 
 void C4Application::OnResolutionChanged(unsigned int iXRes, unsigned int iYRes)
 {
+#ifndef USE_CONSOLE
 	// The fingers are somewhere else on the new screen.
 	TouchGestures.CancelAll();
+#endif
 	if (pWindow) pWindow->UpdateDisplayScale();
 	UpdateUIScale(iXRes, iYRes);
 	LayoutChanged = true;

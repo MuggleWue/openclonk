@@ -521,20 +521,23 @@ void C4StartupCard::DrawElement(C4TargetFacet &cgo)
 	                      highlight ? MenuDesign::Accent : MenuDesign::Stroke, 22.0f);
 	auto &resources = C4Application::Instance().GraphicsResource;
 	const float pad = 18;
-	const bool large = hgt > 150 && resources.TitleFont.GetTextWidth(sText.c_str(), true) <= wdt - 2 * pad;
+	const char *widest = widest_title.empty() ? sText.c_str() : widest_title.c_str();
+	const bool large = hgt > 150 && resources.TitleFont.GetTextWidth(widest, true) <= wdt - 2 * pad;
 	auto &title_font = large ? resources.TitleFont : resources.CaptionFont;
+	const float title_zoom = std::min(1.0f, (wdt - 2 * pad) / std::max(1, title_font.GetTextWidth(widest, true)));
+	const float title_hgt = title_font.GetFontHeight() * title_zoom;
 	auto &text_font = resources.TextFont;
 	const float symbol_size = std::max(24.0f, std::min(56.0f, hgt * 0.26f));
 	StartupSymbol::Draw(cgo.Surface, symbol, x + pad, y + pad, symbol_size, 0xffffffff);
 	// Texts stand at the bottom, the description below the title.
 	auto [text, text_hgt] = text_font.BreakMessage(description.c_str(), int32_t(wdt - 2 * pad), true);
 	float text_y = y + hgt - pad - text_hgt;
-	const float title_y = text_y - title_font.GetFontHeight() - 4;
+	const float title_y = text_y - title_hgt - 4;
 	if (title_y > y + pad + symbol_size)
 		C4Application::Instance().pDraw->TextOut(text.c_str(), text_font, 1.0f, cgo.Surface, x + pad, text_y, primary ? 0xffe4edfb : MenuDesign::TextSecondary, ALeft);
 	else
 		text_y = y + hgt - pad + 4; // too low: title only
-	C4Application::Instance().pDraw->TextOut(sText.c_str(), title_font, 1.0f, cgo.Surface, x + pad, text_y - title_font.GetFontHeight() - 4, 0xffffffff, ALeft, true);
+	C4Application::Instance().pDraw->TextOut(sText.c_str(), title_font, title_zoom, cgo.Surface, x + pad, text_y - title_hgt - 4, 0xffffffff, ALeft, true);
 }
 
 /* Chips */

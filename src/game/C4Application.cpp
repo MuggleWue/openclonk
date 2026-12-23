@@ -882,6 +882,7 @@ bool C4Application::GameTick()
 {
 	bool sim_advanced = false;
 	C4DebugControl::Get().Poll(GetAppStateName(), RenderFrameCounter);
+	UpdateLayout();
 	// Exec depending on game state
 	switch (AppState)
 	{
@@ -1410,7 +1411,11 @@ uint32_t C4Application::GetGameTickDelay() const
 	return pGameTimer ? pGameTimer->GetGameTickDelay() : 26;
 }
 
-float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity)
+// Smallest screens in UI pixels that menus and HUD are laid out for
+static constexpr int32_t MinUIWdt = 640, MinUIHgt = 340;
+static constexpr int32_t MinHUDWdt = 760, MinHUDHgt = 360;
+
+float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity, bool fTouch)
 {
 	// Editor windows have their own size; their dialogs are not zoomed
 	if (fEditor) return 1.0f;
@@ -1423,8 +1428,15 @@ float C4Application::CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iCon
 		return fDensity;
 	// Automatic: the UI covers as much of the screen as it does on a 1280x720 screen without
 	// scaling. Rounding down to quarter steps avoids odd factors that blur the GUI graphics.
-	const float fScale = std::min(iXRes / 1280.0f, iYRes / 720.0f);
-	return std::max(1.0f, std::floor(fScale * 4.0f + 0.25f) / 4.0f);
+	const float fScale = std::max(1.0f, std::floor(std::min(iXRes / 1280.0f, iYRes / 720.0f) * 4.0f + 0.25f) / 4.0f);
+	// Tablets and unfolded devices: buttons and texts have the same size as on a phone
+	return fTouch ? std::max(fScale, std::floor(fDensity * 4.0f) / 4.0f) : fScale;
+}
+
+float C4Application::FitScale(float fScale, int32_t iXRes, int32_t iYRes, int32_t iWdt, int32_t iHgt)
+{
+	if (iXRes <= 0 || iYRes <= 0 || iWdt <= 0 || iHgt <= 0) return fScale;
+	return std::max(0.5f, std::min({fScale, float(iXRes) / iWdt, float(iYRes) / iHgt}));
 }
 
 float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity)
@@ -1447,15 +1459,66 @@ float C4Application::CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iCo
 void C4Application::UpdateUIScale(unsigned int iXRes, unsigned int iYRes)
 {
 	// Android windows are measured in pixels, so only the scale of the display tells how large a finger is there.
-	const float fPixelDensity = !pWindow ? 1.0f : TouchGestures.IsEnabled() ? pWindow->GetDisplayScale() : pWindow->GetPixelDensity();
-	UIScale = CalculateUIScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity);
+	const bool fTouch = pWindow && TouchGestures.IsEnabled();
+	const float fPixelDensity = !pWindow ? 1.0f : fTouch ? pWindow->GetDisplayScale() : pWindow->GetPixelDensity();
+	UIScale = CalculateUIScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity, fTouch);
 	HUDScale = CalculateHUDScale(iXRes, iYRes, C4Config::Active().Graphics.UIScale, isEditor, fPixelDensity);
+	SafeInsets = fTouch ? pWindow->GetSafeInsets() : C4SafeInsets();
+	UIScaleReduced = false;
+	if (fTouch && !isEditor)
+	{
+		// The smallest phones and narrow windows: smaller controls rather than overlapping ones
+		const int32_t iSafeWdt = iXRes - SafeInsets.Left - SafeInsets.Right, iSafeHgt = iYRes - SafeInsets.Top - SafeInsets.Bottom;
+		if (!C4Config::Active().Graphics.UIScale)
+		{
+			UIScale = FitScale(UIScale, iSafeWdt, iSafeHgt, MinUIWdt, MinUIHgt);
+			HUDScale = FitScale(HUDScale, iSafeWdt, iSafeHgt, MinHUDWdt, MinHUDHgt);
+		}
+		// A dialog that is already open keeps its size, and its buttons must stay within reach.
+		const C4Rect rcDialogs = pGUI ? pGUI->GetLargestDialogSize() : C4Rect();
+		const float fDialogScale = FitScale(UIScale, iSafeWdt, iSafeHgt, rcDialogs.Wdt, rcDialogs.Hgt);
+		UIScaleReduced = fDialogScale < UIScale;
+		UIScale = fDialogScale;
+	}
 	// The fonts are rendered again for the new scale in C4GraphicsResource::ReloadResolutionDependantFiles
+}
+
+void C4Application::OnDisplayChanged()
+{
+	if (!pWindow || !pWindow->pSurface || !TouchGestures.IsEnabled()) return;
+	const float fPreviousUIScale = UIScale, fPreviousHUDScale = HUDScale;
+	const C4SafeInsets PreviousInsets = SafeInsets;
+	pWindow->UpdateDisplayScale();
+	UpdateUIScale(pWindow->pSurface->Wdt, pWindow->pSurface->Hgt);
+	if (UIScale != fPreviousUIScale || HUDScale != fPreviousHUDScale || !(SafeInsets == PreviousInsets))
+		OnResolutionChanged(pWindow->pSurface->Wdt, pWindow->pSurface->Hgt);
+}
+
+void C4Application::UpdateLayout()
+{
+#ifndef USE_CONSOLE
+	if (isEditor || !pGUI) return;
+	// The dialog that needed a smaller scale is closed.
+	if (UIScaleReduced) OnDisplayChanged();
+	// Screens are built for one size. While a dialog is open, it may still use the screen below it.
+	if (!LayoutChanged || pGUI->HasDialogAboveScreen()) return;
+	if (C4Startup::IsOpen())
+		LayoutChanged = !C4Startup::Get()->RebuildDialog();
+	else
+	{
+		Network.RebuildLobby();
+		LayoutChanged = false;
+	}
+#endif
 }
 
 void C4Application::OnResolutionChanged(unsigned int iXRes, unsigned int iYRes)
 {
+	// The fingers are somewhere else on the new screen.
+	TouchGestures.CancelAll();
+	if (pWindow) pWindow->UpdateDisplayScale();
 	UpdateUIScale(iXRes, iYRes);
+	LayoutChanged = true;
 	// Update the primary surface size first: pDraw->OnResolutionChanged recreates the clipper,
 	// which derives the GL viewport from the render target height. With a stale height the
 	// viewport ends up vertically offset until something else resets the clipper (visible as

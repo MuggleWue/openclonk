@@ -21,12 +21,14 @@
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:extractNativeLibs="true"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:resizeableActivity="true">
 
+        <!-- configChanges: folding or unfolding the device must not restart the game. -->
         <activity
             android:name=".StartActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|density"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|layoutDirection|uiMode|density|fontScale"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -37,7 +39,7 @@
         <activity
             android:name=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|density"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|layoutDirection|uiMode|density|fontScale"
             android:launchMode="singleTask"
             android:windowSoftInputMode="stateHidden|adjustPan"
             android:exported="false" />

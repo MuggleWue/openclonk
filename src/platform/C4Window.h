@@ -19,6 +19,8 @@
 #ifndef INC_STDWINDOW
 #define INC_STDWINDOW
 
+#include "lib/C4Rect.h"
+
 #ifdef _WIN32
 // windows.h defines these with other values. Include it first, so that it
 // cannot redefine them later.
@@ -186,6 +188,8 @@ public:
 	void SetSize(unsigned int cx, unsigned int cy); // resize; size in window coordinates (points on high-DPI screens)
 	float GetPixelDensity(); // pixels per window coordinate unit
 	float GetDisplayScale(); // pixels per density-independent point, as set by the system for the display
+	C4SafeInsets GetSafeInsets(); // borders in pixels where nothing important should be drawn
+	void UpdateDisplayScale(); // after the display may have changed, e.g. by unfolding the device
 	void SetTitle(const char * Title);
 	void FlashWindow();
 	void GrabMouse(bool grab);
@@ -201,6 +205,8 @@ public:
 	bool created_borderless_fullscreen{false};
 	void HandleSDLEvent(SDL_WindowEvent &e);
 	class QOpenGLWidget *glwidget{nullptr};
+private:
+	float display_scale{0.0f}; // if the platform has to be asked for it
 protected:
 	virtual C4Window * Init(WindowKind windowKind, C4AbstractApp * pApp, const char * Title, const C4Rect * size);
 	friend class C4Draw;

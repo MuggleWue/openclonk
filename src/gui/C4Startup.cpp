@@ -156,13 +156,14 @@ C4StartupDlg::C4StartupDlg(const char *szTitle) : C4GUI::FullscreenDialog(nullpt
 	// Only now the margins of this class are used.
 	UpdateOwnPos();
 	SetTitle(szTitle);
-	AddElement(new C4StartupRail(C4Rect(rail_margin - GetMarginLeft(), rail_margin - GetMarginTop(), C4StartupRail::GetWidth(), rcBounds.Hgt - 2 * rail_margin)));
+	AddElement(new C4StartupRail(C4Rect(std::max(rail_margin, SafeInsets.Left) - GetMarginLeft(), std::max(rail_margin, SafeInsets.Top) - GetMarginTop(), C4StartupRail::GetWidth(),
+	                                     rcBounds.Hgt - std::max(rail_margin, SafeInsets.Top) - std::max(rail_margin, SafeInsets.Bottom))));
 }
 
-int32_t C4StartupDlg::GetMarginLeft() { return C4StartupRail::GetWidth() + rail_margin + std::max<int32_t>(iDlgMarginX, 12); }
-int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>(iDlgMarginX, 12); }
-int32_t C4StartupDlg::GetMarginTop() { return C4GUI::MenuDesign::IsCompact() ? 48 : 64; }
-int32_t C4StartupDlg::GetMarginBottom() { return C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12); }
+int32_t C4StartupDlg::GetMarginLeft() { return std::max(rail_margin, SafeInsets.Left) + C4StartupRail::GetWidth() + std::max<int32_t>(iDlgMarginX, 12); }
+int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>({iDlgMarginX, 12, SafeInsets.Right}); }
+int32_t C4StartupDlg::GetMarginTop() { return SafeInsets.Top + (C4GUI::MenuDesign::IsCompact() ? 48 : 64); }
+int32_t C4StartupDlg::GetMarginBottom() { return std::max<int32_t>(C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12), SafeInsets.Bottom); }
 
 C4Startup::DialogID C4Startup::GetSection()
 {
@@ -188,6 +189,9 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 #else
 	// Don't switch startup screens while pre-lobby game init is running on top of the menu
 	if (C4Game::Active().IsPreLobbyInit()) return nullptr;
+	// The previous dialog is gone if the current one had to be built again for another screen size.
+	if (eToDlg == SDID_Back && fRebuilt && !fLastDlgWasBack && !fBackToMain) eToDlg = eBackDlgID;
+	fRebuilt = false;
 	// can't go back twice, because dialog is not remembered: Always go back to main in this case
 	if (eToDlg == SDID_Back && (fLastDlgWasBack || fBackToMain || !pLastDlg)) eToDlg = SDID_Main;
 	fBackToMain = false;
@@ -282,6 +286,22 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade, const char *s
 	}
 	return pNewDlg;
 #endif
+}
+
+bool C4Startup::RebuildDialog()
+{
+	if (!pCurrDlg || C4Game::Active().IsPreLobbyInit() || C4GUI::Screen::GetScreenS()->HasDialogAboveScreen()) return false;
+	// Keep what the player has entered or selected.
+	pCurrDlg->OnEnterBackground();
+	const std::string subscreen = pCurrDlg->GetSubscreen();
+	const DialogID back = eBackDlgID;
+	const bool back_to_main = fBackToMain, was_back = fLastDlgWasBack;
+	if (!SwitchDialog(eLastDlgID, false, subscreen.empty() ? nullptr : subscreen.c_str())) return false;
+	eBackDlgID = back;
+	fBackToMain = back_to_main;
+	fLastDlgWasBack = was_back;
+	fRebuilt = true;
+	return true;
 }
 
 void C4Startup::DoStartup()

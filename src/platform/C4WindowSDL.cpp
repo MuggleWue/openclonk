@@ -21,6 +21,9 @@
 #include "c4group/C4Language.h"
 #include "platform/C4Window.h"
 #include <SDL3/SDL.h>
+#ifdef OC_PLATFORM_ANDROID
+#include <jni.h>
+#endif
 
 static_assert(MK_SHIFT == SDL_KMOD_SHIFT);
 static_assert(MK_CONTROL == SDL_KMOD_CTRL);
@@ -246,8 +249,52 @@ float C4Window::GetDisplayScale()
 	if (const char *scale_env = std::getenv("OPENCLONK_DISPLAY_SCALE"))
 		if (const float scale = std::strtof(scale_env, nullptr); scale > 0.0f)
 			return scale;
+	if (display_scale > 0.0f) return display_scale;
 	const float scale = window ? SDL_GetWindowDisplayScale(window) : 0.0f;
 	return scale > 0.0f ? scale : 1.0f;
+}
+
+void C4Window::UpdateDisplayScale()
+{
+#ifdef OC_PLATFORM_ANDROID
+	// SDL reads the density only once, but the displays of a foldable device can differ.
+	JNIEnv *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+	jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+	if (!env || !activity) return;
+	jclass clazz = env->GetObjectClass(activity);
+	jmethodID method = clazz ? env->GetMethodID(clazz, "getDisplayScale", "()F") : nullptr;
+	const float scale = method ? env->CallFloatMethod(activity, method) : 0.0f;
+	if (env->ExceptionCheck())
+		env->ExceptionClear();
+	else
+		display_scale = scale;
+	if (clazz) env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+#endif
+}
+
+C4SafeInsets C4Window::GetSafeInsets()
+{
+	C4SafeInsets result;
+	// Lets notches be tested on a desktop: left, top, right, bottom in density-independent points.
+	if (const char *insets_env = std::getenv("OPENCLONK_SAFE_AREA"))
+	{
+		if (std::sscanf(insets_env, "%d,%d,%d,%d", &result.Left, &result.Top, &result.Right, &result.Bottom) != 4) return {};
+		const float scale = GetDisplayScale();
+		for (int32_t *inset : {&result.Left, &result.Top, &result.Right, &result.Bottom})
+			*inset = std::max<int32_t>(0, std::lround(*inset * scale));
+		return result;
+	}
+	SDL_Rect safe;
+	int width = 0, height = 0;
+	if (!window || !SDL_GetWindowSafeArea(window, &safe) || !SDL_GetWindowSize(window, &width, &height)) return result;
+	const float density = GetPixelDensity();
+	const auto to_pixels = [density](int points) { return std::max<int32_t>(0, std::lround(points * density)); };
+	result.Left = to_pixels(safe.x);
+	result.Top = to_pixels(safe.y);
+	result.Right = to_pixels(width - safe.x - safe.w);
+	result.Bottom = to_pixels(height - safe.y - safe.h);
+	return result;
 }
 
 void C4Window::SetSize(unsigned int X, unsigned int Y)
@@ -287,6 +334,10 @@ void C4Window::HandleSDLEvent(SDL_WindowEvent &e)
 		    && C4Application::Instance().pWindow->pSurface->Wdt == e.data1 && C4Application::Instance().pWindow->pSurface->Hgt == e.data2)
 			break;
 		C4Application::Instance().OnResolutionChanged(e.data1, e.data2);
+		break;
+	case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+	case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+		if (C4Application::Instance().pWindow == this) C4Application::Instance().OnDisplayChanged();
 		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		// The system does not report the fingers lifted from now on.

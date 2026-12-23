@@ -654,8 +654,13 @@ void C4Menu::SetSize(int32_t iToWdt, int32_t iToHgt)
 	InitSize();
 }
 
-void C4Menu::InitLocation(C4Facet &cgoArea)
+void C4Menu::InitLocation(C4Facet &cgoViewport)
 {
+	// Lay out in the part of the viewport that no notch covers
+	const C4SafeInsets &Insets = C4GUI::Screen::GetScreenS()->GetSafeInsets();
+	C4Facet cgoArea(cgoViewport);
+	cgoArea.Wdt -= Insets.Left + Insets.Right;
+	cgoArea.Hgt -= Insets.Top + Insets.Bottom;
 
 	// Menus at the top stay below the inventory and the menu button of the HUD
 	const int32_t iHUDHgt = static_cast<int32_t>(4.2f * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
@@ -749,8 +754,8 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 	int32_t X,Y;
 	if (Alignment & C4MN_Align_Free)
 	{
-		X = rcBounds.x;
-		Y = rcBounds.y;
+		X = rcBounds.x - Insets.Left;
+		Y = rcBounds.y - Insets.Top;
 	}
 	else
 	{
@@ -771,7 +776,7 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 	// Centered (due to small viewport size)
 	if (rcBounds.Wdt>cgoArea.Wdt-2*iMargin) X=(cgoArea.Wdt-rcBounds.Wdt)/2;
 	if (rcBounds.Hgt>cgoArea.Hgt-2*iMargin) Y=(cgoArea.Hgt-rcBounds.Hgt)/2;
-	SetPos(X, Y);
+	SetPos(X + Insets.Left, Y + Insets.Top);
 
 	// Position initialized: Make it visible to be used!
 	SetVisibility(true);

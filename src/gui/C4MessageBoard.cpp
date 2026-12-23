@@ -122,8 +122,9 @@ void C4MessageBoard::Init(C4Facet &cgo, bool fStartup)
 	bHadLoaderScreen = false;
 	bStartupDirty = false;
 	iLineHgt=C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight();
-	LogBuffer.SetLBWidth(Output.Wdt);
-	OnScreenBuffer.SetLBWidth(Output.Wdt);
+	const int32_t iTextWdt = C4GUI::GetSafeRect().Wdt;
+	LogBuffer.SetLBWidth(iTextWdt);
+	OnScreenBuffer.SetLBWidth(iTextWdt);
 
 	if (!Startup)
 	{
@@ -178,6 +179,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 		return;
 	}
 	C4Application::Instance().GraphicsSystem.OverwriteBg();
+	const C4SafeInsets &insets = C4GUI::Screen::GetScreenS()->GetSafeInsets();
 	// show msgs
 	for (int iMsg = -iMsgFader; iMsg < 0; iMsg++)
 	{
@@ -186,7 +188,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 		const char *Message = GetShownBuffer().GetLine(iMsg-iBackScroll, nullptr, nullptr, nullptr);
 		if (!Message || !*Message) continue;
 		// calc target position (y)
-		int iMsgY = cgo.Y + cgo.Hgt + iMsg * iLineHgt + Fader;
+		int iMsgY = cgo.Y + cgo.Hgt - insets.Bottom + iMsg * iLineHgt + Fader;
 
 		// player message color?
 		C4Player *pPlr = GetMessagePlayer(Message);
@@ -201,7 +203,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 		uint32_t dwFade = (0xff - Clamp(int(fade * 0xff), 0, 0xff)) << 24;
 		dwColor |= dwFade;
 		// Draw
-		C4Application::Instance().pDraw->StringOut(Message,C4Application::Instance().GraphicsResource.FontRegular,1.0,cgo.Surface,cgo.X,iMsgY,dwColor);
+		C4Application::Instance().pDraw->StringOut(Message,C4Application::Instance().GraphicsResource.FontRegular,1.0,cgo.Surface,cgo.X + insets.Left,iMsgY,dwColor);
 	}
 }
 

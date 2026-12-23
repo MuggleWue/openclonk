@@ -2,6 +2,7 @@ package org.openclonk.app
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
@@ -28,6 +29,7 @@ class StartActivity : Activity() {
     private lateinit var message: TextView
     private lateinit var percent: TextView
     private lateinit var bar: ProgressBar
+    private var surface: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,15 +121,30 @@ class StartActivity : Activity() {
             addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(12) })
         }
         showProgress(0)
-        val surfaceWidth = minOf(dp(560), resources.displayMetrics.widthPixels - 2 * dp(20))
-        setContentView(FrameLayout(this).apply {
+        val content = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(18, 25, 36))
             addView(background, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(logo, FrameLayout.LayoutParams(dp(420), dp(96), Gravity.CENTER))
-            addView(surface, FrameLayout.LayoutParams(surfaceWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            addView(surface, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 setMargins(dp(20), dp(20), dp(20), dp(20))
             })
-        })
+        }
+        this.surface = surface
+        fitLoadingScreen()
+        setContentView(content)
+    }
+
+    // The width of the screen changes when a foldable device is folded or unfolded.
+    private fun fitLoadingScreen() {
+        val surface = surface ?: return
+        surface.layoutParams = surface.layoutParams.apply {
+            width = minOf(dp(560), dp(resources.configuration.screenWidthDp) - 2 * dp(20))
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        fitLoadingScreen()
     }
 
     private fun capsule(color: Int) = GradientDrawable().apply {

@@ -1619,7 +1619,8 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 		rcBack = C4Rect(rcArea.x, iY, iNavW, iButtonHeight);
 		// next to the title
 		const int32_t iOptionsW = std::min(std::max(iOptionsRowW, rcClient.Wdt-260), iOptionCount*116);
-		rcOptions = C4Rect(rcClient.Wdt-iOptionsW, 4-GetMarginTop(), iOptionsW, GetMarginTop()-8);
+		const int32_t iTitleHgt = GetMarginTop()-SafeInsets.Top;
+		rcOptions = C4Rect(rcClient.Wdt-iOptionsW, 4-iTitleHgt, iOptionsW, iTitleHgt-8);
 		rcOpen = C4Rect(rcArea.x+rcArea.Wdt-iNavW, iY, iNavW, iButtonHeight);
 	}
 	else if (fCompact)
@@ -1719,6 +1720,13 @@ void C4StartupScenSelDlg::OnClosed(bool fOK)
 		C4Application::Instance().Network.SetPassword(nullptr);
 		C4Startup::Get()->SwitchDialog(C4Startup::SDID_Back);
 	}
+}
+
+std::string C4StartupScenSelDlg::GetSubscreen()
+{
+	// The selection is restored like that of the last scenario that was played.
+	if (auto *pSel = GetSelectedEntry()) C4Startup::SetLastPlayedScenario(pSel->GetEntryFilename());
+	return std::string();
 }
 
 C4ScenarioListLoader::Entry *C4StartupScenSelDlg::NavigateToEntry(const std::string &filename)

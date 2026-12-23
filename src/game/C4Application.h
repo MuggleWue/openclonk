@@ -24,6 +24,7 @@
 #include "config/C4Config.h"
 #include "config/C4Reloc.h"
 #include "network/C4InteractiveThread.h"
+#include "lib/C4Rect.h"
 #include "platform/C4App.h"
 #include "platform/C4MusicSystem.h"
 #include "platform/C4SoundSystem.h"
@@ -142,7 +143,13 @@ public:
 	float GetHUDScale() const { return HUDScale; }
 	// Resolution the shared game fonts are rendered at: sharp for both menus and HUD
 	float GetFontScale() const { return std::max(UIScale, HUDScale); }
-	static float CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
+	static float CalculateUIScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f, bool fTouch = false);
+	// The largest scale up to fScale at which iWdt x iHgt UI pixels fit
+	static float FitScale(float fScale, int32_t iXRes, int32_t iYRes, int32_t iWdt, int32_t iHgt);
+	// Borders in screen pixels that notches or system bars may cover. Backgrounds and the game are
+	// drawn there, but no controls or texts. Always empty without touch control.
+	const C4SafeInsets &GetSafeInsets() const { return SafeInsets; }
+	void OnDisplayChanged(); // the safe area or the density may have changed, but not necessarily the size
 	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
 	void OnKeyboardLayoutChanged() override;
 	bool SetGameFont(const char *szFontFace, int32_t iFontSize);
@@ -224,6 +231,10 @@ protected:
 private:
 	float UIScale{1.0f};
 	float HUDScale{1.0f};
+	C4SafeInsets SafeInsets;
+	bool UIScaleReduced{false}; // because of an open dialog that would not fit otherwise
+	bool LayoutChanged{false}; // screens still have the layout for the previous size
+	void UpdateLayout();
 	void UpdateUIScale(unsigned int iXRes, unsigned int iYRes);
 	int32_t RenderFrameCounter{0};
 	bool InScreenCapture{false};

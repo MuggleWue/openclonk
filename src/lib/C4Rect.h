@@ -95,6 +95,13 @@ const C4TargetRect TargetRect0(0,0,0,0,0,0);
 
 // a bunch of rectangles
 // rects NOT including pos+size-point
+// Borders of a surface that notches, rounded corners or system bars may cover
+struct C4SafeInsets
+{
+	int32_t Left{0}, Top{0}, Right{0}, Bottom{0};
+	bool operator==(const C4SafeInsets &) const = default;
+};
+
 class C4RectList : public std::vector<C4Rect>
 {
 public:

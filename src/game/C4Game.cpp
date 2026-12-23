@@ -447,6 +447,7 @@ bool C4Game::PreInit()
 	{
 		C4Application::Instance().FullScreen.GetSize(&r);
 	}
+	C4Application::Instance().pGUI->SetSafeInsets(C4Application::Instance().GetSafeInsets());
 	C4Application::Instance().pGUI->Init(0, 0, r.Wdt, r.Hgt, C4Application::Instance().GetUIScale());
 #endif
 
@@ -4550,6 +4551,7 @@ void C4Game::SetInitProgress(float to_progress)
 void C4Game::OnResolutionChanged(unsigned int res_x, unsigned int res_y)
 {
 	// update anything that's dependant on screen resolution
+	C4Application::Instance().pGUI->SetSafeInsets(C4Application::Instance().GetSafeInsets());
 	C4Application::Instance().pGUI->SetPixelBounds(C4Rect(0, 0, res_x, res_y), C4Application::Instance().GetUIScale());
 	if (C4Application::Instance().FullScreen.Active)
 	{

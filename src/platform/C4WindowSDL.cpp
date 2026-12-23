@@ -58,6 +58,11 @@ static void SetMultisamplingAttributes(int samples)
 
 static int ClampMultiSamples(int requested)
 {
+#ifdef OC_PLATFORM_IOS
+	// The window has a framebuffer object here, and OpenGL ES cannot copy the picture for the glass
+	// effects from one with multisampling. The screens have so many pixels that edges look smooth anyway.
+	return 0;
+#endif
 	int samples = 0;
 	for (int s = 2; s <= 16; s *= 2)
 		if (s <= requested)
@@ -67,7 +72,7 @@ static int ClampMultiSamples(int requested)
 
 static bool ShouldPreferGLES()
 {
-#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID) || defined(OC_PREFER_GLES)
+#if defined(OC_PLATFORM_GLES) || defined(OC_PREFER_GLES)
 	return true;
 #else
 	const char *env = std::getenv("OPENCLONK_GLES");
@@ -206,6 +211,9 @@ void C4Window::Clear()
 void C4Window::EnumerateMultiSamples(std::vector<int>& samples, int min_expected) const
 {
 	samples.clear();
+#ifdef OC_PLATFORM_IOS
+	return; // see ClampMultiSamples
+#endif
 	GLint max_samples = 0;
 	if (SDL_GL_GetCurrentContext())
 	{

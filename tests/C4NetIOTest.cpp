@@ -98,6 +98,33 @@ TEST_F(C4NetIOTest, HostAddressCategories)
 }
 
 
+// The addresses that iPhones and iPads search one by one
+TEST_F(C4NetIOTest, NeighborAddresses)
+{
+	auto addresses = [](const char *own, uint32_t netmask)
+	{
+		C4NetIO::HostAddress host{std::string(own)};
+		sockaddr_in in = C4NetIO::addr_t(host.AsIPv4(), 0);
+		return C4NetIO::GetNeighborAddresses(ntohl(in.sin_addr.s_addr), netmask);
+	};
+	const auto home = addresses("192.168.1.20", 0xffffff00);
+	ASSERT_EQ(253u, home.size());
+	EXPECT_EQ("192.168.1.1", home.front().ToString());
+	EXPECT_EQ("192.168.1.254", home.back().ToString());
+	EXPECT_EQ(home.end(), std::find(home.begin(), home.end(), C4NetIO::HostAddress(std::string("192.168.1.20"))));
+	// Hotspot of an iPhone
+	const auto hotspot = addresses("172.20.10.1", 0xfffffff0);
+	ASSERT_EQ(13u, hotspot.size());
+	EXPECT_EQ("172.20.10.14", hotspot.back().ToString());
+	// Large networks: only the part around the own address
+	const auto large = addresses("10.1.2.3", 0xff000000);
+	ASSERT_EQ(253u, large.size());
+	EXPECT_EQ("10.1.2.1", large.front().ToString());
+	// No other device possible
+	EXPECT_TRUE(addresses("10.0.0.1", 0xffffffff).empty());
+	EXPECT_TRUE(addresses("10.0.0.1", 0xfffffffe).empty());
+}
+
 // A client that searches in the local network finds the host, by its reference
 // server port, but only when the host accepts clients.
 TEST_F(C4NetIOTest, LocalGameDiscovery)

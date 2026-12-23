@@ -31,6 +31,10 @@
 #include "platform/C4GamePadCon.h"
 #include "platform/C4Window.h"
 
+#ifdef OC_PLATFORM_IOS
+#include "platform/C4AppIOS.h"
+#endif
+
 #include <utility>
 
 // Drawable pixels per window coordinate unit (2 on most high-DPI screens)
@@ -94,15 +98,33 @@ C4AbstractApp::C4AbstractApp():
 
 C4AbstractApp::~C4AbstractApp() = default;
 
+static bool in_background = false;
+static bool sound_interrupted = false; // by a phone call; only on iOS
+
+static void UpdateSoundPaused()
+{
+	C4Application::Instance().MusicSystem.SetDevicePaused(in_background || sound_interrupted);
+}
+
 // Called while SDL adds the event. The regular event handling may be too late:
 // Android stops the main thread as soon as the app is in the background, but
 // OpenAL would keep playing in its own thread.
-static bool SDLCALL PauseSoundInBackground(void *, SDL_Event *event)
+static bool SDLCALL WatchBackground(void *, SDL_Event *event)
 {
 	if (event->type == SDL_EVENT_DID_ENTER_BACKGROUND)
-		C4Application::Instance().MusicSystem.SetDevicePaused(true);
+	{
+		in_background = true;
+#ifdef OC_PLATFORM_IOS
+		// Nothing may be left to draw, see FlushMessages.
+		if (SDL_GL_GetCurrentContext()) glFinish();
+#endif
+		UpdateSoundPaused();
+	}
 	else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
-		C4Application::Instance().MusicSystem.SetDevicePaused(false);
+	{
+		in_background = false;
+		UpdateSoundPaused();
+	}
 	return true;
 }
 
@@ -122,18 +144,23 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 	}
 
 	// Touch input is handled by C4TouchGestures. Disable SDL's synthetic
-	// mouse events so touch input is not handled twice. Enabled by default on Android; OPENCLONK_TOUCH=1 forces it on
+	// mouse events so touch input is not handled twice. Enabled by default on phones and tablets; OPENCLONK_TOUCH=1 forces it on
 	// other platforms for testing.
 	const char *touch_env = std::getenv("OPENCLONK_TOUCH");
 	if (touch_env && touch_env[0] == '1' && touch_env[1] == '\0')
 		TouchGestures.SetEnabled(true);
-#ifdef OC_PLATFORM_ANDROID
+#ifdef OC_PLATFORM_MOBILE
 	TouchGestures.SetEnabled(true);
 #endif
 	if (TouchGestures.IsEnabled())
 		SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #ifdef OC_PLATFORM_ANDROID
 	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
+#ifdef OC_PLATFORM_IOS
+	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+	// The first swipe from an edge belongs to the game, only a second one leaves it.
+	SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
 #endif
 
 	if (!SDL_Init(SDL_INIT_VIDEO))
@@ -142,7 +169,10 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 		return false;
 	}
 
-	SDL_AddEventWatch(PauseSoundInBackground, nullptr);
+	SDL_AddEventWatch(WatchBackground, nullptr);
+#ifdef OC_PLATFORM_IOS
+	InitAudioSession([](bool interrupted) { sound_interrupted = interrupted; UpdateSoundPaused(); });
+#endif
 
 	//SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
 
@@ -175,7 +205,7 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 
 void C4AbstractApp::Clear()
 {
-	SDL_RemoveEventWatch(PauseSoundInBackground, nullptr);
+	SDL_RemoveEventWatch(WatchBackground, nullptr);
 	SDL_Quit();
 }
 
@@ -266,6 +296,13 @@ bool C4AbstractApp::FlushMessages()
 		HandleSDLEvent(event);
 		UpdateTextInput();
 	}
+#ifdef OC_PLATFORM_IOS
+	// iOS ends apps that draw in the background, so wait here until the player returns. (Android stops the
+	// main thread by itself.) The network thread goes on until the system suspends the app a few seconds later.
+	while (in_background && !fQuitMsgReceived)
+		if (SDL_WaitEventTimeout(&event, 100))
+			HandleSDLEvent(event);
+#endif
 	if (C4Game::HasActive()) C4Game::Active().MultiMouse.Poll();
 	return true;
 }

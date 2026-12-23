@@ -10,7 +10,11 @@
 
 #include <SDL3/SDL.h>
 
-#ifdef OC_PLATFORM_ANDROID
+#if defined(OC_PLATFORM_IOS)
+
+// See C4ImagePickerIOS.mm
+
+#elif defined(OC_PLATFORM_ANDROID)
 
 #include <jni.h>
 

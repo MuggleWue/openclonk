@@ -42,6 +42,8 @@ string(REGEX REPLACE "-alpha([0-9]+)$" ".\\1" C4RELEASE "${C4VERSION}")
 
 if(WIN32)
 	set(C4VERSION       "${C4VERSION} win")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+	set(C4VERSION       "${C4VERSION} ios")
 elseif(APPLE)
 	set(C4VERSION       "${C4VERSION} mac")
 elseif(UNIX)

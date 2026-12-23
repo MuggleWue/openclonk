@@ -224,6 +224,13 @@ public:
 	// (Wi-Fi, hotspot, Ethernet; not mobile data or tunnels).
 	static std::vector<HostAddress> GetBroadcastAddresses();
 
+	// Get all other IPv4 addresses in the networks this device is part of, whether they are in use or not
+	static std::vector<HostAddress> GetNeighborAddresses();
+
+	// Get all other addresses in the network of an IPv4 address (both in host byte order). Of networks with
+	// more than 1024 addresses, only the 256 addresses around the own one are returned.
+	static std::vector<HostAddress> GetNeighborAddresses(uint32_t own_address, uint32_t netmask);
+
 	// callback class
 	class CBClass
 	{

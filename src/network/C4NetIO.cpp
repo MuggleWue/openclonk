@@ -724,6 +724,40 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetLocalAddresses()
 	return result;
 }
 
+std::vector<C4NetIO::HostAddress> C4NetIO::GetNeighborAddresses(uint32_t own_address, uint32_t netmask)
+{
+	std::vector<HostAddress> result;
+	if (~netmask >= 1024) netmask = 0xffffff00;
+	const uint32_t network = own_address & netmask, broadcast = network | ~netmask;
+	// (networks of one or two addresses have neither network nor broadcast address)
+	if (broadcast - network < 3) return result;
+	for (uint32_t address = network + 1; address != broadcast; ++address)
+		if (address != own_address)
+			result.emplace_back(htonl(address));
+	return result;
+}
+
+std::vector<C4NetIO::HostAddress> C4NetIO::GetNeighborAddresses()
+{
+	std::vector<HostAddress> result;
+#ifndef HAVE_WINSOCK // (not needed on Windows)
+	struct ifaddrs *addrs;
+	if (getifaddrs(&addrs) < 0)
+		return result;
+	for (struct ifaddrs *a = addrs; a; a = a->ifa_next)
+	{
+		const unsigned int need = IFF_UP | IFF_RUNNING | IFF_BROADCAST;
+		if (!a->ifa_addr || a->ifa_addr->sa_family != AF_INET || !a->ifa_netmask || (a->ifa_flags & need) != need) continue;
+		for (const auto &host : GetNeighborAddresses(
+				ntohl(reinterpret_cast<const sockaddr_in *>(a->ifa_addr)->sin_addr.s_addr),
+				ntohl(reinterpret_cast<const sockaddr_in *>(a->ifa_netmask)->sin_addr.s_addr)))
+			result.push_back(host);
+	}
+	freeifaddrs(addrs);
+#endif
+	return result;
+}
+
 std::vector<C4NetIO::HostAddress> C4NetIO::GetBroadcastAddresses()
 {
 	std::vector<HostAddress> result;

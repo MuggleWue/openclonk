@@ -10,6 +10,9 @@ Uses the host c4group with the same packing and validation as the Web port
 The Kotlin shell (MainActivity) extracts the zip to the app-private game
 directory on first start and whenever the stamp changes; the engine is
 pointed at that directory via --system-data-path=.
+
+With --directory, the same groups and music are written into a folder instead.
+The iPhone and iPad app contains them like that (tools/ios/build.sh).
 """
 
 import argparse
@@ -42,12 +45,27 @@ MENU_ASSETS = {
 }
 
 
+def pack_directory(tool, directory, groups, source_groups, music):
+    if directory.exists():
+        if any(directory.iterdir()) and not (directory / "System.ocg").exists():
+            raise ValueError(f"{directory} does not look like packed game data; not replacing it")
+        shutil.rmtree(directory)
+    (directory / MUSIC_GROUP).mkdir(parents=True)
+    with tempfile.TemporaryDirectory(prefix="oc-game-data-") as work:
+        for name, required_entries in sorted(groups.items()):
+            pack_group(tool, source_groups[name], directory / name, Path(work), required_entries)
+    for path in music:
+        shutil.copyfile(path, directory / MUSIC_GROUP / path.name)
+    print(f"Packed {len(groups)} groups and {len(music)} music files -> {directory}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--planet", type=Path, default=REPO_ROOT / "planet")
     parser.add_argument("--c4group", type=Path, required=True, help="Host c4group executable")
     parser.add_argument("--output", type=Path,
                         default=REPO_ROOT / "android/app/src/main/assets/game-data.zip")
+    parser.add_argument("--directory", type=Path, help="Write the game data into this folder instead of the Android assets")
     parser.add_argument("--menu-output", type=Path,
                         default=REPO_ROOT / "android/app/src/main/assets/menu")
     parser.add_argument("--no-music", action="store_true", help="Leave out the music (about 33 MB)")
@@ -69,6 +87,10 @@ def main():
     missing_menu = [source for source in MENU_ASSETS.values() if not (planet / source).is_file()]
     if missing_menu:
         raise ValueError(f"Missing menu assets in {planet}: {', '.join(missing_menu)}")
+
+    if args.directory:
+        pack_directory(tool, args.directory.resolve(), groups, source_groups, music)
+        return
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".android-stage-") as work:

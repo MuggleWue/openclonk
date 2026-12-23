@@ -15,10 +15,14 @@
 
 macro(__FINDAUDIO_FINDOPENAL)
 	set(HAVE_ALEXT FALSE)
-	# Android: no pkg-config; it would find host libraries instead of the
+	# Android and iOS: no pkg-config; it would find host libraries instead of the
 	# cross-compiled ones in the dependency prefix.
-	if(NOT OC_PLATFORM_ANDROID)
+	if(NOT OC_PLATFORM_MOBILE)
 		find_package(PkgConfig QUIET)
+	endif()
+	if(OC_PLATFORM_IOS)
+		# Built by tools/ios/build_dependencies.sh; Apple's OpenAL framework lacks the effects
+		set(OpenAL_SOFT TRUE)
 	endif()
 	if(APPLE AND PKG_CONFIG_FOUND)
 		# Prefer OpenAL Soft over Apple's deprecated OpenAL framework. Homebrew
@@ -73,7 +77,7 @@ macro(__FINDAUDIO_FINDOPENAL)
 				endif()
 			endif()
 			# We need OpenAL preferably with alext.h.
-			if(APPLE AND OpenAL_SOFT)
+			if(APPLE AND OpenAL_SOFT AND NOT OC_PLATFORM_IOS)
 				set(OpenALExt_INCLUDE_DIRS ${OpenALSoft_INCLUDE_DIR})
 				set(OpenAL_LIBRARIES ${OpenALSoft_LIBRARY})
 			else()
@@ -98,6 +102,13 @@ macro(__FINDAUDIO_FINDOPENAL)
 				set(OggVorbis_FOUND TRUE)
 				set(OggVorbis_LIBRARIES ${Vorbisfile_LIBRARY} ${Vorbis_LIBRARY} ${Ogg_LIBRARY})
 				set(OggVorbis_INCLUDE_DIRS ${Vorbis_INCLUDE_DIRS})
+			endif()
+			if(OC_PLATFORM_IOS)
+				# A framework, because the LGPL wants the library to be replaceable
+				find_library(OpenAL_LIBRARIES NAMES OpenALSoft)
+				if(NOT OpenAL_LIBRARIES)
+					set(OpenAL_FOUND FALSE)
+				endif()
 			endif()
 			if(OC_PLATFORM_ANDROID)
 				find_library(OpenAL_LIBRARIES NAMES openal)

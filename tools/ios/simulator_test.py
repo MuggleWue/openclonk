@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Start the app in simulators of an iPhone and an iPad and check that it works.
+
+  tools/ios/build.sh simulator
+  tools/ios/simulator_test.py --screenshots /tmp/screenshots
+
+For each device: the home screen appears, the app survives a visit to another
+app, and a tutorial runs. The engine is asked over its control socket (see
+tools/oc_ctl.py), because the simulator shares the network of the Mac.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools"))
+from oc_ctl import pick_free_tcp_port, send_command  # noqa: E402
+from oc_run import make_dummy_player  # noqa: E402
+
+
+def simctl(*args, timeout=300, check=True):
+    result = subprocess.run(["xcrun", "simctl", *map(str, args)], capture_output=True, text=True, timeout=timeout)
+    if check and result.returncode:
+        raise RuntimeError(f"simctl {' '.join(map(str, args))}: {result.stderr.strip() or result.stdout.strip()}")
+    return result.stdout
+
+
+def list_devices():
+    """All installed iPhones and iPads as (name, id), newest system first."""
+    runtimes = json.loads(simctl("list", "devices", "available", "--json"))["devices"]
+
+    def version(runtime):
+        return [int(part) for part in runtime.rsplit("iOS-", 1)[-1].split("-") if part.isdigit()]
+    return [(device["name"], device["udid"])
+            for runtime in sorted((r for r in runtimes if "iOS-" in r), key=version, reverse=True)
+            for device in runtimes[runtime]]
+
+
+class App:
+    def __init__(self, device, app, language):
+        self.device, self.app = device, app
+        self.bundle_id = subprocess.run(
+            ["plutil", "-extract", "CFBundleIdentifier", "raw", str(app / "Info.plist")],
+            capture_output=True, text=True, check=True).stdout.strip()
+        self.language = language
+        self.endpoint = None
+
+    def user_data(self):
+        return Path(simctl("get_app_container", self.device, self.bundle_id, "data").strip()) / "Library/Application Support/OpenClonk"
+
+    def start(self, *args):
+        self.endpoint = f"tcp:127.0.0.1:{pick_free_tcp_port()}"
+        simctl("launch", "--terminate-running-process", self.device, self.bundle_id,
+               f"--control-socket={self.endpoint}", *args,
+               "-AppleLanguages", f"({self.language})")
+
+    def ask(self, command, **values):
+        reply = send_command(self.endpoint, {"cmd": command, **values}, timeout=30)
+        if not reply.get("ok"):
+            raise RuntimeError(f"{command}: {reply}")
+        return reply
+
+    def wait(self, description, condition, seconds):
+        deadline = time.monotonic() + seconds
+        status = None
+        while time.monotonic() < deadline:
+            try:
+                status = self.ask("status")
+                if condition(status):
+                    return status
+            except (OSError, RuntimeError, ValueError) as error:
+                status = str(error)
+            time.sleep(0.5)
+        raise RuntimeError(f"Waited {seconds} s for {description}; last status: {status}")
+
+    def log(self):
+        path = self.user_data() / "OpenClonk.log"
+        return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "(no log)"
+
+
+def test_device(name, device, app_path, language, screenshots):
+    print(f"=== {name}", flush=True)
+    app = App(device, app_path, language)
+
+    def screenshot(what):
+        if screenshots:
+            path = screenshots / f"{name.replace(' ', '-').replace('(', '').replace(')', '')}-{what}.png"
+            simctl("io", device, "screenshot", path)
+
+    simctl("boot", device, check=False)
+    simctl("bootstatus", device, "-b", timeout=900)
+    simctl("install", device, app_path)
+    try:
+        user_data = app.user_data()
+        user_data.mkdir(parents=True, exist_ok=True)
+        player = make_dummy_player(user_data)
+
+        app.start()
+        status = app.wait("the home screen", lambda s: s.get("state") == "Startup", 180)
+        time.sleep(5)
+        screenshot("start")
+
+        # iOS ends apps that draw in the background.
+        simctl("launch", device, "com.apple.Preferences")
+        time.sleep(8)
+        simctl("launch", device, app.bundle_id)
+        # A restarted app would have no control socket
+        app.wait("the app after a visit to another app",
+                 lambda s: s.get("state") == "Startup" and s.get("render_frame", 0) > status.get("render_frame", 0), 30)
+        print("Home screen and background: ok", flush=True)
+
+        game = Path(simctl("get_app_container", device, app.bundle_id, "app").strip()) / "game"
+        app.start("--nonetwork", game / "Tutorials.ocf/Tutorial01.ocs", player)
+        frame = app.wait("the tutorial", lambda s: s.get("is_running"), 240).get("frame", 0)
+        app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 60, 60)
+        screenshot("game")
+        print("Game: ok", flush=True)
+
+        errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line or "  gl: " in line]
+        if errors:
+            raise RuntimeError("Errors in the log:\n" + "\n".join(errors[:20]))
+    except Exception:
+        screenshot("error")
+        print("--- OpenClonk.log\n" + "\n".join(app.log().splitlines()[-150:]), flush=True)
+        raise
+    finally:
+        simctl("terminate", device, app.bundle_id, check=False)
+        simctl("shutdown", device, check=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--app", type=Path, default=REPO / "build/ios/simulator/RelWithDebInfo-iphonesimulator/OpenClonk.app")
+    parser.add_argument("--device", action="append", help="name of a simulator, e.g. 'iPad mini (A17 Pro)'; default: an iPhone and an iPad")
+    parser.add_argument("--language", default="de")
+    parser.add_argument("--screenshots", type=Path, help="folder for screenshots")
+    parser.add_argument("--list", action="store_true", help="only list the simulators")
+    args = parser.parse_args()
+    devices = list_devices()
+    if args.list:
+        print("\n".join(name for name, _ in devices))
+        return
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    if args.device:
+        chosen = [next((d for d in devices if d[0] == name), None) or sys.exit(f"No simulator named {name}") for name in args.device]
+    else:
+        chosen = [next(d for d in devices if d[0].startswith(kind)) for kind in ("iPhone", "iPad")]
+    failed = []
+    for name, device in chosen:
+        try:
+            test_device(name, device, args.app.resolve(), args.language, args.screenshots)
+        except Exception as error:
+            print(f"FAILED on {name}: {error}", flush=True)
+            failed.append(name)
+    if failed:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

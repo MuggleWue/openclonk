@@ -145,6 +145,8 @@ inline int stricmp(const char *s1, const char *s2)
 #else
 #define C4_OS "linux-x86"
 #endif
+#elif defined(OC_PLATFORM_IOS)
+#define C4_OS "ios-arm64"
 #elif defined(__APPLE__)
 #define C4_OS "mac-x86"
 #else

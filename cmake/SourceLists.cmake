@@ -51,7 +51,7 @@ add_custom_command(
 ############################################################################
 # Mac OS bundle resources
 ############################################################################
-if(APPLE)
+if(APPLE AND NOT OC_PLATFORM_IOS)
 	list(APPEND OC_BUNDLE_RESOURCES
 		src/res/oc.icns
 		src/res/ocd.icns src/res/ocf.icns src/res/ocg.icns
@@ -61,6 +61,16 @@ if(APPLE)
 		${OC_BUNDLE_RESOURCES}
 		PROPERTIES MACOSX_PACKAGE_LOCATION Resources
 	)
+endif()
+
+# iPhone and iPad: app icon and launch screen; the other files of the app are
+# added by cmake/OpenClonkIOS.cmake
+if(OC_PLATFORM_IOS)
+	set(OC_IOS_RESOURCES
+		${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets
+		${CMAKE_CURRENT_SOURCE_DIR}/ios/PrivacyInfo.xcprivacy
+	)
+	set_source_files_properties(${OC_IOS_RESOURCES} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 
 ############################################################################
@@ -559,7 +569,14 @@ set(MAPE_SOURCES
 set(OC_SYSTEM_SOURCES
 	src/game/ClonkMain.cpp
 )
-if(APPLE)
+if(OC_PLATFORM_IOS)
+	list(APPEND OC_GUI_SOURCES
+		src/platform/C4AppIOS.h
+		src/platform/C4AppIOS.mm
+		src/platform/C4ImagePickerIOS.mm
+		${OC_IOS_RESOURCES}
+	)
+elseif(APPLE)
 	list(APPEND OC_SYSTEM_SOURCES
 		src/platform/C4AppMac.mm
 		src/platform/C4FileMonitorMac.mm

@@ -89,7 +89,9 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 		AddElement(chip);
 		chip_x -= gap;
 	};
+#ifndef OC_PLATFORM_IOS // players leave apps with the home gesture; Apple does not accept a button for it
 	add_chip(StartupSymbol::Exit, LoadResStr("IDS_DLG_EXIT"), LoadResStr("IDS_DLGTIP_EXIT"), []() { C4Application::Instance().Quit(); });
+#endif
 	add_chip(StartupSymbol::Notes, LoadResStr("IDS_DLG_RELEASENOTES"), nullptr, [this]() { C4Startup::ShowReleaseNotes(GetScreen()); });
 	add_chip(StartupSymbol::Question, LoadResStr("IDS_DLG_HELP"), LoadResStr("IDS_DLGTIP_HELP"), []() { C4HelpDlg::Toggle(); });
 #ifdef WITH_QT_EDITOR

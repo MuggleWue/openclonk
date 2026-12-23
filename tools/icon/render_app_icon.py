@@ -8,7 +8,8 @@ Needs Blender as a Python module, numpy and Pillow:
   /tmp/icon-venv/bin/python tools/icon/render_app_icon.py
 
 Writes the Android launcher icon into android/app/src/main/res and the
-iOS/iPadOS and SailfishOS icons into packaging/icons.
+iOS/iPadOS icon into ios/Assets.xcassets and the SailfishOS icons into
+packaging/icons.
 
 The scene fills an Android adaptive icon canvas (108 dp). Everything that must
 stay visible is within the middle 72 dp, which is also what the other systems
@@ -254,7 +255,7 @@ def export(figure, background):
         save(rounded(visible, 0.5), folder / "ic_launcher_round.png", round(48 * factor))
 
     icons = REPO / "packaging/icons"
-    appiconset = icons / "ios/AppIcon.appiconset"
+    appiconset = REPO / "ios/Assets.xcassets/AppIcon.appiconset"
     save(visible.convert("RGB"), appiconset / "AppIcon.png", 1024)
     (appiconset / "Contents.json").write_text(json.dumps({
         "images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],

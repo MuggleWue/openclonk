@@ -122,6 +122,7 @@ void SetActiveLogFilePath(const char *szPath)
 #endif
 }
 
+#ifndef OC_PLATFORM_IOS // see C4AppIOS.mm
 bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 {
 	if (!szSourcePath) return false;
@@ -157,6 +158,7 @@ bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 	return true;
 #endif
 }
+#endif
 
 bool RestartApplication(std::vector<const char *> parameters)
 {

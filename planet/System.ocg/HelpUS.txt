@@ -1,0 +1,684 @@
+# Texts of the help in the game. The entries are listed in Help.txt. | starts a new line.
+
+[Category_Basics]
+Name=Basics
+
+[Basics_Controls]
+Name=Controls
+Text=You control a Clonk. It can walk, jump, climb, swim and dig. It carries items in its hands and in its backpack.||Using always means that the Clonk does something with the item in its hand. It digs with a shovel, shoots with a bow and eats a loaf of bread.
+
+[Basics_Health]
+Name=Health and breath
+Text=Every Clonk has health. Falls, attacks, fire, acid and lava cost health. A Clonk without any health left dies.||Food restores health. Bread works best.||Clonks run out of breath under water. Come up in time or put on a diving helmet.
+
+[Basics_Digging]
+Name=Digging and mining
+Text=The shovel digs through soft ground such as earth and sand. This also uncovers items that are stuck in the ground.||Hard ground such as rock, ore or gold takes a pickaxe or explosives. Explosives are faster, but dangerous.
+
+[Basics_Crafting]
+Name=Construction
+Text=You need a hammer to construct structures. Use it, choose a structure and place the construction site. Then bring the material to the site.||This help lists the material for every structure. Each round decides which structures you may build.
+
+[Basics_Production]
+Name=Production
+Text=Many structures make things for you. Stand in front of one, open its menu and choose what to make. The material has to be inside the structure.||Some structures also need power or fuel.
+
+[Basics_Power]
+Name=Power
+Text=Wind generators and steam engines produce power. You need no cables: all structures in the area of your flags are connected, as long as the circles of the flags touch.||If there is not enough power for everyone, some structures have to wait. A compensator stores power for times without wind.
+
+[Basics_Trade]
+Name=Trading
+Text=In many rounds, you can buy items at the flagpole with clunkers, the money of the Clonks. You also sell there what you have found or made.||Gold bars and gems are especially valuable. Most things that you sell can be bought back later.
+
+[Basics_Liquids]
+Name=Liquids
+Text=Water, oil, acid and lava flow. If you dig away the ground beside them, they come towards you.||Carry small amounts in a barrel. Move large amounts with a pump and pipes.
+
+[Basics_Combat]
+Name=Combat
+Text=Swords and clubs are for close combat. Bow, javelin, blunderbuss and grenade launcher hit from afar. Even a thrown rock hurts.||Shield and helmet protect you.
+
+[Basics_Fire]
+Name=Fire and explosives
+Text=Wood, oil, plants and many structures can burn. The fire spreads to things nearby. Water puts it out, so a burning Clonk should jump into water.||Firestones explode on impact, dynamite and bombs after a short time. Keep your distance!
+
+[Basics_Climbing]
+Name=Climbing
+Text=Clonks climb up steep walls and move hand over hand along ceilings.||Where that is not enough, a rope ladder, grappling hook, rope bridge, wall kit or simply some loam will help.
+
+[Category_Animals]
+Name=Bestiary
+
+[Wipf]
+Name=Wipf
+Text=A harmless, curious ball of fur. Wipfs like to run around and dig. You can pick them up and carry them.||Danger: none
+
+[Bat]
+Name=Bat
+Text=Bats fly at night and avoid light, fire and Clonks. Hungry bats hunt smaller prey in groups and recover with each bite. Hitting one startles the whole swarm.||Danger: low
+
+[Butterfly]
+Name=Butterfly
+Text=Butterflies flutter from plant to plant and rest on the grass.||Danger: none
+
+[Firefly]
+Name=Firefly
+Text=Fireflies glow in the dark. You find them as a small swarm near trees.||Danger: none
+
+[Mosquito]
+Name=Mosquito
+Text=Mosquitoes buzz around in swarms. Plants and dead animals attract them. They are annoying, but harmless.||Danger: none
+
+[Zaphive]
+Name=Zaphive
+Text=Zaps, small stinging insects, live in this hive. It hangs in treetops. The Zaps are peaceful as long as you leave it alone.||If the hive falls to the ground, for example because you chop down the tree, an angry swarm attacks. Each Zap stings once and then dies. Run away or hide in a structure.||Danger: medium
+
+[Fish]
+Name=Fish
+Text=Fish eat what floats in the water and flee from Clonks and predators. You can eat dead fish. Leave enough of them alive, and they lay roe from which new fish hatch.||Danger: none
+
+[Piranha]
+Name=Piranha
+Text=A snappy predator. Each bite costs 10 health. Leave the water when you see one.||Danger: high in the water
+
+[PiranhaSmall]
+Name=Small Piranha
+Text=The little brother of the Piranha bites only half as hard, but comes in swarms.||Danger: medium in the water
+
+[Shark]
+Name=Shark
+Text=The strongest hunter in the water. One bite costs 25 health. Sharks notice swimming Clonks from far away, but they need a clear path. A narrow cave or the shore will save you.||Danger: very high in the water
+
+[Squid]
+Name=Squid
+Text=Squids are usually peaceful. If you harass them, they squirt ink. You run out of breath faster in the cloud. In some rounds, they also attack.||Danger: low
+
+[Chippie]
+Name=Chippie
+Text=Small, green and cute, but mean. Chippies jump at you, hold on and suck blood. This makes them grow and lay eggs. Fight them early, before there are too many.||Danger: high
+
+[Chippie_Egg]
+Name=Chippie egg
+Text=After some time, a Chippie hatches from this egg. If it hits something hard, the Chippie hatches at once.||Danger: medium
+
+[Mooq]
+Name=Mooq
+Text=A big, tough animal from the lava. It eats rock, coal and ore. It butts you when you are close and spits fireballs from a medium distance.||Mooqs need the heat of the lava. If they go without it for too long or get into water, they turn to stone.||Danger: very high
+
+[Puka]
+Name=Puka
+Text=Looks like a sleeping cuddly toy, but is charged with electricity. If you get too close to a Puka, an electric shock does 15 damage. Under water, it reaches much further. Pukas can teleport to another place.||Danger: high
+
+[LavaCore]
+Name=Lava core
+Text=This creature swims in the lava. You can stand on its hard shell and cross lava that way. But take care: it spits lava at everything nearby and explodes when it dies.||Danger: high
+
+[Category_Structures]
+Name=Structures
+
+[Flagpole]
+Name=Flagpole
+Text=The flagpole marks your territory. Structures in its circle belong to you and share their power. Depending on the round, you can also buy and sell here.||Build more flagpoles to extend your territory. Areas are connected if the circles touch.
+
+[WoodenCabin]
+Name=Wooden cabin
+Text=A simple shelter. Your Clonk is safe inside from the weather and wild animals. You cannot build it yourself, but find it in some rounds.
+
+[Sawmill]
+Name=Sawmill
+Text=Saws felled trees into wood. Simply push the trunk to the sawmill. It gets twice as much wood out of a tree as your axe.
+
+[Foundry]
+Name=Foundry
+Text=Melts ore into metal and nuggets into gold bars. Loam and concrete are made here, too.||The foundry needs fuel for melting, such as coal or wood, but no power.
+
+[ToolsWorkshop]
+Name=Tools workshop
+Text=Makes almost everything that you need every day: tools, barrels, ladders and lorries. Make it one of your first structures.
+
+[Kitchen]
+Name=Kitchen
+Text=Bakes bread from flour and water and cooks mushrooms. This gives more health than raw food. The kitchen needs fuel, but no power.
+
+[Windmill]
+Name=Windmill
+Text=Grinds seeds into flour. It works without power in a good wind and needs up to 3 power in calm weather.
+
+[Loom]
+Name=Loom
+Text=Weaves cotton into cloth, which you need for balloons, airships and much more.
+
+[Armory]
+Name=Armory
+Text=Makes all weapons, their ammunition, shields, helmets, catapults and cannons.
+
+[ChemicalLab]
+Name=Chemical lab
+Text=Makes explosives: dynamite, dynamite boxes and powder kegs.
+
+[InventorsLab]
+Name=Inventor's lab
+Text=Makes special devices for tinkerers, such as the grappling hook, boompack, balloon and tele glove.
+
+[Shipyard]
+Name=Shipyard
+Text=Builds airships and airplanes. Leave enough free space around the shipyard.
+
+[WindGenerator]
+Name=Wind generator
+Text=Produces free power as long as the wind blows. The stronger the wind, the more power, up to 8. Place it high up and in the open.
+
+[SteamEngine]
+Name=Steam engine
+Text=Reliably produces 12 power as long as there is fuel. It burns coal, wood, dry moss, cotton seeds and oil. Oil can be piped in with a pump.
+
+[Compensator]
+Name=Compensator
+Text=A battery: the compensator stores surplus power and supplies up to 2 power when it runs short. Ideal together with wind generators. It also supplies its surroundings without a flagpole.
+
+[Elevator]
+Name=Elevator
+Text=Quickly takes you and heavy vehicles up and down. The case drills its own shaft through soft ground. Two elevators side by side can be joined.
+
+[Pump]
+Name=Pump
+Text=Pumps liquids from one place to another. Lay the inlet with one pipe and the outlet with a second one.||The higher it pumps, the more power it needs. If the liquid flows downwards, it even produces some power.
+
+[Chest]
+Name=Chest
+Text=A large store for up to 50 items.
+
+[Basement]
+Name=Basement
+Text=A solid base for other structures. It keeps them safe even if someone digs below them.
+
+[Hatch]
+Name=Hatch
+Text=A trapdoor in the ground. You can walk across it while it is closed and pass downwards when it is open.
+
+[StoneDoor]
+Name=Stone door
+Text=A heavy gate for castles. It is opened and closed with a spin wheel. You find it in some rounds and cannot build it yourself.
+
+[SpinWheel]
+Name=Spin wheel
+Text=Opens and closes the connected stone door. Grab the wheel and turn it with up or down.
+
+[WoodenBridge]
+Name=Wooden bridge
+Text=Leads across valleys and rivers. Vehicles can drive across it, too.
+
+[MetalLadder]
+Name=Ladder
+Text=A fixed ladder in shafts and castles. You cannot build it yourself, but find it in some rounds.
+
+[Idol]
+Name=Golden statue
+Text=A precious decoration for your settlement. It shows everyone how rich you are.
+
+[Category_Vehicles]
+Name=Vehicles
+
+[Lorry]
+Name=Lorry
+Text=Carries up to 50 items at once. Grab it to push it. Use it to dump its contents.
+
+[Catapult]
+Name=Catapult
+Text=Flings items and even Clonks far through the air. The further you pull while aiming, the stronger the throw.
+
+[Cannon]
+Name=Cannon
+Text=Fires the item in your hand, such as rocks or iron bombs. It needs a powder keg for this. One keg lasts for 12 shots.
+
+[Locomotive]
+Name=Locomotive
+Text=Takes you across long distances. It needs fuel such as coal, and water for the steam. Get in and drive with left and right. You cannot build it yourself, but find it in some rounds.
+
+[Airship]
+Name=Airship
+Text=Carries you and your cargo comfortably through the air. Keep it away from fire and arrows, because the gas inside burns.
+
+[Airplane]
+Name=Airplane
+Text=Fast, agile and armed. Up starts the engine, down stops it, left and right steer.||It can use lead bullets, boompacks, bombs and dynamite and spray liquids. With oil on board, it flies even faster.
+
+[Category_Tools]
+Name=Tools
+
+[Shovel]
+Name=Shovel
+Text=The most important tool. Hold use to dig in the direction that you point at. The shovel gets through earth, sand and other soft ground, but not through rock.
+
+[Hammer]
+Name=Hammer
+Text=Opens the construction menu. Choose a structure and place the construction site.
+
+[Axe]
+Name=Axe
+Text=Chops down trees and cuts them into wood. It also serves as a weapon if necessary.
+
+[Pickaxe]
+Name=Pickaxe
+Text=Slowly but safely breaks rock, ore and gold out of the ground. Hold use and point at the rock.
+
+[Sickle]
+Name=Sickle
+Text=Harvests wheat and cotton.
+
+[Bucket]
+Name=Bucket
+Text=Collects earth or sand while you dig. Use it to pour them out elsewhere, for example to fill holes. The foundry turns earth and water into loam.
+
+[Barrel]
+Name=Wooden barrel
+Text=Holds 300 units of water or oil. Use it in the liquid to fill it and on land to empty it. Acid and lava belong in a metal barrel.
+
+[MetalBarrel]
+Name=Metal barrel
+Text=Safely carries even dangerous liquids such as acid and lava.
+
+[Crate]
+Name=Crate
+Text=A small crate for up to five items that you can carry.
+
+[Torch]
+Name=Torch
+Text=Lights up dark caves. You can also attach it to a wall.
+
+[Lantern]
+Name=Lantern
+Text=A portable lamp that you switch on and off with use. If it hits the ground hard, it explodes!
+
+[Ropeladder]
+Name=Rope ladder
+Text=Use it at a cliff to unroll it downwards. You can climb up and down on it.
+
+[Ropebridge]
+Name=Rope bridge
+Text=Spans small canyons. Use it once for the first end and once more for the other one.
+
+[GrappleBow]
+Name=Grappling hook
+Text=Shoot the hook at a ceiling or wall and swing on the rope to places that are hard to reach.
+
+[WallKit]
+Name=Wall kit
+Text=Builds solid walls and walkways in any direction. One kit lasts for four uses. Hold use to see the preview and release it to build.
+
+[Pipe]
+Name=Pipe
+Text=Connects pumps with liquids and other structures. Use it in front of a pump to lay the inlet or outlet.
+
+[DivingHelmet]
+Name=Diving helmet
+Text=Lets you breathe under water as long as a pipe connects it to a running pump. Use it to put it on.
+
+[Balloon]
+Name=Balloon
+Text=Your parachute. Use it while you are falling to float down gently. Steer with left and right and let go with down.
+
+[WindBag]
+Name=Wind bag
+Text=Releases a strong gust of wind. It pushes enemies away or boosts your jump. It needs a moment to refill afterwards.
+
+[Boompack]
+Name=Boompack
+Text=A rocket to hold on to. Aim, light it and take off. Jump off in time, because it explodes in the end!
+
+[TeleGlove]
+Name=Tele glove
+Text=Moves small items near you through the air as if by magic. Hold use to do so.
+
+[Dynamite]
+Name=Dynamite stick
+Text=Blasts rock, ore and gold free. Use it to light it, then stick it into a wall or throw it away. Take cover!
+
+[DynamiteBox]
+Name=Dynamite box
+Text=Contains five sticks of dynamite that you place one after the other and then light together. This blasts large areas from a safe distance.
+
+[PowderKeg]
+Name=Powder keg
+Text=Ammunition for the cannon. One keg lasts for 12 shots. Keep it away from fire!
+
+[MagicWand]
+Name=Magic wand
+Text=This wand holds hidden powers. Its effect depends on the round.
+
+[Category_Weapons]
+Name=Weapons
+
+[Sword]
+Name=Sword
+Text=A fast weapon for close combat. Use it to strike.
+
+[Club]
+Name=Club
+Text=Knocks enemies away and can also bat items through the air. Aim and use it.
+
+[Javelin]
+Name=Javelin
+Text=Aim and throw. You can pick the javelin up again afterwards.
+
+[Bow]
+Name=Bow
+Text=A silent long-range weapon. It needs arrows, fire arrows or bomb arrows.
+
+[Arrow]
+Name=Arrows
+Text=Simple ammunition for the bow. One bundle contains 15 arrows.
+
+[FireArrow]
+Name=Fire arrows
+Text=Set fire to whatever they hit. One bundle contains 3 arrows.
+
+[BombArrow]
+Name=Bomb arrows
+Text=Explode on impact. One bundle contains 3 arrows.
+
+[Blunderbuss]
+Name=Blunderbuss
+Text=A loud firearm with a lot of force. It fires lead bullets.
+
+[LeadBullet]
+Name=Lead bullets
+Text=Ammunition for the blunderbuss and the airplane.
+
+[GrenadeLauncher]
+Name=Grenade launcher
+Text=Fires iron bombs in a high arc. Make sure that you are far enough from the target.
+
+[IronBomb]
+Name=Iron bomb
+Text=Use it to light it and throw it away quickly. It explodes after about two and a half seconds.
+
+[SmokeBomb]
+Name=Smoke bomb
+Text=Covers the area in smoke so that you can slip away unseen. Use it to light it.
+
+[Shield]
+Name=Shield
+Text=Hold use and point in the direction of the attack. The shield blocks strikes and projectiles.
+
+[Helmet]
+Name=Helmet
+Text=Reduces damage from hits and falls by one fifth. It does not help against explosions, fire, acid and lack of air. Use it to put it on or take it off.
+
+[Category_Resources]
+Name=Resources
+
+[Wood]
+Name=Wood
+Text=The most important building material and a simple fuel. Chop down trees with the axe, then cut them up with the axe or in the sawmill.
+
+[Rock]
+Name=Rock
+Text=Building material for solid structures. You find it in the ground. It also hurts when thrown.
+
+[Ore]
+Name=Iron ore
+Text=Found in reddish veins in the ground. The foundry melts it into metal.
+
+[Coal]
+Name=Coal
+Text=The best fuel for foundry, kitchen, steam engine and locomotive. Some weapons need it, too.
+
+[Metal]
+Name=Metal
+Text=Building material for tools, weapons and many structures.
+
+[Loam]
+Name=Loam
+Text=Builds small bridges and steps. Hold use and point in the direction in which the loam should grow.
+
+[Earth]
+Name=Chunk of earth
+Text=Comes from digging if you carry a bucket. The foundry turns it into loam.
+
+[Sand]
+Name=Chunk of sand
+Text=Comes from digging in sand if you carry a bucket.
+
+[Nugget]
+Name=Nugget
+Text=Found in gold veins. You can sell it right away or melt it in the foundry into gold bars, which are worth more.
+
+[GoldBar]
+Name=Gold bar
+Text=The best goods for trading. Sell it at the flagpole.
+
+[Diamond]
+Name=Diamond
+Text=Very valuable and rare. It sells for a high price, but cannot be bought back.
+
+[Ruby]
+Name=Ruby
+Text=A valuable red gem to sell.
+
+[Amethyst]
+Name=Amethyst
+Text=A valuable purple gem to sell.
+
+[Firestone]
+Name=Firestone
+Text=Explodes when it hits something hard. Throw it to blast something free. Dig up firestones in the ground carefully.
+
+[Concrete]
+Name=Concrete
+Text=A liquid building material from the foundry that you carry in a barrel. It turns into rock when you pour it on the ground.
+
+[Cloth]
+Name=Cloth
+Text=Made at the loom and needed for everything that is supposed to fly or float.
+
+[CottonSeed]
+Name=Cotton seed
+Text=Plant it to grow new cotton, weave it into cloth or burn it as fuel.
+
+[Seeds]
+Name=Seeds
+Text=Use them to plant wheat or grind them into flour in the windmill.
+
+[Moss]
+Name=Moss
+Text=A good fuel as long as it is dry. You can plant it in a dark tunnel near water. It grows into lichen, which gives new moss.
+
+[Ice]
+Name=Ice
+Text=Frozen water. It melts in warm weather.
+
+[Snow]
+Name=Snowball
+Text=Perfect for a snowball fight. It melts in warm weather.
+
+[Water]
+Name=Water
+Text=Puts out fires, makes plants grow and is needed for bread and loam. Mind your breath while you are swimming.
+
+[Oil]
+Name=Oil
+Text=Flammable fuel for the steam engine and the airplane. A single spark sets everything on fire.
+
+[Acid]
+Name=Acid
+Text=Eats through the ground and hurts Clonks. Carry it in a metal barrel only.
+
+[Lava]
+Name=Lava
+Text=Red-hot and deadly. It sets fire to everything that burns. Lava turns to rock where it meets water.
+
+[LavaChunk]
+Name=Chunk of lava
+Text=A glowing lump of lava. Better not catch it.
+
+[DuroLava]
+Name=Magma
+Text=Very hot lava from the depths that does not cool down.
+
+[Category_Plants]
+Name=Plants, food
+
+[Bread]
+Name=Bread
+Text=The best meal for hurt Clonks. The kitchen bakes it from flour and water. Use it to eat it.
+
+[CookedMushroom]
+Name=Cooked mushroom
+Text=A cooked mushroom is much more nourishing than a raw one. Use it to eat it.
+
+[Flour]
+Name=Flour
+Text=The windmill grinds it from seeds. The kitchen turns it into bread.
+
+[Mushroom]
+Name=Mushroom
+Text=You can eat it at once or cook it in the kitchen first. The bigger it is, the more health it gives.
+
+[Sproutberry]
+Name=Sprout berry
+Text=A sweet berry as a small snack. Eat it soon, because it does not keep for long.
+
+[Coconut]
+Name=Coconut
+Text=Grows on the coconut palm. Eat it as a snack or let a new palm grow from it.
+
+[Tree_Deciduous]
+Name=Broadleaf
+Text=Gives wood. Leave some trees standing so that new ones can grow.
+
+[Tree_Coniferous]
+Name=Fir
+Text=Gives wood. Leave some trees standing so that new ones can grow.
+
+[Tree_Coconut]
+Name=Coconut palm
+Text=Bears coconuts and gives wood.
+
+[LargeCaveMushroom]
+Name=Large cave mushroom
+Text=Grows in caves like a tree and can be chopped down with the axe.
+
+[SproutBerryBush]
+Name=Sprout berry bush
+Text=Grows fast, likes water and bears tasty berries.
+
+[Wheat]
+Name=Wheat
+Text=Harvest it with the sickle once it is ripe to get seeds. It grows faster near water.
+
+[Cotton]
+Name=Cotton
+Text=Bears fruit with cotton seeds. Harvest it with the sickle and weave cloth from it.
+
+[Lichen]
+Name=Lichen
+Text=Grows in dark, damp tunnels. Interact with it to harvest moss.
+
+[Vine]
+Name=Vine
+Text=Hangs from ceilings and rocks. You can climb on it.
+
+[Coral]
+Name=Coral
+Text=Grows under water. Dig it up and eat it as a small snack.
+
+[Seaweed]
+Name=Seaweed
+Text=Sways on the sea floor. A pretty decoration.
+
+[Category_Goals]
+Name=Goals and rules
+
+[Goal_ResourceExtraction]
+Name=Resource extraction
+Text=Goal: extract all of the required resources.
+
+[Goal_Wealth]
+Name=Money points
+Text=Goal: earn enough money. Sell gold, gems and goods that you have made.
+
+[Goal_SellGems]
+Name=Sell gems
+Text=Goal: find enough gems and sell them at the flagpole.
+
+[Goal_RubyHunt]
+Name=Ruby hunt
+Text=Goal: find a ruby and deliver it.
+
+[Goal_Construction]
+Name=Construction
+Text=Goal: construct the required structures.
+
+[Goal_Expansion]
+Name=Expansion
+Text=Goal: build flagpoles until your territory is large enough.
+
+[Goal_Defense]
+Name=Defense
+Text=Goal: survive as many attack waves as possible. Each wave and each defeated enemy earns points.
+
+[Goal_Parkour]
+Name=Parkour
+Text=Goal: run through all checkpoints and be the first to reach the finish.
+
+[Goal_Melee]
+Name=Melee
+Text=Goal: defeat all enemies.
+
+[Goal_MultiRoundMelee]
+Name=Multi-round melee
+Text=Goal: defeat all enemies. The fight takes several rounds.
+
+[Goal_LastManStanding]
+Name=Last man standing
+Text=Goal: be the last one left. Each player has only a few lives. Every four defeated enemies earn an extra life.
+
+[Goal_DeathMatch]
+Name=Deathmatch
+Text=Goal: be the first to defeat the required number of enemies. Those who die return to the game.
+
+[Goal_KingOfTheHill]
+Name=King of the hill
+Text=Goal: hold the marked location and collect points there.
+
+[Goal_CaptureTheFlag]
+Name=Capture the flag
+Text=Goal: capture the enemy flag and bring it to your base. This only counts while your own flag is there.
+
+[Rule_BuyAtFlagpole]
+Name=Buy at flagpole
+Text=Rule: you can buy items at the flagpole.
+
+[Rule_TeamAccount]
+Name=Team account
+Text=Rule: allied players share one account.
+
+[Rule_Relaunch]
+Name=Relaunches
+Text=Rule: if your Clonk dies, it returns to the game at a fixed place.
+
+[Rule_NoPowerNeed]
+Name=No power need
+Text=Rule: structures work without power.
+
+[Rule_NoFriendlyFire]
+Name=No friendly fire
+Text=Rule: players in the same team cannot hurt each other.
+
+[Rule_ObjectFade]
+Name=Fading objects
+Text=Rule: dropped items disappear after some time.
+
+[Rule_FastPump]
+Name=Fast pump
+Text=Rule: pumps work at a different speed, usually faster.
+
+[Rule_Gravestones]
+Name=Gravestones
+Text=Rule: a gravestone appears where a Clonk dies.
+
+[Rule_KillLogs]
+Name=Kill logs
+Text=Rule: the game reports who was defeated by whom.

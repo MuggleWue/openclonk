@@ -21,6 +21,7 @@
 #include "gui/C4Gui.h"
 #include "network/C4NetIO.h"
 #include "network/C4Network2Client.h"
+#include "network/C4NetworkLog.h"
 #include "network/C4Network2IO.h"
 #include "network/C4Network2Players.h"
 #include "network/C4Network2Res.h"
@@ -105,6 +106,9 @@ public:
 	~C4Network2() override;
 
 public:
+	// log of network games (first, so it outlives the rest)
+	C4NetworkLog NetLog;
+
 	// network i/o class
 	C4Network2IO NetIO;
 

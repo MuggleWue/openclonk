@@ -530,6 +530,8 @@ void C4StartupNetListEntry::SetReference(std::unique_ptr<C4Network2Reference> pN
 void C4StartupNetListEntry::SetError(const char *szErrorText, TimeoutType eTimeout)
 {
 	// set error message
+	if (szErrorText && *szErrorText)
+		C4Application::Instance().Network.NetLog.NoteOnce("List of games: " + (sRefClientAddress.empty() ? "" : sRefClientAddress + ": ") + szErrorText);
 	fError = true;
 	sInfoText[1] = szErrorText ? szErrorText : "";
 	for (int i=2; i<InfoLabelCount; ++i) sInfoText[i].clear();

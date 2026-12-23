@@ -27,6 +27,7 @@
 #include "game/C4Application.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
+#include "gui/C4HelpDlg.h"
 #include "gui/C4Startup.h"
 #include "gui/C4StartupAboutDlg.h"
 #include "gui/C4StartupNetDlg.h"
@@ -88,6 +89,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 	};
 	add_chip(StartupSymbol::Exit, LoadResStr("IDS_DLG_EXIT"), LoadResStr("IDS_DLGTIP_EXIT"), []() { C4Application::Instance().Quit(); });
 	add_chip(StartupSymbol::Notes, LoadResStr("IDS_DLG_RELEASENOTES"), nullptr, [this]() { C4Startup::ShowReleaseNotes(GetScreen()); });
+	add_chip(StartupSymbol::Question, LoadResStr("IDS_DLG_HELP"), LoadResStr("IDS_DLGTIP_HELP"), []() { C4HelpDlg::Toggle(); });
 #ifdef WITH_QT_EDITOR
 	add_chip(StartupSymbol::Editor, LoadResStr("IDS_DLG_EDITOR"), LoadResStr("IDS_DLGTIP_EDITOR"), [this]() { OnEditorBtn(nullptr); });
 #endif

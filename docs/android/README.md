@@ -132,8 +132,23 @@ latest part is displayed; the saved file is complete.
   and number of objects.
 - At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
 
+**Settings > Log > Network games** shows `OpenClonk-Network.log`, written by
+`C4NetworkLog` on all platforms:
+
+- Every hosted or joined game is framed by `=== Network game start` and
+  `=== Network game end`, with the reason why it ended and a summary.
+- `[PROBLEM]` marks what players notice: waits of 300 ms or longer and the
+  devices whose input was missing, a ping of 400 ms or more for 3 seconds,
+  resent packets, lost connections, synchronization loss, a device that hangs,
+  falls behind or puts the app in the background.
+- An overview every 30 seconds has the ping, resent packets and connection type
+  of each device, the data rates, and the progress of downloads.
+- `Network:` messages of the regular log are taken over, chat messages never.
+  Player names and network addresses are included.
+- The file is cut to its latest 512 KiB once it exceeds 1 MiB.
+
 On Android, **Save** opens the system `ACTION_CREATE_DOCUMENT` dialog and needs no
-storage permission. Other platforms write `OpenClonk-export.log` to the user
+storage permission. Other platforms write `OpenClonk-export.log` or `OpenClonk-Network-export.log` to the user
 data directory. The release notes are shown once per version and remain
 available on the home screen and in **Settings > Versions**.
 

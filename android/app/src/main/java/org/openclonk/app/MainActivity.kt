@@ -31,6 +31,7 @@ class MainActivity : SDLActivity() {
         // Sent by C4AbstractApp::UpdateTextInput
         private const val COMMAND_SHOW_KEYBOARD = 0x8000
         private val LOG_FILENAME = Regex("OpenClonk(?:[0-9]+)?\\.log")
+        private val EXPORT_FILENAME = Regex("OpenClonk(?:[0-9]+)?(?:-Network)?\\.log")
     }
 
     override fun getLibraries(): Array<String> = arrayOf("SDL3", "main")
@@ -65,7 +66,7 @@ class MainActivity : SDLActivity() {
     fun exportLogFile(path: String): Boolean {
         val source = File(path).canonicalFile
         val userDir = File(filesDir, "user").canonicalFile
-        if (source.parentFile != userDir || !LOG_FILENAME.matches(source.name) || !source.isFile) {
+        if (source.parentFile != userDir || !EXPORT_FILENAME.matches(source.name) || !source.isFile) {
             return false
         }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {

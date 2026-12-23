@@ -21,6 +21,7 @@
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
 #include "gui/C4MainMenu.h"
+#include "gui/C4HelpDlg.h"
 
 #include "control/C4GameControl.h"
 #include "game/C4Application.h"
@@ -609,6 +610,9 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 	{
 		AddRefSym(LoadResStr("IDS_MENU_CPSAVEGAME"),C4Application::Instance().GraphicsResource.fctMenu.GetPhase(0),"ActivateMenu:Save:Game",C4MN_Item_NoCount,nullptr,LoadResStr("IDS_MENU_CPSAVEGAMEINFO"));
 	}
+	// Help. In the editor, dialogs have windows of their own.
+	if (!C4Application::Instance().isEditor)
+		AddRefSym(LoadResStr("IDS_DLG_HELP"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Help), "Help", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_DLGTIP_HELP"));
 	// Options
 	AddRefSym(LoadResStr("IDS_MNU_OPTIONS"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(0), "ActivateMenu:Options",C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MNU_OPTIONSINFO"));
 	if (pPlr && pPlr->LocalControl && C4Game::Active().MultiMouse.CanReassign())
@@ -713,6 +717,11 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		if (!pOpponent || pOpponent->GetType() != C4PT_User) return false;
 		C4Application::Instance().Control.DoInput(CID_PlrAction, C4ControlPlayerAction::SetHostility(C4Game::Active().Players.Get(Player), pOpponent, !C4Game::Active().Players.HostilityDeclared(Player, pOpponent->Number)), CDT_Queue);
 		return true;
+	}
+	if (SEqual(szCommand, "Help"))
+	{
+		Close(true);
+		return C4HelpDlg::Toggle();
 	}
 	if (SEqual(szCommand, "Scoreboard")) return C4Game::Active().Scoreboard.KeyUserShow();
 	if (SEqual(szCommand, "Chat")) return C4Game::Active().MessageInput.KeyStartTypeIn(false);

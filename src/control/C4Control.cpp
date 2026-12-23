@@ -865,6 +865,7 @@ void C4ControlSyncCheck::Execute() const
 			C4Game::Active().DoGameOver();
 		else if (C4Application::Instance().Control.isNetwork())
 		{
+			C4Application::Instance().Network.NetLog.SetEndReason("synchronization loss: the game went differently on this device", true);
 			C4Game::Active().RoundResults.EvaluateNetwork(C4RoundResults::NR_NetError, "Network: Synchronization loss!");
 			C4Application::Instance().Network.Clear();
 		}
@@ -912,6 +913,8 @@ void C4ControlClientJoin::Execute() const
 	if (!pClient) return;
 	// log
 	LogF(LoadResStr("IDS_NET_CLIENT_JOIN"), Core.getName());
+	auto &net_log = C4Application::Instance().Network.NetLog;
+	if (net_log.IsActive()) net_log.Note("%s joins (client %d, revision %s)", Core.getName(), int(Core.getID()), Core.getRevision());
 	// lobby callback
 	C4GameLobby::MainDlg *pLobby = C4Application::Instance().Network.GetLobby();
 	if (pLobby) pLobby->OnClientJoin(pClient);
@@ -945,6 +948,8 @@ void C4ControlClientUpdate::Execute() const
 		if (pClient->isActivated() == !!iData) break;
 		// log
 		LogF(LoadResStr(iData ? "IDS_NET_CLIENT_ACTIVATED" : "IDS_NET_CLIENT_DEACTIVATED"), strClient, pClient->getName());
+		if (C4Application::Instance().Network.NetLog.IsActive())
+			C4Application::Instance().Network.NetLog.Note("%s is %s", pClient->getName(), iData ? "active now" : "not active any more");
 		// activate/deactivate
 		pClient->SetActivated(!!iData);
 		// local?
@@ -1022,10 +1027,13 @@ void C4ControlClientRemove::Execute() const
 	{
 		std::string sMsg = FormatString(LoadResStr("IDS_NET_CLIENT_REMOVED"), strClient, pClient->getName(), strReason.c_str());
 		Log(sMsg.c_str());
+		C4Application::Instance().Network.NetLog.SetEndReason(FormatString("removed by the host (%s)", strReason.c_str()).c_str(), true);
 		C4Game::Active().RoundResults.EvaluateNetwork(C4RoundResults::NR_NetError, sMsg.c_str());
 		C4Application::Instance().Control.ChangeToLocal();
 		return;
 	}
+	if (C4Application::Instance().Network.NetLog.IsActive())
+		C4Application::Instance().Network.NetLog.Note("%s is removed from the game (%s)", pClient->getName(), strReason.c_str());
 	// remove client
 	if (!C4Game::Active().Clients.Remove(pClient)) return;
 	// log

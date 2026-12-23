@@ -263,11 +263,11 @@ void C4StartupModsListEntry::FromXML(const XMLElement *xml, ModXMLData::Source s
 	{
 		if (tag == ".scenario")
 		{
-			defaultIcon = C4GUI::Icons::Ico_Gfx;
+			defaultIcon = StartupSymbol::AsIcon(StartupSymbol::Picture);
 			break;
 		}
 		if (tag == ".objects")
-			defaultIcon = C4GUI::Icons::Ico_Definition;
+			defaultIcon = StartupSymbol::AsIcon(StartupSymbol::Cube);
 	}
 	pIcon->SetIcon(defaultIcon);
 	UpdateText();
@@ -277,9 +277,7 @@ void C4StartupModsListEntry::MakeInfoEntry()
 {
 	isInfoEntry = true;
 
-	const_cast<C4Facet &>(reinterpret_cast<const C4Facet &>(pIcon->GetFacet()))
-		= (const C4Facet &)C4Startup::Get()->Graphics.fctNetGetRef;
-	pIcon->SetAnimated(true, 1);
+	pIcon->SetIcon(C4GUI::Ico_NetWait);
 	isPageEntry = false;
 
 	sTitleText = LoadResStr("IDS_MODS_SEARCHING");
@@ -289,7 +287,7 @@ void C4StartupModsListEntry::MakeInfoEntry()
 
 void C4StartupModsListEntry::OnNoResultsFound()
 {
-	pIcon->SetAnimated(false, 1);
+	pIcon->SetIcon(StartupSymbol::AsIcon(StartupSymbol::Search));
 	sTitleText = LoadResStr("IDS_MODS_SEARCH_NORESULTS");
 	sInfoText.clear();
 	UpdateText();
@@ -297,7 +295,7 @@ void C4StartupModsListEntry::OnNoResultsFound()
 
 void C4StartupModsListEntry::ShowPageInfo(int page, int totalPages, int totalResults)
 {
-	pIcon->SetAnimated(false, 1);
+	pIcon->SetIcon(StartupSymbol::AsIcon(StartupSymbol::Next));
 	sTitleText = LoadResStr("IDS_MODS_SEARCH_NEXTPAGE");
 	isPageEntry = true;
 	sInfoText = FormatString(LoadResStr("IDS_MODS_SEARCH_NEXTPAGE_DESC"), page, totalPages, totalResults);
@@ -306,7 +304,7 @@ void C4StartupModsListEntry::ShowPageInfo(int page, int totalPages, int totalRes
 
 void C4StartupModsListEntry::OnError(std::string message)
 {
-	pIcon->SetAnimated(false, 1);
+	pIcon->SetIcon(C4GUI::Ico_Disconnect);
 	sTitleText = LoadResStr("IDS_MODS_SEARCH_ERROR");
 	sInfoText = message;
 	UpdateText();
@@ -390,7 +388,7 @@ void C4StartupModsListEntry::LayoutLabels()
 		const int32_t compat_x = date_x - 12 - icon_size, mp_x = compat_x - 4 - icon_size;
 		const int32_t icon_y = (rcBounds.Hgt - icon_size) / 2;
 		pMultiplayerIcon->SetBounds(C4Rect(mp_x, icon_y, icon_size, icon_size));
-		pMultiplayerIcon->SetIcon(!fCompactRow && HasTag("multiplayer") ? C4GUI::Ico_Team : C4GUI::Ico_None);
+		pMultiplayerIcon->SetIcon(!fCompactRow && HasTag("multiplayer") ? StartupSymbol::AsIcon(StartupSymbol::Group) : C4GUI::Ico_None);
 		pMultiplayerIcon->SetToolTip(HasTag("multiplayer") ? LoadResStr("IDS_MODS_TAGS_MULTIPLAYER") : nullptr);
 		pCompatIcon->SetBounds(C4Rect(compat_x, icon_y, icon_size, icon_size));
 		pCompatIcon->SetIcon(!fCompactRow && IsIncompatible() ? C4GUI::Ico_Error : C4GUI::Ico_None);
@@ -544,7 +542,7 @@ C4GUI::ProgressDialog * C4StartupModsDownloader::GetProgressDialog()
 {
 	if (!progressDialog)
 	{
-		progressDialog = new C4GUI::ProgressDialog("", LoadResStr("IDS_MODS_SEARCHING"), 100, 0, C4GUI::Icons::Ico_Save);
+		progressDialog = new C4GUI::ProgressDialog("", LoadResStr("IDS_MODS_SEARCHING"), 100, 0, StartupSymbol::AsIcon(StartupSymbol::Update));
 		parent->GetScreen()->ShowRemoveDlg(progressDialog);
 		progressDialog->SetDelOnClose(false);
 	}
@@ -891,7 +889,7 @@ void C4StartupModsDownloader::ExecuteMetadataUpdate()
 		{
 			Log(xmlDocument.ErrorStr());
 			CancelRequest();
-			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_MODS_NOINSTALL_UPDATEMETADATAFAILED"), LoadResStr("IDS_MODS_NOINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Resource);
+			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_MODS_NOINSTALL_UPDATEMETADATAFAILED"), LoadResStr("IDS_MODS_NOINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 			return;
 		}
 		const XMLElement *root = xmlDocument.RootElement();
@@ -927,7 +925,7 @@ void C4StartupModsDownloader::ExecuteMetadataUpdate()
 		{
 			Log((std::string("Answer for ") + modXMLData.id + " was not requested.").c_str());
 			CancelRequest();
-			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_MODS_NOINSTALL_UPDATEMETADATAFAILED"), LoadResStr("IDS_MODS_NOINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Resource);
+			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_MODS_NOINSTALL_UPDATEMETADATAFAILED"), LoadResStr("IDS_MODS_NOINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 			assert(false);
 			return;
 		}
@@ -1060,7 +1058,7 @@ void C4StartupModsDownloader::ExecuteRequestConfirmation()
 	if (totalSize == 0)
 	{
 		CancelRequest();
-		auto icon = C4GUI::Ico_Resource;
+		auto icon = StartupSymbol::AsIcon(StartupSymbol::Package);
 		if (!errorMessages.empty())
 			errorMessages += "\n";
 		if (atLeastOneFileExisted)
@@ -1089,7 +1087,7 @@ void C4StartupModsDownloader::ExecuteRequestConfirmation()
 
 	std::string confirmationMessage = FormatString(LoadResStr("IDS_MODS_INSTALL_CONFIRM"), allMissingModNames.c_str(), filesizeString.c_str());
 	auto *callbackHandler = new C4GUI::CallbackHandler<C4StartupModsDownloader>(this, &C4StartupModsDownloader::OnConfirmInstallation);
-	auto *dialog = new C4GUI::ConfirmationDialog(confirmationMessage.c_str(), LoadResStr("IDS_MODS_INSTALL_CONFIRM_TITLE"), callbackHandler, C4GUI::MessageDialog::btnYesNo, false, C4GUI::Icons::Ico_Save);
+	auto *dialog = new C4GUI::ConfirmationDialog(confirmationMessage.c_str(), LoadResStr("IDS_MODS_INSTALL_CONFIRM_TITLE"), callbackHandler, C4GUI::MessageDialog::btnYesNo, false, StartupSymbol::AsIcon(StartupSymbol::Update));
 	parent->GetScreen()->ShowRemoveDlg(dialog);
 }
 
@@ -1590,8 +1588,9 @@ void C4StartupModsDlg::UpdateDetails()
 	const int32_t iLineHgt = font.GetLineHeight();
 
 	// Rows below the description: facts first, then the tags with their icons (the same icons as in the list).
-	struct Row { C4GUI::Icons icon; std::string text; const char *tooltip; bool gapBefore; };
+	struct Row { C4GUI::Icons icon; std::string text; const char *tooltip; bool gapBefore; std::string shortText{}; };
 	std::vector<Row> rows;
+	size_t firstTag = 0;
 	if (selected)
 	{
 		const ModXMLData &data = selected->GetModXMLData();
@@ -1618,20 +1617,22 @@ void C4StartupModsDlg::UpdateDetails()
 		if (size > 0)
 			addFact("IDS_MODS_DETAIL_SIZE", size >= 1000000 ? FormatString("%.1f MB", size / 1000000.0).c_str() : FormatString("%d KB", static_cast<int>((size + 999) / 1000)).c_str());
 
-		const size_t firstTag = rows.size();
+		firstTag = rows.size();
 		if (selected->HasTag(".scenario"))
-			rows.push_back({ C4GUI::Ico_Gfx, LoadResStr("IDS_MODS_TAG_SCENARIO"), LoadResStr("IDS_MODS_TAGS_SCENARIO"), false });
+			rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Picture), LoadResStr("IDS_MODS_TAG_SCENARIO"), LoadResStr("IDS_MODS_TAGS_SCENARIO"), false });
 		if (selected->HasTag(".objects"))
-			rows.push_back({ C4GUI::Ico_Definition, LoadResStr("IDS_MODS_TAG_OBJECTS"), LoadResStr("IDS_MODS_TAGS_OBJECT"), false });
+			rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Cube), LoadResStr("IDS_MODS_TAG_OBJECTS"), LoadResStr("IDS_MODS_TAGS_OBJECT"), false });
 		if (selected->HasTag("multiplayer"))
-			rows.push_back({ C4GUI::Ico_Team, LoadResStr("IDS_MODS_TAG_MULTIPLAYER"), LoadResStr("IDS_MODS_TAGS_MULTIPLAYER"), false });
+			rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Group), LoadResStr("IDS_MODS_TAG_MULTIPLAYER"), LoadResStr("IDS_MODS_TAGS_MULTIPLAYER"), false });
 		if (!data.metadataMissing)
 		{
 			if (selected->IsIncompatible())
 				rows.push_back({ C4GUI::Ico_Error, FormatString(LoadResStr("IDS_MODS_TAG_INCOMPATIBLE"), static_cast<int>(C4XVER1)).c_str(), nullptr, false });
 			else
-				rows.push_back({ C4GUI::Ico_Clonk, FormatString(LoadResStr("IDS_MODS_TAG_COMPATIBLE"), static_cast<int>(C4XVER1)).c_str(), LoadResStr("IDS_MODS_TAGS_COMPATIBLE"), false });
+				rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Check), FormatString(LoadResStr("IDS_MODS_TAG_COMPATIBLE"), static_cast<int>(C4XVER1)).c_str(), LoadResStr("IDS_MODS_TAGS_COMPATIBLE"), false });
 		}
+		// the symbol says whether it works with this version
+		if (!data.metadataMissing) rows.back().shortText = FormatString("OpenClonk %d", static_cast<int>(C4XVER1));
 		const std::string other = selected->GetOtherTagsText();
 		if (!other.empty())
 		{
@@ -1651,10 +1652,23 @@ void C4StartupModsDlg::UpdateDetails()
 	int32_t iRowsHgt = 0;
 	for (auto &row : rows) iRowsHgt += iRowHgt + (row.gapBefore ? iGap : 0);
 	C4Rect rcText = showingInstalled ? details.rcTextInstalled : details.rcTextOnline;
+	// not enough room below each other, as on phones: facts at the left, tags at the right
+	const bool fTwoColumns = firstTag > 0 && firstTag < rows.size() && iRowsHgt + 12 + 2 * iLineHgt > rcText.Hgt;
+	int32_t iFactsWdt = 0;
+	if (fTwoColumns)
+	{
+		iRowsHgt = std::max<int32_t>(firstTag, rows.size() - firstTag) * iRowHgt;
+		for (size_t i = 0; i < firstTag; ++i)
+		{
+			int32_t wdt = 0, hgt = 0;
+			font.GetTextExtent(rows[i].text.c_str(), wdt, hgt, true);
+			iFactsWdt = std::max(iFactsWdt, wdt + 20);
+		}
+	}
 	const int32_t iRowsBottom = rcText.y + rcText.Hgt;
 	if (iRowsHgt) rcText.Hgt = std::max<int32_t>(iLineHgt * 2, rcText.Hgt - iRowsHgt - 12);
 	details.text->SetBounds(rcText);
-	const int32_t iRowX = rcText.x + 10, iRowWdt = rcText.Wdt - 10;
+	int32_t iRowX = rcText.x + 10, iRowWdt = rcText.Wdt - 10;
 	int32_t y = iRowsBottom - iRowsHgt;
 	for (size_t i = 0; i < details.rowIcons.size(); ++i)
 	{
@@ -1667,7 +1681,12 @@ void C4StartupModsDlg::UpdateDetails()
 			continue;
 		}
 		const Row &row = rows[i];
-		if (row.gapBefore) y += iGap;
+		if (fTwoColumns && i == firstTag)
+		{
+			y = iRowsBottom - iRowsHgt;
+			iRowX += iFactsWdt; iRowWdt = std::max(1, iRowWdt - iFactsWdt);
+		}
+		else if (row.gapBefore) y += iGap;
 		int32_t text_x = iRowX;
 		icon->SetVisibility(row.icon != C4GUI::Ico_None);
 		if (row.icon != C4GUI::Ico_None)
@@ -1679,7 +1698,14 @@ void C4StartupModsDlg::UpdateDetails()
 		}
 		label->SetVisibility(true);
 		label->SetBounds(C4Rect(text_x, y + (iRowHgt - iLineHgt) / 2, iRowX + iRowWdt - text_x, iLineHgt));
-		label->SetText(row.text.c_str(), false);
+		// tags without an icon have markup and have been fitted already
+		std::string text = row.text;
+		if (fTwoColumns && row.icon != C4GUI::Ico_None)
+		{
+			text = FitText(font, row.text, iRowX + iRowWdt - text_x);
+			if (text != row.text && !row.shortText.empty()) text = row.shortText;
+		}
+		label->SetText(text.c_str(), false);
 		label->SetToolTip(row.tooltip);
 		y += iRowHgt;
 	}
@@ -2265,7 +2291,7 @@ void C4StartupModsDlg::CheckRemoveMod()
 
 	std::string confirmationMessage = FormatString(LoadResStr("IDS_MODS_UNINSTALL_CONFIRM"), selected->GetTitle().c_str());
 	auto *callbackHandler = new C4GUI::CallbackHandler<C4StartupModsDlg>(this, &C4StartupModsDlg::OnConfirmRemoveMod);
-	auto *dialog = new C4GUI::ConfirmationDialog(confirmationMessage.c_str(), LoadResStr("IDS_MODS_UNINSTALL"), callbackHandler, C4GUI::MessageDialog::btnYesNo, false, C4GUI::Icons::Ico_Confirm);
+	auto *dialog = new C4GUI::ConfirmationDialog(confirmationMessage.c_str(), LoadResStr("IDS_MODS_UNINSTALL"), callbackHandler, C4GUI::MessageDialog::btnYesNo, false, StartupSymbol::AsIcon(StartupSymbol::Question));
 	GetScreen()->ShowRemoveDlg(dialog);
 }
 

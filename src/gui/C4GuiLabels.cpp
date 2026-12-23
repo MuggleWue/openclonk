@@ -469,6 +469,7 @@ namespace C4GUI
 		C4Facet *rFacet;
 		switch (icoIconIndex & ~0xff)
 		{
+		case Ico_Symbol:      return C4Facet();
 		case Ico_Extended:    rFacet = &C4Application::Instance().GraphicsResource.fctIconsEx; break;
 		case Ico_Controller:  rFacet = &C4Application::Instance().GraphicsResource.fctControllerIcons; break;
 		default:              rFacet = &C4Application::Instance().GraphicsResource.fctIcons;

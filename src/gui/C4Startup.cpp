@@ -76,8 +76,6 @@ bool C4StartupGraphics::Init()
 	if (!LoadFile(fctOptionsIcons, "StartupOptionIcons")) return false;
 	fctOptionsIcons.Set(fctOptionsIcons.Surface, 0,0,fctOptionsIcons.Hgt,fctOptionsIcons.Hgt);
 	if (!LoadFile(fctOptionsTabClip, "StartupTabClip")) return false;
-	if (!LoadFile(fctNetGetRef, "StartupNetGetRef")) return false;
-	fctNetGetRef.Wdt = 40;
 #ifndef USE_CONSOLE
 	if (!InitFonts()) return false;
 #endif

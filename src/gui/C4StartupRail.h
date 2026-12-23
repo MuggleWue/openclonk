@@ -16,7 +16,8 @@ namespace StartupSymbol
 	enum Type
 	{
 		Home, Play, Learn, Network, Players, Mods, Settings, About, Exit, Notes, Editor,
-		Record, Games, Chat, Comment, League, Lock, Unlock, Update, Clock, Join, Star, Folder, Book, Save, Warning
+		Record, Games, Chat, Comment, League, Lock, Unlock, Update, Clock, Join, Star, Folder, Book, Save, Warning,
+		Picture, Cube, Package, Group, Check, Question, Search, Next
 	};
 	// Line symbol in the given square
 	void Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr);
@@ -27,6 +28,8 @@ namespace StartupSymbol
 
 	// Menus show these symbols instead of the painted icons. Both return false for icons without a symbol.
 	bool HasSymbol(int32_t icon);
+	// Any symbol as an icon, for places without a matching standard icon
+	constexpr C4GUI::Icons AsIcon(Type type) { return C4GUI::Icons(C4GUI::Ico_Symbol + type); }
 	bool DrawIcon(C4Surface *sfc, int32_t icon, float x, float y, float size, bool enabled = true);
 	// Options that are switched on are drawn highlighted.
 	bool IsSwitchedOn(int32_t icon);

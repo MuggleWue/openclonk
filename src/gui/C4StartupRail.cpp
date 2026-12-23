@@ -260,6 +260,45 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.5f, 0.38f, 0.5f, 0.6f);
 		dot(0.5f, 0.73f, 0.05f);
 		break;
+	case Picture:
+		// landscape with sun
+		line(0.08f, 0.16f, 0.92f, 0.16f); line(0.92f, 0.16f, 0.92f, 0.84f); line(0.92f, 0.84f, 0.08f, 0.84f); line(0.08f, 0.84f, 0.08f, 0.16f);
+		line(0.08f, 0.74f, 0.36f, 0.46f); line(0.36f, 0.46f, 0.6f, 0.7f); line(0.6f, 0.7f, 0.72f, 0.58f); line(0.72f, 0.58f, 0.92f, 0.76f);
+		dot(0.7f, 0.35f, 0.075f);
+		break;
+	case Cube:
+		line(0.5f, 0.06f, 0.88f, 0.28f); line(0.88f, 0.28f, 0.88f, 0.72f); line(0.88f, 0.72f, 0.5f, 0.94f);
+		line(0.5f, 0.94f, 0.12f, 0.72f); line(0.12f, 0.72f, 0.12f, 0.28f); line(0.12f, 0.28f, 0.5f, 0.06f);
+		line(0.12f, 0.28f, 0.5f, 0.5f); line(0.88f, 0.28f, 0.5f, 0.5f); line(0.5f, 0.5f, 0.5f, 0.94f);
+		break;
+	case Package:
+		line(0.08f, 0.14f, 0.92f, 0.14f); line(0.92f, 0.14f, 0.92f, 0.36f); line(0.92f, 0.36f, 0.08f, 0.36f); line(0.08f, 0.36f, 0.08f, 0.14f);
+		line(0.15f, 0.36f, 0.15f, 0.88f); line(0.15f, 0.88f, 0.85f, 0.88f); line(0.85f, 0.88f, 0.85f, 0.36f);
+		line(0.38f, 0.54f, 0.62f, 0.54f);
+		break;
+	case Group:
+		arc(0.36f, 0.32f, 0.17f, 0, 2 * pi);
+		arc(0.36f, 0.88f, 0.29f, pi, 2 * pi); line(0.07f, 0.88f, 0.65f, 0.88f);
+		arc(0.66f, 0.32f, 0.17f, -pi * 0.5f, pi * 0.5f);
+		arc(0.68f, 0.88f, 0.27f, -pi * 0.45f, 0); line(0.8f, 0.88f, 0.95f, 0.88f);
+		break;
+	case Check:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
+		line(0.3f, 0.52f, 0.44f, 0.66f); line(0.44f, 0.66f, 0.7f, 0.36f);
+		break;
+	case Question:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
+		arc(0.5f, 0.38f, 0.13f, -pi, pi * 0.4f); line(0.54f, 0.5f, 0.5f, 0.6f);
+		dot(0.5f, 0.74f, 0.055f);
+		break;
+	case Search:
+		arc(0.42f, 0.42f, 0.3f, 0, 2 * pi);
+		line(0.64f, 0.64f, 0.9f, 0.9f);
+		break;
+	case Next:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
+		line(0.42f, 0.3f, 0.62f, 0.5f); line(0.62f, 0.5f, 0.42f, 0.7f);
+		break;
 	}
 }
 
@@ -361,7 +400,7 @@ const IconSymbol *FindIconSymbol(int32_t icon)
 
 bool StartupSymbol::HasSymbol(int32_t icon)
 {
-	return icon == C4GUI::Ico_NetWait || icon == C4GUI::Ico_Disconnect || icon == C4GUI::Ico_Error || FindIconSymbol(icon);
+	return (icon & ~0xff) == C4GUI::Ico_Symbol || icon == C4GUI::Ico_NetWait || icon == C4GUI::Ico_Disconnect || icon == C4GUI::Ico_Error || FindIconSymbol(icon);
 }
 
 bool StartupSymbol::IsSwitchedOn(int32_t icon)
@@ -377,6 +416,11 @@ bool StartupSymbol::DrawIcon(C4Surface *sfc, int32_t icon, float x, float y, flo
 	case C4GUI::Ico_NetWait: DrawSearching(sfc, x, y, size); return true;
 	case C4GUI::Ico_Disconnect: DrawNoConnection(sfc, x, y, size); return true;
 	case C4GUI::Ico_Error: Draw(sfc, Warning, x, y, size, ErrorColor); return true;
+	}
+	if ((icon & ~0xff) == C4GUI::Ico_Symbol)
+	{
+		Draw(sfc, Type(icon & 0xff), x, y, size, enabled ? C4GUI::MenuDesign::TextPrimary : C4GUI::MenuDesign::TextSecondary);
+		return true;
 	}
 	const auto *entry = FindIconSymbol(icon);
 	if (!entry) return false;

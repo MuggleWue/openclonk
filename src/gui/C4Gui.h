@@ -718,6 +718,7 @@ namespace C4GUI
 	{
 		Ico_Extended   = 0x100, // icon index offset for extended icons
 		Ico_Controller = 0x200,
+		Ico_Symbol     = 0x300, // symbols of the menus without a painted icon, see StartupSymbol::AsIcon
 	};
 	enum Icons
 	{

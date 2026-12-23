@@ -82,9 +82,6 @@ public:
 	// options dlg gfx
 	C4FacetID fctOptionsIcons, fctOptionsTabClip;
 
-	// net dlg gfx
-	C4FacetID fctNetGetRef;
-
 	bool Init();
 	bool InitFonts(bool fReportProgress = true);
 

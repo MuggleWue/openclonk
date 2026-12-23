@@ -230,6 +230,33 @@ protected:
 	// coordinates or not).
 	unsigned int GenericVAOs[N_GENERIC_VBOS * 2];
 
+	// Sprites, text and lines that share all of their state are collected here
+	// and drawn with a single call. Everything that changes GL state or reads
+	// back the picture has to call FlushSprites() first.
+	struct SpriteBatch
+	{
+		struct State
+		{
+			C4Surface *target;
+			C4Shader *shader;
+			GLuint base_tex, overlay_tex, normal_tex;
+			uint32_t modulation, overlay_modulation;
+			bool additive;
+			const C4FoWRegion *fow;
+			float gamma[3];
+
+			bool operator==(const State &other) const;
+		};
+		static constexpr size_t MaxVertices = 6 * 2048;
+
+		State state{};
+		std::vector<C4BltVertex> vertices;
+	};
+	SpriteBatch Sprites;
+	std::vector<C4BltVertex> SpriteVertices; // of the sprite that is being added
+	bool AddToSpriteBatch(C4Surface *target, const C4BltVertex *vertices, unsigned int n_vertices, const C4BltTransform *transform, GLuint base_tex, GLuint overlay_tex, GLuint normal_tex, uint32_t overlay_modulation);
+	void DrawVertices(DrawOperation op, const C4BltVertex *vertices, unsigned int n_vertices, bool has_tex, const C4ShaderCall &shader_call);
+
 	// VAO IDs currently in use.
 	std::set<unsigned int> VAOIDs;
 	std::set<unsigned int>::iterator NextVAOID;
@@ -263,7 +290,10 @@ public:
 	GLuint GetProjectionFramebuffer();
 
 	void UseProgram(GLuint prog) { if (pCurrCtx) pCurrCtx->UseProgram(prog); else glUseProgram(prog); }
-	void InvalidateProgram(GLuint prog) { if (pCurrCtx) pCurrCtx->InvalidateProgram(prog); }
+	void InvalidateProgram(GLuint prog) { FlushSprites(); if (pCurrCtx) pCurrCtx->InvalidateProgram(prog); }
+
+	// Draws the sprites collected so far.
+	void FlushSprites();
 
 	// General
 	void Clear() override;
@@ -281,7 +311,7 @@ public:
 
 	std::unique_ptr<CStdGLCtx> CreateContext(C4Window * pWindow, C4AbstractApp *pApp) override;
 	// Blit
-	void SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform, GLuint baseTex, GLuint overlayTex, GLuint normalTex, uint32_t dwOverlayModClr, StdProjectionMatrix* out_modelview);
+	void SetupMultiBlt(C4ShaderCall& call, const C4BltTransform* pTransform, GLuint baseTex, GLuint overlayTex, GLuint normalTex, uint32_t dwOverlayModClr, StdProjectionMatrix* out_modelview, bool apply_zoom = true);
 	void PerformMesh(StdMeshInstance &instance, float tx, float ty, float twdt, float thgt, uint32_t dwPlayerColor, C4BltTransform* pTransform) override;
 	void FillBG(uint32_t dwClr=0) override;
 	void BeginGlassFrame() override { Glass.BeginFrame(); }

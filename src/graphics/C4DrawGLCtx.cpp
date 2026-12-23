@@ -127,7 +127,6 @@ bool CStdGLCtx::Init(C4Window * pWindow, C4AbstractApp *)
 	    !SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0) ||
 	    !SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0))
 		return C4Application::Instance().pGL->Error(FormatString("SDL_GL_SetAttribute: %s", SDL_GetError()).c_str());
-	C4Application::Instance().pGL->Workarounds.ForceSoftwareTransform = true;
 #endif
 	// Share textures, buffers, and shaders with the main GL context for secondary windows (e.g. editor viewports)
 	auto *const gl = C4Application::Instance().pGL;
@@ -198,6 +197,7 @@ bool CStdGLCtx::Init(C4Window * pWindow, C4AbstractApp *)
 
 bool CStdGLCtx::Select(bool verbose)
 {
+	C4Application::Instance().pGL->FlushSprites();
 	if (!SDL_GL_MakeCurrent(pWindow->window, static_cast<SDL_GLContext>(ctx)))
 		return C4Application::Instance().pGL->Error(FormatString("SDL_GL_MakeCurrent: %s", SDL_GetError()).c_str());
 	SelectCommon();
@@ -216,6 +216,7 @@ void CStdGLCtx::Deselect()
 {
 	if (C4Application::Instance().pGL && C4Application::Instance().pGL->pCurrCtx == this)
 	{
+		C4Application::Instance().pGL->FlushSprites();
 		if (CurrentProgram != 0)
 		{
 			glUseProgram(0);
@@ -228,6 +229,7 @@ void CStdGLCtx::Deselect()
 
 bool CStdGLCtx::PageFlip()
 {
+	C4Application::Instance().pGL->FlushSprites();
 	if (CurrentProgram != 0)
 	{
 		glUseProgram(0);
@@ -296,6 +298,7 @@ bool CStdGLCtxQt::Init(C4Window *window, C4AbstractApp *app)
 bool CStdGLCtxQt::Select(bool verbose)
 {
 	if (!pWindow) return false;
+	C4Application::Instance().pGL->FlushSprites();
 	if (owned_context)
 	{
 		if (!owned_context->makeCurrent(surface.get()))
@@ -320,10 +323,14 @@ bool CStdGLCtxQt::Select(bool verbose)
 
 void CStdGLCtxQt::Deselect()
 {
-	if (C4Application::Instance().pGL && C4Application::Instance().pGL->pCurrCtx == this && CurrentProgram != 0)
+	if (C4Application::Instance().pGL && C4Application::Instance().pGL->pCurrCtx == this)
 	{
-		glUseProgram(0);
-		CurrentProgram = 0;
+		C4Application::Instance().pGL->FlushSprites();
+		if (CurrentProgram != 0)
+		{
+			glUseProgram(0);
+			CurrentProgram = 0;
+		}
 	}
 	if (owned_context)
 		owned_context->doneCurrent();
@@ -341,6 +348,7 @@ void CStdGLCtxQt::Deselect()
 
 bool CStdGLCtxQt::PageFlip()
 {
+	C4Application::Instance().pGL->FlushSprites();
 	if (CurrentProgram != 0)
 	{
 		glUseProgram(0);

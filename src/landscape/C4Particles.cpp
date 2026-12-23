@@ -1205,6 +1205,7 @@ void C4ParticleList::Draw(C4TargetFacet cgo, C4Object *obj)
 
 	C4Application::Instance().pDraw->DeactivateBlitModulation();
 	C4Application::Instance().pDraw->ResetBlitMode();
+	C4Application::Instance().pGL->FlushSprites();
 	
 #ifndef OC_PLATFORM_GLES
 	if (C4Application::Instance().pGL->IsGLES)

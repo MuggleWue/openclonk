@@ -8,7 +8,8 @@ Release:    1
 Group:      Amusements/Games
 License:    ISC and CC-BY and CC0 and LGPLv2+
 URL:        https://github.com/MuggleWue/openclonk
-Requires:   sailfish-version >= 5.1.0
+# The version of libstdc++ that rpmbuild finds keeps releases before SailfishOS 5.1 out.
+# The rules of the Jolla Store do not allow a dependency on sailfish-version.
 
 # For another processor than the one of this computer
 %global debug_package %{nil}

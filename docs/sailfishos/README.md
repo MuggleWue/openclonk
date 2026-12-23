@@ -51,6 +51,12 @@ screen. SDL 3 provides the window, OpenGL ES, touch and events.
   turns by 180 degrees.
 - **Gestures of the system:** a swipe from the edge of the screen leaves the game,
   as in every app.
+- **Camera and round corners:** the engine reads the place of the camera and the
+  radius of the corners from the settings of the system
+  (`/desktop/sailfish/silica/cutouts` and `rounded_corners` in dconf). Buttons
+  and menus stay clear of them, the landscape fills the whole screen.
+- **Links:** opened by the home screen (`qt_windowmanager`), as for Qt apps.
+  `xdg-open` does not work in the sandbox.
 - **Background:** the home screen reports when the app is minimized or covered. The
   game and the sound then pause, except for network games, in which others would
   have to wait.
@@ -90,6 +96,11 @@ home screen that offers `wl_shell` and an SDL 3 with Wayland.
 commands (tap, turn, minimize) and saves pictures.
 
     python3 tools/sailfishos/test/run.py build-directory/openclonk --screenshots out
+
+CI does this with the app from the package on an ARM computer, for a phone, a
+small phone and a tablet (`.github/workflows/sailfishos.yml`, screenshots in the
+artifact). With the SailfishOS SDK, `rpmvalidation` checks the package against the
+rules of the Jolla Store.
 
 ## Open
 

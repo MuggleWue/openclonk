@@ -240,6 +240,16 @@ float C4Window::GetPixelDensity()
 	return density > 0.0f ? density : 1.0f;
 }
 
+float C4Window::GetDisplayScale()
+{
+	// Lets phone screens be tested on a desktop.
+	if (const char *scale_env = std::getenv("OPENCLONK_DISPLAY_SCALE"))
+		if (const float scale = std::strtof(scale_env, nullptr); scale > 0.0f)
+			return scale;
+	const float scale = window ? SDL_GetWindowDisplayScale(window) : 0.0f;
+	return scale > 0.0f ? scale : 1.0f;
+}
+
 void C4Window::SetSize(unsigned int X, unsigned int Y)
 {
 	SDL_SetWindowSize(window, X, Y);
@@ -277,6 +287,10 @@ void C4Window::HandleSDLEvent(SDL_WindowEvent &e)
 		    && C4Application::Instance().pWindow->pSurface->Wdt == e.data1 && C4Application::Instance().pWindow->pSurface->Hgt == e.data2)
 			break;
 		C4Application::Instance().OnResolutionChanged(e.data1, e.data2);
+		break;
+	case SDL_EVENT_WINDOW_FOCUS_LOST:
+		// The system does not report the fingers lifted from now on.
+		C4Application::Instance().TouchGestures.CancelAll();
 		break;
 	default:
 		// We don't care about most events. We should care about more, though.

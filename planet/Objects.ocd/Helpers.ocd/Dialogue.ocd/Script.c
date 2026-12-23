@@ -361,7 +361,7 @@ private func MessageBox(string message, object clonk, object talker, int for_pla
 	// Use current NPC as talker if unspecified.
 	// On definition call or without talker, just show the message without a source
 	if (!talker && this != Dialogue) talker = dlg_target;
-	if (talker) message = Format("<c %x>%s:</c> %s", talker->GetColor(), talker->GetName(), message);
+	if (talker) message = Format("<c %x>%s:</c> %s", MakeColorReadable(talker->GetColor()), talker->GetName(), message);
 	var portrait;
 	if (talker) portrait = talker->~GetPortrait();
 	

@@ -27,7 +27,9 @@ global func GuiAddCloseButton(proplist menu, proplist target, string callback, p
 		Left = "100%-2em", Top = "0%+0em",
 		Right = "100%", Bottom = "0%+2em",
 		Symbol = GetDefaultCancelSymbol(),
-		BackgroundColor = {Std = 0, Hover = 0x50ffff00},
+		Margin = "0.15em",
+		Style = GUI_GlassInset | GUI_GlassRound,
+		BackgroundColor = {Std = 0x24ffffff, Hover = 0x9958a0ff},
 		OnMouseIn = GuiAction_SetTag("Hover"),
 		OnMouseOut = GuiAction_SetTag("Std"),
 		OnClick = GuiAction_Call(target, callback, parameter)

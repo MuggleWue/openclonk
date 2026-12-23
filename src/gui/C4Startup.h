@@ -95,11 +95,21 @@ public:
 class C4StartupDlg : public C4GUI::FullscreenDialog
 {
 public:
-	C4StartupDlg(const char *szTitle) : C4GUI::FullscreenDialog(szTitle, nullptr) {}
+	C4StartupDlg(const char *szTitle);
+
+	virtual bool CanLeave() { return true; } // whether the navigation rail may switch to another screen now
 
 	virtual bool SetSubscreen(const char *szToScreen) { return false; } // go to specified subdialog, e.g. a specific property sheet in the options dlg
 	virtual void OnKeyboardLayoutChanged() {}
 	virtual void OnLeagueOptionChanged() {}
+
+protected:
+	// The navigation rail is left of the client area.
+	int32_t GetMarginLeft() override;
+	int32_t GetMarginRight() override;
+	int32_t GetMarginTop() override;
+	int32_t GetMarginBottom() override;
+	bool IsTitleLeft() override { return true; }
 };
 
 class C4Startup
@@ -114,9 +124,9 @@ public:
 	enum DialogID { SDID_Main=0, SDID_ScenSel, SDID_ScenSelNetwork, SDID_NetJoin, SDID_Options, SDID_About, SDID_Legal, SDID_PlrSel, SDID_Mods, SDID_Back };
 
 private:
-	bool fInStartup{false}, fLastDlgWasBack;
+	bool fInStartup{false}, fLastDlgWasBack, fBackToMain{false};
 	static C4Startup *pInstance; // singleton instance
-	static DialogID eLastDlgID;
+	static DialogID eLastDlgID, eBackDlgID; // current dialog and the one before it
 	static std::string sSubDialog; // subdialog to go into (e.g.: property sheet in options dialog); empty for none
 	static std::string sLastPlayedScenario; // full filename of last played scenario to re-select on return
 
@@ -152,6 +162,10 @@ public:
 	static std::string TakeLastPlayedScenario();
 	void OnKeyboardLayoutChanged();
 	void OnLeagueOptionChanged(); // callback from network options dialogue: Updates settings in scenario selction
+
+	static DialogID GetCurrentID() { return eLastDlgID; }
+	static DialogID GetSection(); // entry of the navigation rail the current screen belongs to
+	void Navigate(DialogID eToDlg); // switch to one of the main screens; going back leads to the main menu then
 
 	static C4Startup *Get() { assert(pInstance); return pInstance; }
 	static C4Startup *GetIfLoaded() { return pInstance; }

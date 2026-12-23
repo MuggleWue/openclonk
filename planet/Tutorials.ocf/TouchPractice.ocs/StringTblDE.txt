@@ -1,7 +1,8 @@
-MsgTouchWelcome=Willkommen im Touch-Parcours! Tippe auf deinen Clonk, um ihn auszuwählen. Die großen Buttons unten steuern seine Aktionen; Weiter zeigt den nächsten Hinweis.
-MsgTouchMove=Halte Links oder Rechts gedrückt, um zu gehen. Probiere die kleine Stufe aus.
-MsgTouchJump=Halte Springen gedrückt, um zu springen. Du kannst gleichzeitig eine Richtung halten.
-MsgTouchDig=Berühre die Erdwand rechts zum Zielen und halte dann Graben gedrückt. Der Clonk gräbt dabei wirklich mit seiner Schaufel.
-MsgTouchDrag=Ziehe die lose Schaufel neben der Kiste mit dem Finger in die Kiste.
-MsgTouchCamera=Bewege zwei Finger gemeinsam, um die Kamera zu verschieben. Ziehe sie auseinander oder zusammen, um zu zoomen.
-MsgTouchDone=Du kannst weiter ausprobieren. Oben rechts gelangst du über Hauptmenü jederzeit zurück.
+MsgTouchMove=Lege den #move#en Daumen auf die #move#e Seite und ziehe ihn zur Seite: Dein Clonk läuft in diese Richtung, solange du hältst.
+MsgTouchJump=Ziehe den #move#en Daumen nach oben, um zu springen. Schräg nach oben springst du in diese Richtung.
+MsgTouchDig=Halte die #act#e Seite gedrückt: Dein Clonk benutzt die Schaufel und gräbt dorthin, wo dein Finger ist. Kurzes Tippen benutzt einen Gegenstand einmal.
+MsgTouchPickUp=Vor dir liegen Steine. Lass den #move#en Daumen ruhig liegen, bis dein Clonk einen Stein aufhebt.
+MsgTouchThrow=Tippe oben auf den Stein, um ihn in die Hand zu nehmen. Wische dann auf der #act#en Seite schnell in eine Richtung, um ihn zu werfen. Nach unten wischen legt ihn ab.
+MsgTouchInteract=Stelle dich an die Lore und tippe kurz auf die #move#e Seite, um sie anzufassen. So betrittst du auch Gebäude und sprichst mit anderen.
+MsgTouchContents=Tippe oben neben dem Inventar auf die Kiste. Dort räumst du Dinge um, kaufst ein und stellst etwas her. Tippe daneben, um das Menü zu schließen.
+MsgTouchFree=Geschafft! Zwei Finger verschieben und zoomen die Ansicht, tippen mit zwei Fingern ist die zweite Funktion eines Gegenstands. Oben rechts ist das Spielermenü.

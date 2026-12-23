@@ -15,7 +15,7 @@ material Loom
 
                texture_unit
                {
-                    texture Loom.png
+                    texture loom.png
                     tex_address_mode wrap
                     filtering trilinear
                }

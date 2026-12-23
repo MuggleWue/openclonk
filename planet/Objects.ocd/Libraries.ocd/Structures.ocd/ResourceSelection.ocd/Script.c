@@ -132,7 +132,7 @@ public func GetResourceSelectionMenuEntries(object clonk)
 					custom =
 					{
 						Right = "2em", Bottom = "2em",
-						BackgroundColor = {Std = 0, OnHover = 0x50ff0000},
+						BackgroundColor = {Std = 0, OnHover = GUI_Glass_Selected},
 						Priority = index,
 						image =  {Priority = 1, Symbol = resource},
 						icon =   {Priority = 2, Right = "1em", Top = "1em", Symbol = icon_type, GraphicsName = icon_gfx},

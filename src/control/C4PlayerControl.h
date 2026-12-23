@@ -18,6 +18,9 @@
 #ifndef INC_C4PlayerControl
 #define INC_C4PlayerControl
 
+#include <initializer_list>
+#include <optional>
+
 #include "gui/C4KeyboardInput.h"
 #include "c4group/C4LangStringTable.h"
 #include "object/C4Id.h"
@@ -345,6 +348,8 @@ private:
 	C4PlayerControlRecentKeyList RecentKeys;           // keys pressed recently; for combinations
 	C4PlayerControlRecentKeyList DownKeys;         // keys currently held down
 	bool IsCursorPosRequested{false};                     // set to true when a SendCursorPos-control had been issued
+	std::optional<C4KeyEventData> TouchPosition;     // where the player points at with touch control
+	bool TouchAiming{false};
 
 public:
 	// sync values
@@ -430,6 +435,16 @@ public:
 
 	// mouse input
 	bool DoMouseInput(uint8_t mouse_id, int32_t mouseevent, float game_x, float game_y, float gui_x, float gui_y, uint32_t flags);
+
+	// Input from gestures: sends controls by name, without any key. The first control
+	// that is handled hides the following ones, like for several controls on one key.
+	// Returns whether any of them is enabled.
+	bool SendControls(std::initializer_list<const char *> control_names, ControlState state);
+	// Position for all following controls that need one.
+	void SetTouchPosition(int32_t game_x, int32_t game_y, int32_t gui_x, int32_t gui_y);
+	// While set, the position is sent as aim once per control frame.
+	void SetTouchAiming(bool aiming) { TouchAiming = aiming; }
+	bool IsControlEnabled(const char *control_name) const;
 
 	// control enable/disable
 	bool SetControlDisabled(int ctrl, bool is_disabled) { return Sync.SetControlDisabled(ctrl, is_disabled); }

@@ -1415,6 +1415,8 @@ void C4PlayerControl::Clear()
 	DownKeys.clear();
 	Sync.Clear();
 	IsCursorPosRequested = false;
+	TouchPosition.reset();
+	TouchAiming = false;
 }
 
 void C4PlayerControl::RegisterKeyset(int32_t iPlr, C4PlayerControlAssignmentSet *pKeyset)
@@ -1478,8 +1480,59 @@ bool C4PlayerControl::DoMouseInput(uint8_t mouse_id, int32_t mouseevent, float g
 	return result;
 }
 
+bool C4PlayerControl::IsControlEnabled(const char *control_name) const
+{
+	const int32_t control = ControlDefs.GetControlIndexByIdentifier(control_name);
+	const C4PlayerControlDef *def = ControlDefs.GetControlByIndex(control);
+	return def && def->IsValid() && !Sync.IsControlDisabled(control);
+}
+
+bool C4PlayerControl::SendControls(std::initializer_list<const char *> control_names, ControlState state)
+{
+	C4KeyEventData data;
+	data.iStrength = state == CONS_Up ? 0 : 100;
+	int32_t x, y, game_x, game_y;
+	if (GetCurrentPlayerCursorPos(&x, &y, &game_x, &game_y))
+	{
+		data.vp_x = x; data.vp_y = y;
+		data.game_x = game_x; data.game_y = game_y;
+		CaptureWrapCenter(iPlr, data);
+	}
+	std::unique_ptr<C4ControlPlayerControl> packet;
+	bool any = false;
+	for (const char *name : control_names)
+	{
+		if (!IsControlEnabled(name)) continue;
+		const int32_t control = ControlDefs.GetControlIndexByIdentifier(name);
+		const C4PlayerControlDef *def = ControlDefs.GetControlByIndex(control);
+		if (state != CONS_Down && !def->IsHoldKey()) continue;
+		any = true;
+		if (def->IsSendCursorPos()) IsCursorPosRequested = true;
+		if (def->IsAsync() && !packet)
+		{
+			if (ExecuteControl(control, state, data, C4PlayerControlAssignment::CTM_Default, false, false)) return true;
+			continue;
+		}
+		if (!packet) packet = std::make_unique<C4ControlPlayerControl>(iPlr, state, data);
+		packet->AddControl(control, C4PlayerControlAssignment::CTM_Default);
+	}
+	if (packet) C4Game::Active().Input.Add(CID_PlrControl, std::move(packet));
+	return any;
+}
+
+void C4PlayerControl::SetTouchPosition(int32_t game_x, int32_t game_y, int32_t gui_x, int32_t gui_y)
+{
+	TouchPosition = C4KeyEventData(100, game_x, game_y, gui_x, gui_y);
+}
+
 bool C4PlayerControl::GetCurrentPlayerCursorPos(int32_t *x_out, int32_t *y_out, int32_t *game_x_out, int32_t *game_y_out)
 {
+	if (TouchPosition && C4Application::Instance().TouchGestures.IsActive())
+	{
+		*x_out = TouchPosition->vp_x; *y_out = TouchPosition->vp_y;
+		*game_x_out = TouchPosition->game_x; *game_y_out = TouchPosition->game_y;
+		return true;
+	}
 	// prefer mouse position if this is a mouse control
 	if (pControlSet && pControlSet->HasMouse())
 	{
@@ -1511,6 +1564,7 @@ bool C4PlayerControl::GetCurrentPlayerCursorPos(int32_t *x_out, int32_t *y_out, 
 
 void C4PlayerControl::PrepareInput()
 {
+	if (TouchAiming) SendControls({"Aim"}, CONS_Down);
 	if (IsCursorPosRequested)
 	{
 		int32_t x, y, game_x, game_y;

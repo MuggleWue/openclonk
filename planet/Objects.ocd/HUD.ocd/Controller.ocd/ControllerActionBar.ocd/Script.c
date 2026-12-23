@@ -1,17 +1,15 @@
 /**
 	ControllerActionBar
 
-	Shows a small preview next to the crew portraits of what happens on CON_Interact.
+	Shows a small preview at the bottom of the screen of what happens on CON_Interact.
 
 	@authors Zapper, Clonkonaut
 */
 
 // HUD margin and size in tenths of em.
-// !!! Does also use the following constants from ControllerCrewBar.ocd:
-// GUI_Controller_CrewBar_IconSize
-// GUI_Controller_CrewBar_IconMargin
-// GUI_Controller_CrewBar_CursorSize
-// GUI_Controller_CrewBar_CursorMargin
+static const GUI_Controller_ActionBar_Width = 150;
+static const GUI_Controller_ActionBar_Height = 32;
+static const GUI_Controller_ActionBar_Margin = 5;
 
 // !!! Does also use all the ACTIONTYPE_* constants from ClonkControl.ocd
 
@@ -26,71 +24,69 @@ local actionbar_gui_id;
 
 func AssembleActionBar()
 {
-	// Calculate margin + width of crew portraits
-	var icon_margin = GUI_Controller_CrewBar_CursorMargin +
-	                  GUI_Controller_CrewBar_CursorSize +
-	                  GUI_Controller_CrewBar_IconMargin +
-	                  GUI_Controller_CrewBar_IconSize +
-	                  GUI_Controller_CrewBar_IconMargin;
-	var icon_size = icon_margin + GUI_Controller_CrewBar_IconSize;
+	var bottom = GUI_Controller_ActionBar_Margin;
+	var top = bottom + GUI_Controller_ActionBar_Height;
 
 	return
 	{
 		Target = this,
 		Player = NO_OWNER, // will be shown only if there is an interaction possible, e.g. standing in front of a vehicle
-		Style = GUI_Multiple | GUI_NoCrop | GUI_IgnoreMouse,
-		Left = ToEmString(icon_margin),
-		Right = ToEmString(icon_size),
-		Top = ToEmString(GUI_Controller_CrewBar_IconMargin),
-		Bottom = ToEmString(GUI_Controller_CrewBar_IconMargin + GUI_Controller_CrewBar_IconSize),
-		Symbol = Icon_Menu_RectangleRounded,
+		Style = GUI_Multiple | GUI_NoCrop | GUI_Glass | GUI_TouchOnly,
+		BackgroundColor = GUI_Glass_Tint,
+		Left = Format("50%%%s", ToEmString(-GUI_Controller_ActionBar_Width / 2)),
+		Right = Format("50%%%s", ToEmString(GUI_Controller_ActionBar_Width / 2)),
+		Top = Format("100%%%s", ToEmString(-top)),
+		Bottom = Format("100%%%s", ToEmString(-bottom)),
 		Priority = 1,
-		key =// the interaction key
-		{
-			Target = this,
-			Style = GUI_NoCrop | GUI_TextHCenter | GUI_TextBottom,
-			Left = "-50%",
-			Right = "150%",
-			Top = ToEmString(-6),
-			Bottom = ToEmString(4),
-			Text = Format("<c dddd00>[%s]</c>", GetPlayerControlAssignment(GetOwner(), CON_Interact, true)),
-			Priority = 2
-		},
+		OnClick = GuiAction_Call(this, "OnActionBarClick"),
 		symbol =// the object to interact with
 		{
 			Target = this,
+			Left = "0.4em",
+			Right = "3em",
+			Top = "0.3em",
+			Bottom = "100%-0.3em",
 			Symbol = nil,
 			Priority = 3
 		},
 		icon =// small icon visualising the action
 		{
 			Target = this,
-			Style = GUI_NoCrop,
-			Left = "50%",
-			Top = "50%",
+			Left = "1.9em",
+			Right = "3.3em",
+			Top = "100%-1.6em",
+			Bottom = "100%-0.2em",
 			Symbol = nil,
 			Priority = 4
 		},
 		text =// interaction description
 		{
 			Target = this,
-			Style = GUI_NoCrop | GUI_TextHCenter,
-			Left = "-50%",
-			Right = "150%",
-			Top = ToEmString(GUI_Controller_CrewBar_IconSize - 5),
-			Bottom = ToEmString(GUI_Controller_CrewBar_IconMargin + GUI_Controller_CrewBar_IconSize + 15),
+			Style = GUI_TextVCenter,
+			Left = "3.6em",
+			Right = "100%-2em",
 			Text = "",
 			Priority = 5
+		},
+		key =// the interaction key
+		{
+			Target = this,
+			Scale = 80,
+			Style = GUI_TextRight | GUI_TextBottom,
+			Right = "100%-0.5em",
+			Bottom = "100%-0.2em",
+			Text = this->GetControlLabel(CON_Interact),
+			Priority = 2
 		},
 		plus =// shown if there are multiple interactions
 		{
 			Target = this,
 			Player = NO_OWNER,
 			ID = 1,
-			Style = GUI_NoCrop,
-			Left = ToEmString(GUI_Controller_CrewBar_IconSize / 2),
-			Right = ToEmString(GUI_Controller_CrewBar_IconSize * 3 / 2),
-			Bottom = ToEmString(GUI_Controller_CrewBar_IconSize / 2),
+			Left = "100%-1.7em",
+			Right = "100%-0.4em",
+			Top = "0.3em",
+			Bottom = "1.6em",
 			Symbol = Icon_Number,
 			GraphicsName = "PlusGreen",
 			Priority = 6
@@ -162,6 +158,12 @@ public func SetCurrentInteraction(proplist interaction)
 public func GetCurrentInteraction()
 {
 	return current_interaction;
+}
+
+// Touching the display does what it shows
+public func OnActionBarClick()
+{
+	if (current_interaction) this->TapControl(CON_Interact);
 }
 
 /* Timer */

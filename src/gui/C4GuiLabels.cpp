@@ -140,19 +140,23 @@ namespace C4GUI
 	{
 		// draw wood
 		if (MenuDesign::IsEnabled(this))
-			MenuDesign::DrawPanel(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,
-			                      MenuDesign::ButtonSecondary, MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
+		{
+			// the title lies on the glass of the dialog, set apart by a fine line
+			const float x = cgo.TargetX + rcBounds.x + 10, y = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
+			C4Application::Instance().pDraw->DrawBoxFade(cgo.Surface, x, y, rcBounds.Wdt - 20, 1, MenuDesign::SpecularSoft, MenuDesign::SpecularSoft, MenuDesign::SpecularSoft, MenuDesign::SpecularSoft, nullptr);
+		}
 		else
 			DrawBar(cgo, C4Application::Instance().GraphicsResource.barCaption);
 		// draw symbol
 		if (fctIcon.Surface)
 		{
-			C4Facet cgoSymbol(cgo.Surface, cgo.TargetX + rcBounds.x + 1, cgo.TargetY + rcBounds.y + 1, rcBounds.Hgt-2, rcBounds.Hgt-2);
+			const int32_t iPad = MenuDesign::IsEnabled(this) ? rcBounds.Hgt / 6 : 1;
+			C4Facet cgoSymbol(cgo.Surface, cgo.TargetX + rcBounds.x + iPad, cgo.TargetY + rcBounds.y + iPad, rcBounds.Hgt-2*iPad, rcBounds.Hgt-2*iPad);
 			fctIcon.Draw(cgoSymbol);
 		}
 		// calculations for automatic scrolling
 		int32_t iXOff = 0;
-		if (iAlign == ALeft) iXOff += 5;
+		if (iAlign == ALeft) iXOff += MenuDesign::IsEnabled(this) && !fctIcon.Surface ? 18 : 5;
 		if (iAutoScrollDelay)
 		{
 			C4TimeMilliseconds tNow = C4TimeMilliseconds::Now();
@@ -321,7 +325,7 @@ namespace C4GUI
 			                      MenuDesign::ButtonSecondary, MenuDesign::Stroke, std::min(8.0f, rcBounds.Hgt / 3.0f));
 			if (iProgressWdt > 0)
 				MenuDesign::DrawPanel(cgo.Surface, x0 + 2, y0 + 2, iProgressWdt, rcBounds.Hgt - 4,
-				                      0x664f46e5, 0x00000000, std::min(5.0f, (rcBounds.Hgt - 4) / 3.0f));
+				                      MenuDesign::Selection, 0x00000000, std::min(5.0f, (rcBounds.Hgt - 4) / 3.0f));
 		}
 		else
 		{

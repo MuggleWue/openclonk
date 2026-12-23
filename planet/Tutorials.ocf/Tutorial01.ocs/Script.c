@@ -282,9 +282,9 @@ protected func InitializePlayer(int plr)
 	
 	// Create tutorial guide, add messages, show first.
 	guide = CreateObjectAbove(TutorialGuide, 0, 0, plr);
-	guide->AddGuideMessage(Format("$MsgTutorialWelcome$", control_keys));
-	guide->AddGuideMessage("$MsgTutorialHUD$");
-	guide->AddGuideMessage(Format("$MsgTutorialFollowFriend$", left, right, jump));
+	guide->AddGuideMessage(Format("$MsgTutorialWelcome$", control_keys), "$MsgTutorialWelcomeTouch$");
+	guide->AddGuideMessage("$MsgTutorialHUD$", "$MsgTutorialHUDTouch$");
+	guide->AddGuideMessage(Format("$MsgTutorialFollowFriend$", left, right, jump), "$MsgTutorialFollowFriendTouch$");
 	guide->ShowGuideMessage(0);
 	AddEffect("TutorialScale", nil, 100, 2);
 	return;
@@ -374,7 +374,7 @@ global func FxTutorialScaleTimer(object target, proplist effect, int timer)
 			RemoveEffect("TutorialIntro*");
 		var up = GetPlayerControlAssignment(plr, CON_Up, true, true);
 		var down = GetPlayerControlAssignment(plr, CON_Down, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialScaleWall$", up, down));
+		guide->AddGuideMessage(Format("$MsgTutorialScaleWall$", up, down), "$MsgTutorialScaleWallTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialHangle", nil, 100, 2);
 		return FX_Execute_Kill;
@@ -389,7 +389,7 @@ global func FxTutorialHangleTimer(object target, proplist effect, int timer)
 	{
 		var plr = clonk->GetOwner();
 		var down = GetPlayerControlAssignment(plr, CON_Down, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialHangle$", down));
+		guide->AddGuideMessage(Format("$MsgTutorialHangle$", down), "$MsgTutorialHangleTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialJump", nil, 100, 2);
 		return FX_Execute_Kill;
@@ -420,7 +420,7 @@ global func FxTutorialSwimmingTimer(object target, proplist effect, int timer)
 		var up = GetPlayerControlAssignment(plr, CON_Up, true, true);
 		var down = GetPlayerControlAssignment(plr, CON_Down, true, true);
 		var control_keys = Format("[%s] [%s] [%s] [%s]", up, left, down, right);
-		guide->AddGuideMessage(Format("$MsgTutorialSwimming$", control_keys));
+		guide->AddGuideMessage(Format("$MsgTutorialSwimming$", control_keys), "$MsgTutorialSwimmingTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialDiving", nil, 100, 2);
 		return FX_Execute_Kill;

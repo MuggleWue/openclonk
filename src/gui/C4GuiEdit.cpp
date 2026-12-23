@@ -571,7 +571,7 @@ namespace C4GUI
 			pFont->GetTextExtent(DrawText.substr(0, iSelEnd).c_str(), iSelX2, h, false);
 			iSelX1 -= iXScroll; iSelX2 -= iXScroll;
 			// draw selection box around it
-			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcClientRect.x+iSelX1,cgo.TargetY+iY0,rcClientRect.x+iSelX2-1+cgo.TargetX,iY0+iHgt-1+cgo.TargetY,MenuDesign::IsEnabled(this) ? 0x664f46e5 : 0x7f7f7f00);
+			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, cgo.TargetX+rcClientRect.x+iSelX1,cgo.TargetY+iY0,rcClientRect.x+iSelX2-1+cgo.TargetX,iY0+iHgt-1+cgo.TargetY,MenuDesign::IsEnabled(this) ? MenuDesign::Selection : 0x7f7f7f00);
 		}
 		// draw edit text
 		C4Application::Instance().pDraw->TextOut(DrawText.c_str(), *pFont, 1.0f, cgo.Surface, rcClientRect.x + cgo.TargetX - iXScroll, iY0 + cgo.TargetY - 1, MenuDesign::TextColor(dwFontClr, this), ALeft, false);

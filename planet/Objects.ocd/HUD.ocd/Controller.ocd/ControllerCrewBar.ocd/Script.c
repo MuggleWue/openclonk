@@ -1,7 +1,7 @@
 /**
 	Controller Crew Bar
 
-	Displays crew members in the top left corner.
+	Displays the selected and the next crew member as cards in the top left corner.
 
 	@authors Maikel, Clonkonaut
 */
@@ -22,24 +22,18 @@
 	See IssueWarning()
 */
 
-/*
-	crew_displays contains an array of proplists with the following attributes:
-		ID: submenu ID. Unique in combination with the target == this
-		shown: If the menu is currently shown
-	#### currently not in use
-*/
-
 // HUD margin and size in tenths of em.
-static const GUI_Controller_CrewBar_IconSize = 30; // Used by the next clonk display + 1em for the bars (health, breath)
-static const GUI_Controller_CrewBar_IconMargin = 6;
-static const GUI_Controller_CrewBar_CursorSize = 40; // Cursor size is bigger
-static const GUI_Controller_CrewBar_CursorMargin = 3;
-static const GUI_Controller_CrewBar_BarSize = 3;
-static const GUI_Controller_CrewBar_BarMargin = 3;
+static const GUI_Controller_CrewBar_Margin = 4; // distance to the screen border and between the cards
+static const GUI_Controller_CrewBar_CursorWidth = 105; // card of the selected clonk
+static const GUI_Controller_CrewBar_CursorSize = 40;
+static const GUI_Controller_CrewBar_NextWidth = 85; // card of the next clonk
+static const GUI_Controller_CrewBar_IconSize = 27;
+static const GUI_Controller_CrewBar_BarTop = 17; // first bar below the name
+static const GUI_Controller_CrewBar_BarSize = 5;
+static const GUI_Controller_CrewBar_BarMargin = 2;
 
 local crew_bars;
 local crew_warnings;
-//local crew_displays;
 
 // To not have magic numbers
 local crew_health_bar;
@@ -66,229 +60,187 @@ local crew_info_id;
 
 func AssembleCrewBar()
 {
-	var cursor_margin = GUI_Controller_CrewBar_CursorMargin;
-	var cursor_size = cursor_margin + GUI_Controller_CrewBar_CursorSize;
-
-	var next_margin = cursor_size + GUI_Controller_CrewBar_IconMargin;
-	var next_size = next_margin + GUI_Controller_CrewBar_IconSize;
-	var next_y_margin = GUI_Controller_CrewBar_IconMargin;
-	var next_y_size = next_y_margin + GUI_Controller_CrewBar_IconSize;
+	var margin = GUI_Controller_CrewBar_Margin;
+	var next_y = 2 * margin + GUI_Controller_CrewBar_CursorSize;
+	var next_y_end = next_y + GUI_Controller_CrewBar_IconSize;
+	var next_x_end = margin + GUI_Controller_CrewBar_NextWidth;
 
 	crew_cursor_id = 1;
 	crew_next_id = 10;
 	crew_warning_id = 20;
 
-	// --- WARNING ---
-	// Crew plus menu and crew info menu will probably be removed!
-	// Hereby marked deprecated!
-
+	// Opens the list of all crew members
 	crew_plus_menu =
 	{
 		Target = this,
 		Player = GetOwner(),
-		Style = GUI_NoCrop | GUI_Multiple,
-		Left = ToEmString(next_margin + GUI_Controller_CrewBar_IconSize / 2),
-		Right = ToEmString(next_margin + GUI_Controller_CrewBar_IconSize * 3 / 2),
-		Top = ToEmString(next_y_margin),
-		Bottom = ToEmString(next_y_size - GUI_Controller_CrewBar_IconSize / 2),
-		Symbol = Icon_Number,
-		GraphicsName = "PlusGreen",
+		Style = GUI_Multiple | GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
+		Left = ToEmString(next_x_end + margin),
+		Right = ToEmString(next_x_end + margin + GUI_Controller_CrewBar_IconSize),
+		Top = ToEmString(next_y),
+		Bottom = ToEmString(next_y_end),
 		Priority = 10,
-		OnClick = GuiAction_Call(this, "OpenCrewInfo")
+		OnClick = GuiAction_Call(this, "OpenCrewInfo"),
+		count = { Style = GUI_TextHCenter | GUI_TextVCenter, Text = "" }
 	};
 
 	crew_info_menu =
 	{
 		Target = this,
-		Style = GUI_NoCrop | GUI_Multiple | GUI_FitChildren,
-		Left = ToEmString(next_margin),
-		Right = ToEmString(next_margin + GUI_Controller_CrewBar_IconSize),
-		Top = ToEmString(next_y_size + GUI_Controller_CrewBar_IconMargin*2),
-		Decoration = GUI_MenuDecoInventoryHeader,
+		Player = GetOwner(),
+		Style = GUI_Multiple | GUI_FitChildren | GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
+		Left = ToEmString(margin),
+		Right = ToEmString(margin + 120),
+		Top = ToEmString(next_y_end + margin),
+		Bottom = ToEmString(next_y_end + margin + 30),
 		Priority = 11
 	};
-
-	// --- SEE WARNING ABOVE ---
 
 	return
 	{
 		Target = this,
 		ID = 1,
-		Style = GUI_Multiple | GUI_NoCrop | GUI_IgnoreMouse,
+		Style = GUI_Multiple | GUI_NoCrop | GUI_TouchOnly,
 		cursor =
 		{
 			Target = this,
 			Player = NO_OWNER, // will be shown once a crew member is recruited
 			ID = crew_cursor_id,
-			Style = GUI_NoCrop,
-			Left = ToEmString(cursor_margin),
-			Right = ToEmString(cursor_size),
-			Top = ToEmString(cursor_margin),
-			Bottom = Format("100%%%s", ToEmString(-cursor_margin)),
-			portrait =
-			{
-				Target = this,
-				Style = GUI_NoCrop,
-				Left = "0%",
-				Right = "100%",
-				Top = "0%",
-				Bottom = ToEmString(cursor_size),
-				frame =
-				{
-					Target = this,
-					Symbol = GUI_Controller_CrewBar,
-					GraphicsName = "Selected",
-					Priority = 2
-				},
-				picture = // Also the name
-				{
-					Target = this,
-					Style = GUI_TextHCenter | GUI_TextBottom,
-					Priority = 3
-				},
-				rank =
-				{
-					Target = this,
-					Style = GUI_NoCrop,
-					Right = ToEmString(cursor_size / 6),
-					Bottom = ToEmString(cursor_size / 6),
-					Symbol = Icon_Rank,
-					Priority = 5,
-					grade = {
-						Target = this,
-						Left = "-20%",
-						Right = "80%",
-						Top = "-20%",
-						Bottom = "80%",
-						Symbol = Icon_Rank,
-						Priority = 6
-					}
-				},
-				heart =
-				{
-					Target = this,
-					Player = NO_OWNER,
-					ID = crew_cursor_id + 1,
-					Margin = ["5%"],
-					Symbol = CrewHealIcon().Symbol,
-					GraphicsName = CrewHealIcon().GraphicsName,
-					Priority = 7
-				}
-			}
+			Style = GUI_NoCrop | GUI_Glass,
+			BackgroundColor = GUI_Glass_Tint,
+			Left = ToEmString(margin),
+			Right = ToEmString(margin + GUI_Controller_CrewBar_CursorWidth),
+			Top = ToEmString(margin),
+			Bottom = ToEmString(margin + GUI_Controller_CrewBar_CursorSize),
+			OnClick = GuiAction_Call(this, "OnCrewCursorClick"),
+			portrait = CrewCardPortrait(GUI_Controller_CrewBar_CursorSize, crew_cursor_id + 1)
 		},
 		next_clonk =
 		{
 			Target = this,
 			Player = NO_OWNER, // will be shown once at least two crew members are recruited
 			ID = crew_next_id,
-			Style = GUI_NoCrop,
-			Left = ToEmString(next_margin),
-			Right = ToEmString(next_size),
-			Top = ToEmString(next_y_margin),
-			Bottom = ToEmString(next_y_size),
-			portrait =
-			{
-				Target = this,
-				Style = GUI_NoCrop,
-				frame =
-				{
-					Target = this,
-					Symbol = GUI_Controller_CrewBar,
-					Priority = 2
-				},
-				picture = // Also the name
-				{
-					Target = this,
-					Style = GUI_TextHCenter | GUI_TextBottom,
-					Priority = 3
-				},
-				rank =
-				{
-					Target = this,
-					Style = GUI_NoCrop,
-					Right = ToEmString(GUI_Controller_CrewBar_IconSize / 6),
-					Bottom = ToEmString(GUI_Controller_CrewBar_IconSize / 6),
-					Symbol = Icon_Rank,
-					Priority = 5,
-					grade = {
-						Target = this,
-						ID = 7,
-						Left = "-20%",
-						Right = "80%",
-						Top = "-20%",
-						Bottom = "80%",
-						Symbol = Icon_Rank,
-						Priority = 6
-					}
-				},
-				heart =
-				{
-					Target = this,
-					Player = NO_OWNER,
-					ID = crew_next_id + 1,
-					Margin = ["5%"],
-					Symbol = CrewHealIcon().Symbol,
-					GraphicsName = CrewHealIcon().GraphicsName,
-					Priority = 7
-				}
-			},
-			health =
-			{
-				Target = this,
-				ID = crew_next_id + 2,
-				Style = GUI_NoCrop,
-				Top = "100%+0.2em",
-				Bottom = "100%+0.45em",
-				BackgroundColor = RGB(40, 40, 40),
-				Priority = 7,
-				fill =
-				{
-					Target = this,
-					Style = GUI_NoCrop,
-					Margin = ["0em", "0.1em"],
-					BackgroundColor = RGB(160, 0, 0),
-					Priority = 8
-				},
-				text =
-				{
-					Target = this,
-					Top = "-0.5em",
-					Bottom = "0.5em",
-					Style = GUI_TextHCenter | GUI_TextVCenter,
-					Text = "",
-					Priority = 9
-				}
-			},
-			breath =
-			{
-				Target = this,
-				Player = NO_OWNER,
-				ID = crew_next_id + 3,
-				Top = "100%+0.6em",
-				Bottom = "100%+0.85em",
-				BackgroundColor = RGB(40, 40, 40),
-				Priority = 7,
-				fill =
-				{
-					Target = this,
-					Style = GUI_NoCrop,
-					Margin = ["0em", "0.1em"],
-					BackgroundColor = RGB(0, 160, 160),
-					Priority = 8
-				}
-			}
+			Style = GUI_NoCrop | GUI_Glass,
+			BackgroundColor = GUI_Glass_Tint,
+			Left = ToEmString(margin),
+			Right = ToEmString(next_x_end),
+			Top = ToEmString(next_y),
+			Bottom = ToEmString(next_y_end),
+			OnClick = GuiAction_Call(this, "OnCrewNextClick"),
+			portrait = CrewCardPortrait(GUI_Controller_CrewBar_IconSize, crew_next_id + 1),
+			health = CrewCardBar(crew_next_id + 2, GUI_Controller_CrewBar_IconSize, 14, RGB(255, 90, 80)),
+			breath = CrewCardBar(crew_next_id + 3, GUI_Controller_CrewBar_IconSize, 20, RGB(80, 200, 255))
 		},
 		warning =// Displays warning signals for additional crew members
 		{
 			Target = this,
 			Player = GetOwner(), // content will be added whenever something happens to a crew members not displayed
 			ID = crew_warning_id,
-			Style = GUI_NoCrop,
-			Left = ToEmString(next_margin),
-			Right = ToEmString(next_size),
-			Top = ToEmString(next_y_size + GUI_Controller_CrewBar_IconMargin*2),
-			Bottom = ToEmString(next_y_size + GUI_Controller_CrewBar_IconMargin*2 + 20),
+			Style = GUI_NoCrop | GUI_IgnoreMouse,
+			Left = ToEmString(margin),
+			Right = ToEmString(margin + GUI_Controller_CrewBar_CursorWidth),
+			Top = ToEmString(next_y_end + margin),
+			Bottom = ToEmString(next_y_end + margin + 20),
 			Priority = 10
+		}
+	};
+}
+
+// Picture, name and rank of a crew member: the left side of its card and the line above the bars.
+private func CrewCardPortrait(int size, int heart_id)
+{
+	return
+	{
+		Target = this,
+		Style = GUI_NoCrop | GUI_IgnoreMouse,
+		picture =
+		{
+			Target = this,
+			Left = "0.2em",
+			Right = ToEmString(size - 4),
+			Top = "0.2em",
+			Bottom = "100%-0.2em",
+			Priority = 3
+		},
+		name =
+		{
+			Target = this,
+			Left = ToEmString(size),
+			Right = "100%-2em",
+			Top = "0.25em",
+			Bottom = "1.35em",
+			Style = GUI_TextLeft,
+			Text = "",
+			Priority = 3
+		},
+		rank =
+		{
+			Target = this,
+			Style = GUI_NoCrop,
+			Left = "0.2em",
+			Right = "1.1em",
+			Top = "0.2em",
+			Bottom = "1.1em",
+			Symbol = Icon_Rank,
+			Priority = 5,
+			grade = {
+				Target = this,
+				Left = "-20%",
+				Right = "80%",
+				Top = "-20%",
+				Bottom = "80%",
+				Symbol = Icon_Rank,
+				Priority = 6
+			}
+		},
+		heart =
+		{
+			Target = this,
+			Player = NO_OWNER,
+			ID = heart_id,
+			Left = "0.4em",
+			Right = ToEmString(size - 6),
+			Top = "0.4em",
+			Bottom = "100%-0.4em",
+			Symbol = CrewHealIcon().Symbol,
+			GraphicsName = CrewHealIcon().GraphicsName,
+			Priority = 7
+		}
+	};
+}
+
+// A bar on a card. The value is shown in the line of the name.
+private func CrewCardBar(int bar_id, int left, int top, int color)
+{
+	return
+	{
+		Target = this,
+		Player = NO_OWNER,
+		Style = GUI_NoCrop | GUI_GlassInset | GUI_GlassRound | GUI_IgnoreMouse,
+		BackgroundColor = GUI_Glass_Track,
+		ID = bar_id,
+		Left = ToEmString(left),
+		Right = "100%-0.5em",
+		Top = ToEmString(top),
+		Bottom = ToEmString(top + GUI_Controller_CrewBar_BarSize),
+		Priority = 7,
+		fill =
+		{
+			Target = this,
+			Style = GUI_GlassInset | GUI_GlassRound,
+			BackgroundColor = color,
+			Priority = 1
+		},
+		text =
+		{
+			Target = this,
+			Style = GUI_NoCrop | GUI_TextRight,
+			Top = ToEmString(3 - top),
+			Bottom = "0em",
+			Text = "",
+			Priority = 2
 		}
 	};
 }
@@ -296,11 +248,11 @@ func AssembleCrewBar()
 func AddCrewBars()
 {
 	// Health bar
-	crew_health_bar = AddCrewBar(RGB(160, 0, 0));
+	crew_health_bar = AddCrewBar(RGB(255, 90, 80));
 	// Magic bar
-	crew_magic_bar = AddCrewBar(RGB(75, 75, 160));
+	crew_magic_bar = AddCrewBar(RGB(150, 120, 255));
 	// Breath bar
-	crew_breath_bar = AddCrewBar(RGB(0, 160, 160));
+	crew_breath_bar = AddCrewBar(RGB(80, 200, 255));
 }
 
 func CrewRecruitmentIcon()
@@ -339,7 +291,6 @@ private func Construction()
 {
 	crew_bars = [];
 	crew_warnings = [];
-//	crew_displays = [];
 
 	crew_gui_menu = AssembleCrewBar();
 
@@ -543,81 +494,6 @@ public func OnCrewMagicChange(object clonk, int change)
 
 /* Display */
 
-// Add a new crew member to the mini displays
-// Unused for now, but we might want this in the future
-
-/*
-private func AddCrewDisplay(object clonk)
-{
-	var crew_index = 0;
-	while (GetCrew(GetOwner(), crew_index) != clonk && crew_index < GetCrewCount(GetOwner()))
-		crew_index++;
-	// Something went wrong
-	if (GetCrew(GetOwner(), crew_index) != clonk) return;
-
-	var crew_margin = GUI_Controller_CrewBar_CursorMargin + GUI_Controller_CrewBar_CursorSize + GUI_Controller_CrewBar_IconMargin;
-	var crew_top = GUI_Controller_CrewBar_IconMargin*2 + GUI_Controller_CrewBar_IconSize + 5;
-
-	var new_display =
-	{
-		ID = 1000 + crew_index,
-		shown = false
-	};
-	crew_displays[crew_index] = new_display;
-
-	var health_phys = clonk->~GetMaxEnergy();
-	var health_val = 0;
-	if (health_phys)
-	{
-		health_val = 1000 * clonk->GetEnergy() / health_phys;
-	}
-
-	crew_gui_menu[Format("crew%d", crew_index)] =
-	{
-		Target = this,
-		Player = NO_OWNER,
-		ID = new_display.ID,
-		Style = GUI_NoCrop,
-		Left = ToEmString(crew_margin),
-		Top = ToEmString(crew_top),
-		Bottom = ToEmString(crew_top + 10),
-		health =
-		{
-			Target = this,
-			Style = GUI_NoCrop,
-			Right = ToEmString(GUI_Controller_CrewBar_IconSize),
-			Top = "0.2em",
-			Bottom = "0.45em",
-			BackgroundColor = RGB(40, 40, 40),
-			Priority = 7,
-			fill =
-			{
-				Target = this,
-				Style = GUI_NoCrop,
-				Right = ToPercentString(health_val),
-				BackgroundColor = RGB(160, 0, 0),
-				Priority = 1
-			},
-			text =
-			{
-				Target = this,
-				Style = GUI_TextHCenter,
-				Text = Format("<c dddd00>%d</c>", clonk->GetEnergy()),
-				Priority = 2
-			}
-		},
-		name =
-		{
-			Target = this,
-			Left = ToEmString(GUI_Controller_CrewBar_IconSize),
-			Style = GUI_TextLeft,
-			Text = clonk->GetName()
-		}
-	};
-	GuiUpdate(crew_gui_menu, crew_gui_id);
-	UpdateCrewDisplay();
-}*/
-
 // Update everything
 private func UpdateCrewDisplay()
 {
@@ -643,7 +519,10 @@ private func UpdateCrewDisplay()
 			{
 				picture =
 				{
-					Symbol = cursor,
+					Symbol = cursor
+				},
+				name =
+				{
 					Text = cursor->GetName()
 				},
 				rank =
@@ -727,7 +606,10 @@ private func UpdateCrewDisplay()
 			{
 				picture =
 				{
-					Symbol = next_clonk,
+					Symbol = next_clonk
+				},
+				name =
+				{
 					Text = next_clonk->GetName()
 				},
 				rank =
@@ -748,7 +630,7 @@ private func UpdateCrewDisplay()
 				},
 				text =
 				{
-					Text = Format("<c dddd00>%d</c>", next_clonk->GetEnergy())
+					Text = Format("%d", next_clonk->GetEnergy())
 				}
 			},
 			breath =
@@ -775,55 +657,39 @@ private func UpdateCrewDisplay()
 	// More crew members? Show plus sign
 	if (GetCrewCount(GetOwner()) > 2)
 	{
+		crew_plus_menu.count.Text = Format("+%d", GetCrewCount(GetOwner()) - 2);
 		if (!crew_plus_id)
 			crew_plus_id = GuiOpen(crew_plus_menu);
+		else
+			GuiUpdate(crew_plus_menu, crew_plus_id);
 	}
 	else if (crew_plus_id)
 	{
 		GuiClose(crew_plus_id);
 		crew_plus_id = nil;
 	}
+}
 
-	// Only to be used when AddCrewDisplay gets reactivated
-/*
-	// Hide all mini crew displays
-	for (var i = 0; i < GetLength(crew_displays); i++)
-	{
-		if (!crew_displays[i]) continue;
-		GuiUpdate({ Player = NO_OWNER }, crew_gui_id, crew_displays[i].ID, this);
-		crew_displays[i].shown = false;
-	}
+// Touching the own card shows the Clonk again after the view was moved
+public func OnCrewCursorClick()
+{
+	ResetCursorView(GetOwner());
+}
 
-	if (!cursor || cursor_index == nil) return;
-	// Display all crew members not yet shown
-	var top = GUI_Controller_CrewBar_IconMargin*2 + GUI_Controller_CrewBar_IconSize + 5;
-	while (GetNextCrewIndex(next_index) != cursor_index)
-	{
-		next_index = GetNextCrewIndex(next_index);
-		if (!crew_displays[next_index]) continue; // Shouldn't happen
-		var update =
-		{
-			Player = GetOwner(),
-			Top = ToEmString(top)
-		};
-		GuiUpdate(update, crew_gui_id, crew_displays[next_index].ID, this);
-		crew_displays[next_index].shown = true;
-		top += 12;
-	}*/
+// Touching the card of the next Clonk selects it
+public func OnCrewNextClick()
+{
+	SelectClonk(GetNextCrewIndex(GetCursorIndex()));
 }
 
 /* Bars (health, breath, ...) */
 
 // Adds a new bar to the portrait.
 // The bar is not shown until ShowCrewBar() is called. Bars will appear in order of creation.
-private func AddCrewBar(int foreground, int background)
+private func AddCrewBar(int foreground)
 {
 	if (!crew_gui_id) return;
 	if (!foreground) return;
-	if (!background) background = RGB(40, 40, 40);
-
-	var y_begin = GUI_Controller_CrewBar_CursorMargin + GUI_Controller_CrewBar_CursorSize;
-	var y_end = y_begin + GUI_Controller_CrewBar_BarSize;
 
 	var new_bar = 
 	{
@@ -832,62 +698,8 @@ private func AddCrewBar(int foreground, int background)
 	};
 	PushBack(crew_bars, new_bar);
 
-	// Will display the bar at the left screen border
-	// Unwanted for now
-/*
-	var y_begin = GUI_Controller_CrewBar_CursorMargin + GUI_Controller_CrewBar_CursorSize;
-	var y_end = GUI_Controller_CrewBar_CursorMargin;
-	crew_gui_menu.cursor[Format("bar%d", new_bar.ID)] =
-	{
-		Target = this,
-		Player = NO_OWNER,
-		ID = new_bar.ID,
-		Left = "0%",
-		Right = Format("0%%%s", ToEmString(GUI_Controller_CrewBar_BarSize)),
-		Top = Format("0%%%s", ToEmString(y_begin)),
-		Bottom = Format("100%%%s", ToEmString(-y_end)),
-		BackgroundColor = background,
-		Priority = 3,
-		fill =
-		{
-			Target = this,
-			Margin = "0.1em",
-			BackgroundColor = foreground,
-			Priority = 4
-		}
-	};*/
-
 	var crew_gui_bar_name = Format("bar%d", new_bar.ID);
-	crew_gui_menu.cursor[crew_gui_bar_name] =
-	{
-		Target = this,
-		Player = NO_OWNER,
-		Style = GUI_NoCrop,
-		ID = new_bar.ID,
-		Left = "0%",
-		Right = Format("0%%%s", ToEmString(GUI_Controller_CrewBar_CursorSize)),
-		Top = ToEmString(y_begin),
-		Bottom = ToEmString(y_end),
-		BackgroundColor = background,
-		Priority = 3,
-		fill =
-		{
-			Target = this,
-			Left = "0%",
-			Margin = ["0em", "0.1em"],
-			BackgroundColor = foreground,
-			Priority = 4
-		},
-		text =
-		{
-			Target = this,
-			Top = "-0.5em",
-			Bottom = "0.5em",
-			Style = GUI_TextHCenter | GUI_TextVCenter,
-			Text = "",
-			Priority = 5
-		}
-	};
+	crew_gui_menu.cursor[crew_gui_bar_name] = CrewCardBar(new_bar.ID, GUI_Controller_CrewBar_CursorSize, GUI_Controller_CrewBar_BarTop, foreground);
 
 	GuiUpdate(crew_gui_menu, crew_gui_id);
 	
@@ -906,21 +718,7 @@ private func ShowCrewBar(int bar)
 	if (crew_bars[bar].shown) return;
 	if (GetOwner() == NO_OWNER) return;
 
-	// Bars at left side of the screen
-/*	var left = GUI_Controller_CrewBar_BarMargin;
-	var i = 0;
-	while (i < bar)
-	{
-		if (crew_bars[i] && crew_bars[i].shown)
-			left += GUI_Controller_CrewBar_BarSize + GUI_Controller_CrewBar_BarMargin;
-		i++;
-	}
-	var right = ToEmString(left + GUI_Controller_CrewBar_BarSize);
-	left = ToEmString(left);
-
-	GuiUpdate({ Player = GetOwner(), Left = left, Right = right }, crew_gui_id, crew_bars[bar].ID, this);*/
-
-	var top = GUI_Controller_CrewBar_CursorMargin + GUI_Controller_CrewBar_CursorSize;
+	var top = GUI_Controller_CrewBar_BarTop;
 	var i = 0;
 	while (i < bar)
 	{
@@ -942,7 +740,7 @@ private func SetCrewBarValue(int bar, int value, int text_val)
 	value = BoundBy(value, 0, 1000);
 	var plr = GetOwner();
 	var bar_text = "";
-	if (text_val) bar_text = Format("<c dddd00>%d</c>", text_val);
+	if (text_val) bar_text = Format("%d", text_val);
 	// Displaying the fill with Top = 100% creates an unwanted scrollbar
 	//if (value == 0) plr = NO_OWNER;
 
@@ -1013,7 +811,7 @@ private func SetNextHealthValue(int value, int text_val)
 {
 	value = BoundBy(value, 0, 1000);
 
-	GuiUpdate({ fill = { Right = ToPercentString(value) }, text = { Text = Format("<c dddd00>%d</c>", text_val) } }, crew_gui_id, crew_next_id + 2, this);
+	GuiUpdate({ fill = { Right = ToPercentString(value) }, text = { Text = Format("%d", text_val) } }, crew_gui_id, crew_next_id + 2, this);
 }
 
 // Sets the fill status of the next clonk breath bar. Value is between 0 and 1000
@@ -1070,18 +868,20 @@ private func IssueWarning(object clonk, id icon, string graphics, string name)
 		Target = this,
 		ID = 500 + next_warning_id, // let's hope there won't ever be more than 500 warnings
 		Top = ToEmString(0),
-		Bottom = ToEmString(10),
+		Bottom = ToEmString(14),
+		Style = GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
 		symbol =
 		{
 			Symbol = icon,
 			GraphicsName = graphics,
-			Right = "20%"
+			Left = "0.3em", Right = "1.3em", Top = "0.2em", Bottom = "1.2em"
 		},
 		text =
 		{
-			Style = GUI_TextLeft,
+			Style = GUI_TextLeft | GUI_TextVCenter,
 			Text = name,
-			Left = "20%"
+			Left = "1.6em"
 		}
 	};
 
@@ -1091,7 +891,7 @@ private func IssueWarning(object clonk, id icon, string graphics, string name)
 	GuiUpdate({ _new_warning = next_warning }, crew_gui_id, crew_warning_id, this);
 
 	// Lower all other crew warnings
-	RepositionCrewWarnings(next_warning_id, 12);
+	RepositionCrewWarnings(next_warning_id, 16);
 }
 
 private func RemoveWarning(int warning_id)
@@ -1126,7 +926,7 @@ private func RepositionCrewWarnings(int except_index, int change)
 		if (except_index == i)
 			continue;
 		crew_warnings[i] += change;
-		GuiUpdate({ Top = ToEmString(crew_warnings[i]), Bottom = ToEmString(crew_warnings[i] + 10) }, crew_gui_id, 500 + i, this);
+		GuiUpdate({ Top = ToEmString(crew_warnings[i]), Bottom = ToEmString(crew_warnings[i] + 14) }, crew_gui_id, 500 + i, this);
 	}
 }
 
@@ -1184,49 +984,53 @@ private func OpenCrewInfo()
 		var new_sub =
 		{
 			Target = this,
-			Top = ToEmString(y),
-			Bottom = ToEmString(y + 20),
+			Left = "0.3em",
+			Right = "100%-0.3em",
+			Top = ToEmString(y + 3),
+			Bottom = ToEmString(y + 30),
 			Priority = 12,
-			BackgroundColor = { Std = nil, Hover = RGB(200, 200, 200) },
-			OnMouseIn = GuiAction_SetTag("Hover"),
-			OnMouseOut = GuiAction_SetTag("Std"),
+			Style = GUI_GlassInset,
+			BackgroundColor = GUI_Glass_Slot,
 			OnClick = GuiAction_Call(this, "SelectClonk", i),
 			portrait =
 			{
 				Symbol = portrait,
 				GraphicsName = portraitgraphics,
-				Right = "20%",
+				Left = "0.2em",
+				Right = "2.5em",
+				Top = "0.2em",
+				Bottom = "100%-0.2em",
 				Priority = 13
 			},
 			name =
 			{
-				Style = GUI_TextLeft,
+				Style = GUI_TextLeft | GUI_TextVCenter,
 				Text = crew->GetName(),
-				Left = "20%",
-				Bottom = ToEmString(10),
+				Left = "3em",
+				Right = "100%-3.4em",
 				Priority = 13
 			},
 			heart =
 			{
 				Symbol = CrewHealIcon().Symbol,
 				GraphicsName = CrewHealIcon().GraphicsName,
-				Left = "21%",
-				Right = ToEmString(10),
-				Top = ToEmString(10),
+				Left = "100%-3.2em",
+				Right = "100%-2.2em",
+				Top = "50%-0.5em",
+				Bottom = "50%+0.5em",
 				Priority = 13
 			},
 			health =
 			{
-				Style = GUI_TextLeft,
-				Text = Format("<c dddd00>%d</c>", crew->GetEnergy()),
-				Left = Format("20%%%s", ToEmString(5)),
-				Top = ToEmString(10),
+				Style = GUI_TextRight | GUI_TextVCenter,
+				Text = Format("%d", crew->GetEnergy()),
+				Right = "100%-0.4em",
 				Priority = 13
 			}
 		};
 		GuiUpdate({ _crew = new_sub }, crew_info_id);
 
-		y += 20;
+		y += 30;
 	}
 
 	return true;

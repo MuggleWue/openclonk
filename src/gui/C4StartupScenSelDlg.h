@@ -422,6 +422,7 @@ private:
 	enum { IconLabelSpacing = 2 }; // space between an icon and its text
 
 	// book style scenario selection
+	bool fTitleIsFolder{ false }; // the title of the screen shows the current folder instead of the caption
 	C4GUI::Label *pScenSelCaption;       // caption label atop scenario list; indicating current folder
 	C4GUI::ListBox *pScenSelList;        // left page of book: Scenario selection
 	C4GUI::Label *pScenSelProgressLabel; // progress label shown while scenario list is being generated
@@ -453,12 +454,12 @@ public:
 	static C4StartupScenSelDlg *pInstance; // singleton
 
 protected:
-	int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact(rcBounds) ? 56 : (rcBounds.Hgt/7); }
 	bool HasBackground() override { return false; }
 	void DrawElement(C4TargetFacet &cgo) override;
 
 	bool OnEnter() override { DoOK(); return true; }
 	bool OnEscape() override { DoBack(true); return true; }
+	bool CanLeave() override { return !pScenLoader || !pScenLoader->IsLoading(); }
 	bool KeyBack() { return DoBack(true); }
 	bool KeyRefresh() { DoRefresh(); return true; }
 	bool KeyForward() { DoOK(); return true; }

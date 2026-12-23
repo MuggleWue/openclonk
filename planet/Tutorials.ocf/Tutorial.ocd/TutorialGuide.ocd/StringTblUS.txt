@@ -1,6 +1,8 @@
 Name=Tutorial guide
 
 MsgCurrent=Current message
-MsgNext=Next message
-MsgPrevious=Previous message
-MsgClose=Close tutorial guide
+MsgNext=Next
+MsgPrevious=Back
+MsgClose=Close
+SideLeft=left
+SideRight=right

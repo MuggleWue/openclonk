@@ -494,38 +494,24 @@ namespace C4GUI
 		}
 		if (MenuDesign::IsEnabled(this))
 		{
+			// a thin capsule on the glass; the ends still scroll when pressed, but need no symbol
+			if (!fScrolling || !HasPin()) return;
 			const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
-			const float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
-			const float radius = std::min(8.0f, (fHorizontal ? hgt : wdt) / 3.0f);
-			MenuDesign::DrawPanel(cgo.Surface, x0, y0, wdt, hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, radius);
-			ScrollBarFacets &rUseGfx = pCustomGfx ? *pCustomGfx : C4Application::Instance().GraphicsResource.sfctScroll;
-			const float arrow_wdt = fHorizontal ? C4GUI_ScrollArrowWdt : wdt;
-			const float arrow_hgt = fHorizontal ? hgt : C4GUI_ScrollArrowHgt;
-			const float arrow_radius = std::min(6.0f, (fHorizontal ? arrow_wdt : arrow_hgt) / 3.0f);
-			const float thumb_wdt = fHorizontal ? std::max(1, iScrollThumbSize) : std::max(1.0f, wdt - 4);
-			const float thumb_hgt = fHorizontal ? std::max(1.0f, hgt - 4) : std::max(1, iScrollThumbSize);
-			const float thumb_x = fHorizontal ? x0 + C4GUI_ScrollArrowWdt + iScrollPos : x0 + 2;
-			const float thumb_y = fHorizontal ? y0 + 2 : y0 + C4GUI_ScrollArrowHgt + iScrollPos;
-			if (fScrolling && HasPin())
-				MenuDesign::DrawPanel(cgo.Surface, thumb_x, thumb_y, thumb_wdt, thumb_hgt, 0x664f46e5, MenuDesign::Accent,
-				                      std::min(6.0f, (fHorizontal ? thumb_hgt : thumb_wdt) / 3.0f));
+			const float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt, track = 6;
+			const float range = GetMaxScroll();
 			if (fHorizontal)
 			{
-				MenuDesign::DrawPanel(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt, fTopDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
-				                      fTopDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
-				MenuDesign::DrawPanel(cgo.Surface, x0 + wdt - arrow_wdt, y0, arrow_wdt, arrow_hgt, fBottomDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
-				                      fBottomDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
-				rUseGfx.fctScrollDTop.DrawX(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt);
-				rUseGfx.fctScrollDBottom.DrawX(cgo.Surface, x0 + wdt - arrow_wdt, y0, arrow_wdt, arrow_hgt);
+				const float x = x0 + 4, length = wdt - 8, y = y0 + (hgt - track) / 2;
+				const float thumb = std::min(length, std::max<float>(iScrollThumbSize, 28));
+				MenuDesign::DrawInset(cgo.Surface, x, y, length, track, MenuDesign::ButtonSecondary, 0, track / 2);
+				MenuDesign::DrawInset(cgo.Surface, x + (range > 0 ? iScrollPos / range : 0) * (length - thumb), y, thumb, track, 0xd0ffffff, 0, track / 2);
 			}
 			else
 			{
-				MenuDesign::DrawPanel(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt, fTopDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
-				                      fTopDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
-				MenuDesign::DrawPanel(cgo.Surface, x0, y0 + hgt - arrow_hgt, arrow_wdt, arrow_hgt, fBottomDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
-				                      fBottomDown ? MenuDesign::Accent : MenuDesign::Stroke, arrow_radius);
-				rUseGfx.fctScrollDTop.DrawX(cgo.Surface, x0, y0, arrow_wdt, arrow_hgt);
-				rUseGfx.fctScrollDBottom.DrawX(cgo.Surface, x0, y0 + hgt - arrow_hgt, arrow_wdt, arrow_hgt);
+				const float y = y0 + 4, length = hgt - 8, x = x0 + (wdt - track) / 2;
+				const float thumb = std::min(length, std::max<float>(iScrollThumbSize, 28));
+				MenuDesign::DrawInset(cgo.Surface, x, y, track, length, MenuDesign::ButtonSecondary, 0, track / 2);
+				MenuDesign::DrawInset(cgo.Surface, x, y + (range > 0 ? iScrollPos / range : 0) * (length - thumb), track, thumb, 0xd0ffffff, 0, track / 2);
 			}
 			return;
 		}

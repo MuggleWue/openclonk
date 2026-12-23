@@ -13,6 +13,10 @@
 #include "C4ForbidLibraryCompilation.h"
 #include "game/C4DebugControl.h"
 
+#ifndef USE_CONSOLE
+#include <SDL3/SDL_timer.h>
+#endif
+
 #include "config/C4Reloc.h"
 #include "editor/C4Console.h"
 #include "game/C4Application.h"
@@ -1725,6 +1729,41 @@ struct ServerState
 			   << ",\"zoom\":" << vp->GetZoom()
 			   << ",\"player_lock\":" << (vp->GetPlayerLock() ? "true" : "false") << "}";
 			SendLine(fd, os.str());
+#endif
+		}
+		else if (cmd == "touch")
+		{
+#ifdef USE_CONSOLE
+			SendError(fd, id_prefix, "touch input is not supported in headless builds");
+#else
+			using Phase = C4TouchGestures::Phase;
+			static const std::map<std::string, Phase> phases{{"down", Phase::Down}, {"move", Phase::Move}, {"up", Phase::Up}, {"cancel", Phase::Cancel}};
+			auto x = req.GetInt("x"), y = req.GetInt("y");
+			const auto phase = phases.find(req.GetString("phase", ""));
+			auto &touch = C4Application::Instance().TouchGestures;
+			if (!x || !y || phase == phases.end())
+			{
+				SendError(fd, id_prefix, "touch requires integer 'x' and 'y' and 'phase' down, move, up or cancel");
+				return;
+			}
+			if (!touch.IsEnabled())
+			{
+				SendError(fd, id_prefix, "touch control is disabled. Start the engine with OPENCLONK_TOUCH=1.");
+				return;
+			}
+			const C4Rect &screen = C4GUI::Screen::GetScreenS()->GetPixelBounds();
+			// Commands may arrive late. The client's monotonic clock in ms tells when they were meant;
+			// the smallest difference seen is the offset to the clock used here.
+			int64_t time = int64_t(SDL_GetTicks());
+			if (auto client_time = req.GetInt("time"))
+			{
+				static int64_t offset = std::numeric_limits<int64_t>::max();
+				offset = std::min<int64_t>(offset, time - *client_time);
+				time = std::max<int64_t>(*client_time + offset, 0);
+			}
+			touch.HandleFinger(phase->second, static_cast<uint64_t>(req.GetInt("finger").value_or(0)), float(*x), float(*y),
+			                   screen.Wdt, screen.Hgt, float(req.GetInt("scale").value_or(100)) / 100.0f, uint64_t(time));
+			SendLine(fd, "{" + id_prefix + "\"ok\":true}");
 #endif
 		}
 		else if (cmd == "resize")

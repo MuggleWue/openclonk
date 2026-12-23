@@ -1323,7 +1323,7 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	// create subcomponents
 	pIcon = new C4GUI::Picture(C4Rect(0, 0, iHeight, iHeight), true);
 	pIcon->SetFacet(pScenListEntry->GetIconFacet());
-	pNameLabel = new C4GUI::Label(pScenListEntry->GetName().c_str(), iHeight + IconLabelSpacing, IconLabelSpacing, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
+	pNameLabel = new C4GUI::Label(pScenListEntry->GetName().c_str(), iHeight + 4 * IconLabelSpacing, (iHeight - rUseFont.GetFontHeight()) / 2, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
 	// achievement components
 	for (int32_t i=0; i<C4StartupScenSel_MaxAchievements; ++i)
 	{
@@ -1428,14 +1428,11 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	const C4Rect rcClient = GetClientRect();
 	const bool fCompact = C4GUI::MenuDesign::IsCompact();
 	const bool fCompactLandscape = fCompact && rcClient.Wdt > rcClient.Hgt;
-	const int32_t iOptionCount = fNetwork ? 6 : 2;
+	const int32_t iOptionCount = fNetwork ? 5 : 1;
 	const int32_t iCompactAreaW = std::max(0, rcClient.Wdt-16);
-	const int32_t iCompactNavW = std::max(80, std::min(128, iCompactAreaW/6));
-	const int32_t iCompactCenterW = iCompactAreaW-2*iCompactNavW-16;
 	const int32_t iOptionsRowW = iOptionCount*48+(iOptionCount-1)*8;
 	const bool fFullOptionsFit = iCompactAreaW >= iOptionsRowW;
-	const bool fCenterOptionsFit = iCompactCenterW >= iOptionsRowW;
-	const int32_t iCompactButtonAreaH = fCompactLandscape ? (fCenterOptionsFit ? 64 : (fFullOptionsFit ? 120 : 180)) : (fFullOptionsFit ? 128 : 180);
+	const int32_t iCompactButtonAreaH = fCompactLandscape ? 64 : (fFullOptionsFit ? 128 : 180);
 	int32_t iButtonWidth,iCaptionFontHgt;
 	int iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
 	int iBookPageWidth = 0;
@@ -1481,8 +1478,11 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	C4GUI::ComponentAligner caBookLeft(rcBookLeft, 0,5);
 
 	CStdFont &rScenSelCaptionFont = C4Startup::Get()->Graphics.BookFontTitle;
-	pScenSelCaption = new C4GUI::Label("", caBookLeft.GetFromTop(rScenSelCaptionFont.GetLineHeight()), ACenter, ClrScenarioItem, &rScenSelCaptionFont, false);
+	// in the wide layout, the title of the screen names the folder
+	pScenSelCaption = new C4GUI::Label("", fCompactLandscape ? C4Rect(0, 0, 0, 0) : caBookLeft.GetFromTop(rScenSelCaptionFont.GetLineHeight()), ACenter, ClrScenarioItem, &rScenSelCaptionFont, false);
 	pSheetBook->AddElement(pScenSelCaption);
+	fTitleIsFolder = fCompactLandscape;
+	pScenSelCaption->SetVisibility(!fTitleIsFolder);
 	pScenSelCaption->SetToolTip(LoadResStr("IDS_DLGTIP_SELECTSCENARIO"));
 
 	// search bar
@@ -1491,15 +1491,36 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	int32_t height;
 	C4Application::Instance().GraphicsResource.TextFont.GetTextExtent(labelText, width, height, true);
 	// as high as the form fields; the wooden label is drawn zoomed to that height
-	C4GUI::ComponentAligner caSearchBar(caBookLeft.GetFromBottom(fCompact ? 48 : C4GUI_FormFieldHgt), 0, 0);
-	auto *searchLabel = new C4GUI::WoodenLabel(labelText, caSearchBar.GetFromLeft(width + 24), C4GUI_Caption2FontClr, &C4Application::Instance().GraphicsResource.TextFont);
+	// in the wide layout, the search is between the buttons at the bottom, so the list gets the full height
+	C4Rect rcSearch;
+	if (fCompactLandscape)
+	{
+		rcSearch = caButtonArea.GetAll();
+		const int32_t iNavW = std::max(80, std::min(128, rcSearch.Wdt/6)) + 12;
+		rcSearch = C4Rect(rcSearch.x+iNavW, rcSearch.y+(rcSearch.Hgt-52)/2, rcSearch.Wdt-2*iNavW, 52);
+		auto *pSearchBG = new C4GUI::GroupBox(rcSearch);
+		pSearchBG->SetColors(0, 0, 0x7f000000);
+		AddElement(pSearchBG);
+		rcSearch = C4Rect(rcSearch.x+4, rcSearch.y+4, rcSearch.Wdt-8, rcSearch.Hgt-8);
+	}
+	else
+		rcSearch = caBookLeft.GetFromBottom(fCompact ? 48 : C4GUI_FormFieldHgt);
+	C4GUI::Window *pSearchParent = fCompactLandscape ? static_cast<C4GUI::Window *>(this) : pSheetBook;
+	C4GUI::ComponentAligner caSearchBar(rcSearch, 0, 0);
+	C4Rect rcSearchLabel = caSearchBar.GetFromLeft(width + 24);
+	auto &rSearchFont = C4Application::Instance().GraphicsResource.TextFont;
+	C4GUI::Element *searchLabel;
+	if (fCompactLandscape)
+		searchLabel = new C4GUI::Label(labelText, rcSearchLabel.x + 10, rcSearchLabel.y + (rcSearchLabel.Hgt - rSearchFont.GetFontHeight()) / 2, ALeft, C4GUI::MenuDesign::TextSecondary, &rSearchFont);
+	else
+		searchLabel = new C4GUI::WoodenLabel(labelText, rcSearchLabel, C4GUI_Caption2FontClr, &rSearchFont);
 	searchLabel->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHLIST"));
-	pSheetBook->AddElement(searchLabel);
+	pSearchParent->AddElement(searchLabel);
 
 	searchBar = new C4GUI::CallbackEdit<C4StartupScenSelDlg>(caSearchBar.GetAll(), this, &C4StartupScenSelDlg::OnSearchBarEnter);
 	searchBar->SetFormStyle(C4GUI::FormVariant::Subtle);
 	searchBar->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHLIST"));
-	pSheetBook->AddElement(searchBar);
+	pSearchParent->AddElement(searchBar);
 
 	// scenario selection list box
 	pScenSelList = new C4GUI::ListBox(caBookLeft.GetAll());
@@ -1541,13 +1562,15 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	pSheetBook->AddElement(pSelectionOptions);
 
 	C4Rect rcBack, rcOpen, rcOptions;
-	if (fCompactLandscape && fCenterOptionsFit)
+	if (fCompactLandscape)
 	{
 		C4Rect rcArea = caButtonArea.GetAll();
 		const int32_t iNavW = std::max(80, std::min(128, rcArea.Wdt/6));
 		const int32_t iY = rcArea.y+(rcArea.Hgt-iButtonHeight)/2;
 		rcBack = C4Rect(rcArea.x, iY, iNavW, iButtonHeight);
-		rcOptions = C4Rect(rcArea.x+iNavW+8, iY, std::max(0, rcArea.Wdt-2*iNavW-16), 48);
+		// next to the title
+		const int32_t iOptionsW = std::min(std::max(iOptionsRowW, rcClient.Wdt-260), iOptionCount*116);
+		rcOptions = C4Rect(rcClient.Wdt-iOptionsW, 4-GetMarginTop(), iOptionsW, GetMarginTop()-8);
 		rcOpen = C4Rect(rcArea.x+rcArea.Wdt-iNavW, iY, iNavW, iButtonHeight);
 	}
 	else if (fCompact)
@@ -1756,6 +1779,8 @@ void C4StartupScenSelDlg::UpdateList(C4ScenarioListLoader::Entry *pSelectEntry)
 			// special root title
 			pScenSelCaption->SetText(LoadResStr("IDS_DLG_SCENARIOS"));
 		}
+		if (fTitleIsFolder)
+			SetTitle(pFolder && pFolder != pScenLoader->GetRootFolder() ? pFolder->GetName().c_str() : LoadResStrNoAmp(fStartNetworkGame ? "IDS_DLG_NETSTART" : "IDS_DLG_STARTGAME"));
 		// select requested/previous entry if present, otherwise first entry
 		if (pSelectItem)
 			pScenSelList->SelectEntry(pSelectItem, false);

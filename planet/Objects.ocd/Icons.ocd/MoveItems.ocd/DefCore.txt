@@ -2,7 +2,7 @@
 id=Icon_MoveItems
 Version=8,0
 Category=C4D_StaticBack
-Width=128
+Width=256
 Height=128
-Offset=-64,-64
+Offset=-128,-64
 HideInCreator=true

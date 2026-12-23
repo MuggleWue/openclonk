@@ -146,6 +146,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(VSync,                 "VSync",                1          ));
 	compiler->Value(mkNamingAdapt(MaxFPS,                "MaxFPS",               0          ));
 	compiler->Value(mkNamingAdapt(MouseCursorSize,       "MouseCursorSize",      50            ));
+	compiler->Value(mkNamingAdapt(GlassEffects,          "GlassEffects",         1             ));
 	compiler->Value(mkNamingAdapt(UIScale,               "UIScale",              0             ));
 }
 
@@ -283,6 +284,7 @@ void C4ConfigControls::CompileFunc(StdCompiler *compiler)
 	}
 	compiler->Value(mkNamingAdapt(UserSets, "UserSets",    C4PlayerControlAssignmentSets()));
 	compiler->Value(mkNamingAdapt(MouseAutoScroll,      "MouseAutoScroll",      0 /* change default 33 to enable */ ));
+	compiler->Value(mkNamingAdapt(TouchMirrored,     "TouchMirrored",        false ));
 	compiler->Value(mkNamingAdapt(GamepadGuiControl, "GamepadGuiControl",    1,     false, true));
 #endif
 }

@@ -16,7 +16,11 @@
 // Startup screen for non-parameterized engine start: Options dialog
 
 #include "C4Include.h"
+#include <deque>
+#include <sstream>
+#include <tuple>
 #include "config/C4Config.h"
+#include "game/C4PerformanceMonitor.h"
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
 #include "C4ForbidLibraryCompilation.h"
@@ -170,98 +174,178 @@ namespace
 		return C4GUI_FormCheckSize + C4GUI_FormFieldPadding + w + 4;
 	}
 
-	class LogDialog : public C4GUI::FullscreenDialog
+	// Page that shows the log and lets it be saved and deleted
+	class LogSheet : public C4GUI::Tabular::Sheet
 	{
 	private:
-		C4GUI::TextWindow *pLogText;
-		std::unique_ptr<C4KeyBinding> pKeyBack;
+		enum class Filter { All, Errors, Performance };
 
-		void ReloadLog()
+		class FilterButton : public C4GUI::Button
 		{
+		public:
+			FilterButton(const char *text, const C4Rect &bounds, LogSheet *page, Filter filter) : Button(text, bounds), page(page), filter(filter) {}
+		protected:
+			void OnPress() override { page->SetFilter(filter); }
+			void DrawElement(C4TargetFacet &cgo) override
+			{
+				using namespace C4GUI;
+				const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y;
+				const bool active = page->filter == filter;
+				MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, rcBounds.Hgt, active || fDown ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+				                      HasDrawFocus() || fMouseOver ? MenuDesign::Accent : 0x00000000, rcBounds.Hgt / 2.0f);
+				auto &font = C4Application::Instance().GraphicsResource.TextFont;
+				C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x + rcBounds.Wdt / 2, y + (rcBounds.Hgt - font.GetFontHeight()) / 2,
+				                                         active ? 0xffffffff : MenuDesign::TextPrimary, ACenter, true);
+			}
+		private:
+			LogSheet *page;
+			Filter filter;
+		};
+
+		C4GUI::TextWindow *pLogText{nullptr};
+		C4GUI::Label *pSummary{nullptr};
+		Filter filter{Filter::All};
+
+		static bool Contains(const std::string &line, std::initializer_list<const char *> texts)
+		{
+			return std::any_of(texts.begin(), texts.end(), [&line](const char *text) { return line.find(text) != std::string::npos; });
+		}
+
+		enum class Kind { Normal, Crash, Error, Drop, Performance };
+		static Kind GetKind(const std::string &line)
+		{
+			if (Contains(line, {"[CRASH]", "Caught signal", "[Android runtime crash]"})) return Kind::Crash;
+			if (Contains(line, {C4PerformanceMonitor::TagDrop})) return Kind::Drop;
+			if (Contains(line, {C4PerformanceMonitor::TagSummary})) return Kind::Performance;
+			if (Contains(line, {"ERROR", "Error", "error:", "WARNING", "Warning", "FATAL", "Exception", "Fehler", "failed"})) return Kind::Error;
+			return Kind::Normal;
+		}
+
+		void Reload()
+		{
+			auto &font = C4Application::Instance().GraphicsResource.TextFont;
+			const auto add_line = [&](const std::string &text, uint32_t clr) { pLogText->AddTextLine(text.empty() ? " " : text.c_str(), &font, clr, false, false); };
 			pLogText->ClearText(false);
-			std::optional<std::string> log = GetLogContents();
-			if (!log || log->empty())
+			const std::string log = GetLogContents().value_or(std::string());
+			// The numbers are of the whole file, but only the end of it is shown.
+			constexpr size_t max_display_size = 96 * 1024;
+			struct Line { std::string text; Kind kind; };
+			std::deque<Line> lines;
+			size_t shown_size = 0;
+			bool truncated = false, in_details = false;
+			int32_t crashes = 0, errors = 0, drops = 0;
+			std::istringstream stream(log);
+			for (std::string text; std::getline(stream, text); )
 			{
-				pLogText->AddTextLine(LoadResStr("IDS_MSG_LOGEMPTY"), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
-			}
-			else
-			{
-				constexpr size_t max_display_size = 512 * 1024;
-				size_t start = 0;
-				if (log->size() > max_display_size)
+				if (!text.empty() && text.back() == '\r') text.pop_back();
+				Kind kind = GetKind(text);
+				// what follows a crash without a time belongs to it: stack trace
+				const bool has_time = text.size() > 9 && text[0] == '[' && text[3] == ':' && text[6] == ':';
+				if (has_time) in_details = false;
+				if (kind == Kind::Crash)
 				{
-					start = log->size() - max_display_size;
-					size_t next_line = log->find('\n', start);
-					if (next_line != std::string::npos) start = next_line + 1;
-					else
-					{
-						while (start < log->size() && (static_cast<unsigned char>((*log)[start]) & 0xc0) == 0x80) ++start;
-					}
-					pLogText->AddTextLine(LoadResStr("IDS_MSG_LOGTRUNCATED"), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
+					// The note at the next start is about the same crash.
+					if (!Contains(text, {"Details are above"})) ++crashes;
+					in_details = !has_time;
 				}
-				size_t line_start = start;
-				while (line_start < log->size())
+				else if (in_details) kind = Kind::Crash;
+				else if (kind == Kind::Error) ++errors;
+				else if (kind == Kind::Drop && !Contains(text, {"drop ended"})) ++drops;
+				if (filter == Filter::Errors && kind != Kind::Crash && kind != Kind::Error) continue;
+				if (filter == Filter::Performance && kind != Kind::Drop && kind != Kind::Performance) continue;
+				shown_size += text.size();
+				lines.push_back({std::move(text), kind});
+				while (shown_size > max_display_size)
 				{
-					size_t line_end = log->find_first_of("\r\n", line_start);
-					std::string line = line_end == std::string::npos ? log->substr(line_start) : log->substr(line_start, line_end - line_start);
-					pLogText->AddTextLine(line.empty() ? " " : line.c_str(), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
-					if (line_end == std::string::npos) break;
-					line_start = line_end + 1;
-					if ((*log)[line_end] == '\r' && line_start < log->size() && (*log)[line_start] == '\n') ++line_start;
+					shown_size -= lines.front().text.size();
+					lines.pop_front();
+					truncated = true;
 				}
 			}
+			if (truncated) add_line(LoadResStr("IDS_MSG_LOGTRUNCATED"), C4GUI::MenuDesign::TextSecondary);
+			if (lines.empty()) add_line(LoadResStr(log.empty() ? "IDS_MSG_LOGEMPTY" : "IDS_MSG_LOGNOENTRIES"), C4GUI::MenuDesign::TextSecondary);
+			for (const auto &line : lines)
+				add_line(line.text, line.kind == Kind::Crash ? 0xffff8a80 : line.kind == Kind::Error ? 0xffffb4a8 : line.kind == Kind::Drop ? 0xffffd479 :
+				         line.kind == Kind::Performance ? 0xff9fd0ff : 0xffe0e6ee);
 			pLogText->UpdateHeight();
 			pLogText->ScrollToBottom();
+			pSummary->SetText(FormatString(LoadResStr("IDS_MSG_LOGSUMMARY"), int(crashes), int(errors), int(drops), int((log.size() + 1023) / 1024)).c_str(), false);
 		}
 
-	public:
-		LogDialog() : C4GUI::FullscreenDialog(LoadResStrNoAmp("IDS_DLG_LOG"), nullptr)
+		void SetFilter(Filter to_filter) { filter = to_filter; Reload(); }
+
+		void OnReloadBtn(C4GUI::Control *) { Reload(); }
+
+		void OnDeleteBtn(C4GUI::Control *)
 		{
-			C4CustomKey::CodeList keys;
-			keys.emplace_back(K_BACK); keys.emplace_back(K_LEFT);
-			pKeyBack = std::make_unique<C4KeyBinding>(keys, "StartupLogBack", KEYSCOPE_Gui,
-				new C4GUI::DlgKeyCB<LogDialog>(*this, &LogDialog::KeyBack), C4CustomKey::PRIO_Dlg);
-
-			const bool fCompact = C4GUI::MenuDesign::IsCompact();
-			C4GUI::ComponentAligner caMain(GetContainedClientRect(), 0, 0, true);
-			C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(fCompact ? 64 : caMain.GetHeight()/8), 0, 0, false);
-			int32_t button_width = caButtons.GetInnerWidth()/3;
-			const int32_t button_height = C4GUI::MenuDesign::TouchTargetHeight();
-			auto *back = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_BACK"), caButtons.GetGridCell(0, 3, 0, 1, button_width, button_height, true), &LogDialog::OnBackBtn);
-			back->SetToolTip(LoadResStr("IDS_DLGTIP_LOGBACK"));
-			auto *reload = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_RELOAD"), caButtons.GetGridCell(1, 3, 0, 1, button_width, button_height, true), &LogDialog::OnReloadBtn);
-			reload->SetToolTip(LoadResStr("IDS_DLGTIP_LOGRELOAD"));
-			auto *export_button = EmplaceElement<C4GUI::CallbackButton<LogDialog>>(LoadResStr("IDS_BTN_LOGEXPORT"), caButtons.GetGridCell(2, 3, 0, 1, button_width, button_height, true), &LogDialog::OnExportBtn);
-			export_button->SetToolTip(LoadResStr("IDS_DLGTIP_LOGEXPORT"));
-
-			pLogText = EmplaceElement<C4GUI::TextWindow>(caMain.GetAll(), 0, 0, 0, 10000, 1024*1024, "", false, nullptr, 0, false);
-			pLogText->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
-			ReloadLog();
+			if (!GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGDELETE"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnYesNo, C4GUI::Ico_Confirm)) return;
+			if (!ClearLog())
+				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGDELETEERROR"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
+			Reload();
 		}
 
-		bool KeyBack() { Close(false); return true; }
-		void OnBackBtn(C4GUI::Control *btn) { Close(false); }
-		void OnReloadBtn(C4GUI::Control *btn) { ReloadLog(); }
-		void OnExportBtn(C4GUI::Control *btn)
+		void OnExportBtn(C4GUI::Control *)
 		{
-			std::string source = GetLogFilePath();
 			std::string target;
-			if (!ExportLogFile(source.c_str(), &target))
-			{
+			if (!ExportLogFile(GetLogFilePath().c_str(), &target))
 				GetScreen()->ShowMessageModal(LoadResStr("IDS_MSG_LOGEXPORTERROR"), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
-				return;
-			}
-			if (!target.empty())
-			{
-				std::string message = FormatString(LoadResStr("IDS_MSG_LOGEXPORTSUCCESS"), target.c_str());
-				GetScreen()->ShowMessageModal(message.c_str(), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Notify);
-			}
+			else if (!target.empty())
+				GetScreen()->ShowMessageModal(FormatString(LoadResStr("IDS_MSG_LOGEXPORTSUCCESS"), target.c_str()).c_str(), LoadResStr("IDS_DLG_LOG"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Notify);
 		}
 
 	protected:
-		bool OnEnter() override { return false; }
-		bool OnEscape() override { Close(false); return true; }
-		const char *GetID() override { return "LogDialog"; }
+		void OnShown(bool by_user) override { if (pLogText) Reload(); }
+
+	public:
+		LogSheet(const char *title) : Sheet(title, C4Rect(0, 0, 10, 10)) {}
+
+		// Called when the final size is known
+		void CreateContents()
+		{
+			const int32_t gap = 8, hgt = C4GUI::MenuDesign::TouchTargetHeight(36);
+			auto &font = C4Application::Instance().GraphicsResource.TextFont;
+			C4Rect area = GetContainedClientRect();
+			area.x += gap; area.y += gap; area.Wdt -= 2 * gap; area.Hgt -= 2 * gap;
+			const auto button_width = [&](const char *text)
+			{
+				std::string shown = text; uint32_t hotkey;
+				C4GUI::ExpandHotkeyMarkup(shown, hotkey);
+				return font.GetTextWidth(shown.c_str(), true) + 28;
+			};
+			int32_t x = area.x;
+			const std::pair<const char *, Filter> filters[] = {{"IDS_LOG_ALL", Filter::All}, {"IDS_LOG_ERRORS", Filter::Errors}, {"IDS_LOG_PERFORMANCE", Filter::Performance}};
+			for (const auto &[id, value] : filters)
+			{
+				const int32_t wdt = button_width(LoadResStr(id));
+				AddElement(new FilterButton(LoadResStr(id), C4Rect(x, area.y, wdt, hgt), this, value));
+				x += wdt + 4;
+			}
+			// Actions at the right, or in a row at the bottom if they do not fit
+			const std::tuple<const char *, const char *, void (LogSheet::*)(C4GUI::Control *)> actions[] = {
+				{"IDS_BTN_LOGDELETE", "IDS_DLGTIP_LOGDELETE", &LogSheet::OnDeleteBtn},
+				{"IDS_BTN_LOGEXPORT", "IDS_DLGTIP_LOGEXPORT", &LogSheet::OnExportBtn},
+				{"IDS_BTN_RELOAD", "IDS_DLGTIP_LOGRELOAD", &LogSheet::OnReloadBtn}};
+			int32_t actions_wdt = 0;
+			for (const auto &action : actions) actions_wdt += button_width(LoadResStr(std::get<0>(action))) + gap;
+			const bool one_row = x + actions_wdt <= area.x + area.Wdt;
+			const int32_t actions_y = one_row ? area.y : area.y + area.Hgt - hgt;
+			int32_t right = area.x + area.Wdt;
+			for (const auto &[id, tip, callback] : actions)
+			{
+				const int32_t wdt = button_width(LoadResStr(id));
+				C4Rect bounds(right - wdt, actions_y, wdt, hgt);
+				auto *button = new C4GUI::CallbackButton<LogSheet>(LoadResStr(id), bounds, callback, this);
+				button->SetToolTip(LoadResStr(tip));
+				AddElement(button);
+				right -= wdt + gap;
+			}
+			int32_t y = area.y + hgt + gap;
+			AddElement(pSummary = new C4GUI::Label("", C4Rect(area.x + 6, y, area.Wdt - 12, font.GetFontHeight()), ALeft, C4GUI::MenuDesign::TextSecondary, &font, false, false));
+			y += font.GetFontHeight() + 4;
+			C4Rect text_area(area.x, y, area.Wdt, area.y + area.Hgt - y - (one_row ? 0 : hgt + gap));
+			AddElement(pLogText = new C4GUI::TextWindow(text_area, 0, 0, 0, 100000, 1024*1024, "", false, nullptr, 0, false));
+			pLogText->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
+		}
 	};
 }
 
@@ -660,6 +744,12 @@ C4StartupOptionsDlg::ControlConfigArea::ControlConfigArea(const C4Rect &rcArea, 
 	int32_t iCtrlSetBtnWdt = Clamp<int32_t>((iCtrlSetWdt - iMaxControlSets*iCtrlSetHMargin*2) / iMaxControlSets, 5, fctCtrlDefPic.Wdt);
 	int32_t iCtrlSetBtnHgt = fctCtrlDefPic.GetHeightByWidth(iCtrlSetBtnWdt);
 	if (C4GUI::MenuDesign::IsCompact()) iCtrlSetBtnHgt = std::max<int32_t>(iCtrlSetBtnHgt, 48);
+	if (C4GUI::MenuDesign::IsCompact())
+	{
+		// wide buttons with the picture and the name side by side
+		iCtrlSetBtnHgt = 48;
+		iCtrlSetBtnWdt = std::max<int32_t>(2*iCtrlSetBtnHgt, iCtrlSetWdt/iMaxControlSets - 8);
+	}
 	iCtrlSetHMargin = (iCtrlSetWdt - iCtrlSetBtnWdt*iMaxControlSets) / (iMaxControlSets*2);
 	C4GUI::ComponentAligner caKeyboardSetSel(caArea.GetFromTop(2*iCtrlSetVMargin+iCtrlSetBtnHgt), iCtrlSetHMargin, iCtrlSetVMargin);
 	const char *szCtrlSetHotkeys = "1234567890"; /* 2do */
@@ -941,35 +1031,23 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	                                   new C4GUI::DlgKeyCB<C4StartupOptionsDlg>(*this, &C4StartupOptionsDlg::KeyMusicToggle), C4CustomKey::PRIO_Dlg);
 
 	// screen calculations
-	int32_t iButtonWidth,iCaptionFontHgt;
-	int32_t iButtonHeight = C4GUI::MenuDesign::TouchTargetHeight();
-	C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
-	iButtonWidth *= 3;
 	C4GUI::ComponentAligner caMain(GetClientRect(), 0,0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? 64 : caMain.GetHeight()/(fSmall ? 20 : 7)),0,0);
-	if (fCompact) iButtonWidth = (caButtonArea.GetWidth() - 16) / 3;
-	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(fCompact ? caButtonArea.GetWidth() : caMain.GetWidth()*7/8, iButtonHeight),fCompact ? 8 : 0,0);
-	C4GUI::ComponentAligner caConfigArea(caMain.GetAll(), fCompact ? 8 : (fSmall ? 0 : (caMain.GetWidth()*69/1730)), fCompact ? 8 : (fSmall ? 0 : (caMain.GetHeight()/200)));
-
-	// back button
-	C4GUI::CallbackButton<C4StartupOptionsDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_BACK"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnBackBtn));
-	btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_LOG"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnLogBtn));
-	btn->SetToolTip(LoadResStr("IDS_DLGTIP_LOG"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg>(LoadResStr("IDS_BTN_RELEASENOTES"), caButtons.GetFromLeft(iButtonWidth), &C4StartupOptionsDlg::OnReleaseNotesBtn));
-	btn->SetToolTip(LoadResStr("IDS_DLGTIP_RELEASENOTES"));
-
-	// main config area tabular
-	pOptionsTabular = new C4GUI::Tabular(caConfigArea.GetAll(), fCompact ? C4GUI::Tabular::tbTop : C4GUI::Tabular::tbLeft);
+	// The categories are listed at the left; the navigation rail leads out of the dialog.
+	pOptionsTabular = new C4GUI::Tabular(caMain.GetAll(), C4GUI::Tabular::tbLeft);
+	pOptionsTabular->SetSheetMargin(8);
 	if (!C4GUI::MenuDesign::IsEnabled(this))
 		pOptionsTabular->SetGfx(&C4Startup::Get()->Graphics.fctDlgPaper, &C4Startup::Get()->Graphics.fctOptionsTabClip, &C4Startup::Get()->Graphics.fctOptionsIcons, &C4Startup::Get()->Graphics.BookSmallFont, true);
 	AddElement(pOptionsTabular);
-	C4GUI::Tabular::Sheet *pSheetGeneral  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_PROGRAM") , 0);
-	C4GUI::Tabular::Sheet *pSheetGraphics = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_GRAPHICS"), 1);
-	C4GUI::Tabular::Sheet *pSheetSound    = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_SOUND")   , 2);
-	C4GUI::Tabular::Sheet *pSheetControls= pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_CONTROLS"), 3);
-	C4GUI::Tabular::Sheet *pSheetNetwork  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_NETWORK") , 5);
+	C4GUI::Tabular::Sheet *pSheetGeneral  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_PROGRAM") );
+	C4GUI::Tabular::Sheet *pSheetGraphics = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_GRAPHICS"));
+	C4GUI::Tabular::Sheet *pSheetSound    = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_SOUND")   );
+	C4GUI::Tabular::Sheet *pSheetControls= pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_CONTROLS"));
+	C4GUI::Tabular::Sheet *pSheetNetwork  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_NETWORK") );
+
+	C4GUI::Tabular::Sheet *pSheetTouch = C4GUI::MenuDesign::IsTouch() ? pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_TOUCH")) : nullptr;
+	auto *pSheetLog = new LogSheet(LoadResStr("IDS_BTN_LOG"));
+	pOptionsTabular->AddCustomSheet(pSheetLog);
+	pSheetLog->CreateContents();
 
 	OptionsPage pageGeneral(pSheetGeneral, fCompact), pageGraphics(pSheetGraphics, fCompact), pageSound(pSheetSound, fCompact), pageNetwork(pSheetNetwork, fCompact);
 	C4GUI::Window *pGeneralPage = pageGeneral.Get(), *pGraphicsPage = pageGraphics.Get(), *pSoundPage = pageSound.Get(), *pNetworkPage = pageNetwork.Get();
@@ -1079,6 +1157,12 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pGraphicsPage->AddElement(pCheck);
+		// glass effects
+		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_CTL_GLASSEFFECTS"), nullptr, &C4Config::Active().Graphics.GlassEffects);
+		pCheck->SetToolTip(LoadResStr("IDS_DESC_GLASSEFFECTS"));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pCheck->SetFormStyle();
+		pGraphicsPage->AddElement(pCheck);
 		pageGraphics.Finish(form.GetY() + 8);
 	}
 
@@ -1141,7 +1225,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	}
 
 	// --- page controls
-	pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), fCompact ? 8 : caMain.GetWidth()/20, fCompact ? 8 : caMain.GetHeight()/40, false, this));
+	pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), fCompact ? 8 : 20, fCompact ? 8 : 16, false, this));
 
 	// --- page network
 	{
@@ -1206,18 +1290,38 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pageNetwork.Finish(form.GetY() + 8);
 	}
 
+	// --- page touch
+	if (pSheetTouch)
+	{
+		OptionsPage page(pSheetTouch, fCompact);
+		C4GUI::Window *pTouchPage = page.Get();
+		FormLayout form(pTouchPage, pUseFont, iFormX, iFormY, iFormWdt, 0, false, fStackForm);
+		form.Section(LoadResStrNoAmp("IDS_DLG_TOUCH"));
+		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_TOUCHMIRRORED"), &C4Config::Active().Controls.TouchMirrored, nullptr);
+		pCheck->SetToolTip(LoadResStr("IDS_DESC_TOUCHMIRRORED"));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pCheck->SetFormStyle();
+		pTouchPage->AddElement(pCheck);
+		// overview of the gestures
+		form.Gap(C4GUI_FormRowSpacing);
+		auto [help, help_hgt] = pUseFont->BreakMessage(LoadResStr("IDS_MSG_TOUCHHELP"), form.GetWidth(), true);
+		pTouchPage->AddElement(new C4GUI::Label(help.c_str(), C4Rect(form.GetX(), form.GetY(), form.GetWidth(), help_hgt), ALeft, C4StartupFontClr, pUseFont, false));
+		form.Gap(help_hgt + 2*C4GUI_FormRowSpacing);
+		const char *szPractice = LoadResStr("IDS_BTN_TOUCHPRACTICE");
+		pUseFont->GetTextExtent(szPractice, w, q, true);
+		C4Rect rcPractice = form.Row(nullptr, nullptr, w + 4*C4GUI_FormFieldPadding, iFieldHgt);
+		pTouchPage->AddElement(new C4GUI::CallbackButton<C4StartupOptionsDlg, SmallButton>(szPractice, rcPractice, &C4StartupOptionsDlg::OnTouchPracticeBtn, this));
+		page.Finish(form.GetY() + 8);
+	}
+
 	// initial focus is on tab selection
 	SetFocus(pOptionsTabular, false);
 }
 
-void C4StartupOptionsDlg::OnLogBtn(C4GUI::Control *btn)
+void C4StartupOptionsDlg::OnTouchPracticeBtn(C4GUI::Control *btn)
 {
-	GetScreen()->ShowRemoveDlg(new LogDialog());
-}
-
-void C4StartupOptionsDlg::OnReleaseNotesBtn(C4GUI::Control *btn)
-{
-	C4Startup::ShowReleaseNotes(GetScreen());
+	C4Startup::SetLastPlayedScenario("Tutorials.ocf/TouchPractice.ocs");
+	C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel);
 }
 
 void C4StartupOptionsDlg::OnClosed(bool fOK)
@@ -1470,6 +1574,12 @@ bool C4StartupOptionsDlg::SetSubscreen(const char *szToScreen)
 	// go to specified property sheet
 	// option sheets do not have a good identifier associated to them - just lookup from a static array
 	const char *page_names[] = { "general", "graphics", "sound", "controls", "network", nullptr };
+	if (SEqualNoCase(szToScreen, "log") || (SEqualNoCase(szToScreen, "touch") && C4GUI::MenuDesign::IsTouch()))
+	{
+		// The log is always the last page, the touch page is before it.
+		pOptionsTabular->SelectSheet(pOptionsTabular->GetSheetCount() - (SEqualNoCase(szToScreen, "log") ? 1 : 2), false);
+		return true;
+	}
 	int32_t i = 0;
 	while (page_names[i])
 	{

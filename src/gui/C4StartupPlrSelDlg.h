@@ -203,7 +203,6 @@ protected:
 	friend class C4StartupPlrPropertiesDlg;
 
 protected:
-	int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact(rcBounds) ? 56 : (rcBounds.Hgt/7); }
 	bool HasBackground() override { return false; }
 	void DrawElement(C4TargetFacet &cgo) override;
 

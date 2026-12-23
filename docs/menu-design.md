@@ -4,9 +4,18 @@
 
 These rules apply to every OpenClonk menu: startup and main menus, scenario and network selection, player and mod management, settings, about and legal screens, message and input dialogs, drop-down and context menus, player/object menus in game, tooltips and release notes. They apply to the shared engine on desktop and to Android, iOS/iPadOS and SailfishOS ports.
 
-The game HUD and scenario artwork are content, not menu chrome. Keep their existing presentation unless a control is itself transiently interactive. Native platform shells must use these same tokens and rules; a native shell may additionally use the system Liquid Glass material where the platform provides it.
+The game HUD follows the same rules: inventory, crew, goals, wealth, clock, messages and progress bars are small glass surfaces over the game. The game graphics themselves (landscape, objects, effects, scenario artwork) are content and are never restyled. Native platform shells must use these same tokens and rules.
 
-The shared C++ renderer provides a Liquid Glass-inspired approximation with translucency, gradients, rounded floating shapes, specular edges and shadows. It does not claim to implement Apple's real-time refraction or lensing. Do not replace readable system materials with a custom approximation when a native port can use the real system effect.
+The shared C++ renderer (`src/graphics/C4Glass.cpp`) blurs and refracts a copy of what is behind a surface and adds a tint, a light-catching rim and a shadow. **Graphics > Glass effects** turns the blur off; surfaces then use a stronger tint. Glass is never drawn on glass: controls that lie on a glass surface use an inset (`DrawInset`, `GUI_GlassInset`).
+
+## Structure of the menus
+
+- All menus are made for landscape. A **navigation rail** at the left (`C4StartupRail`) leads to Home, Play, Network, Players, Mods, Settings and About from everywhere; the screen in use is marked. Screens lay out their contents in the client area right of it.
+- **Home** shows what most players come for as three large cards (play, learn, network), the selected players at the top right and the less important actions as small chips at the bottom.
+- **Settings** list their categories at the left, including **Touch** (on touch devices) and **Log**.
+- **In the game**, the menu button at the top right opens the player menu below it. Long menus use several columns before they scroll. On touch devices, it also contains what is on the keyboard otherwise: scoreboard, chat, connections and pause. A touch anywhere continues a paused game.
+- On compact screens, the few options of a screen (record, search on the internet, filters) sit in the title row, and the list below uses the full height. The search bar of the scenario selection is between Back and Open.
+- The **lobby** has no rail. Chat is on the left; tabs with names (teams, players, files, options, scenario) are above the list on the right.
 
 ## Apple principles adopted here
 
@@ -26,11 +35,12 @@ Colors are written as `#AARRGGBB` for Android and `0xAARRGGBB` in C++. The Kotli
 
 | Role | Color | Usage |
 | --- | --- | --- |
-| Panel | `#66182330` | Regular translucent menu surface |
-| Strong panel | `#80182330` | Lists, readers, dialogs and other text-heavy content |
-| Button | `#4D263747` | Primary and secondary buttons |
-| Subtle button | `#33202C3A` | Secondary navigation and input fields |
-| Stroke | `#774F46E5` | Fine component borders |
+| Panel | `#5C141C28` | Regular translucent menu surface |
+| Strong panel | `#7A121924` | Lists, readers, dialogs and other text-heavy content |
+| Button | `#2EFFFFFF` | Buttons, as inset on glass |
+| Subtle button | `#1AFFFFFF` | Secondary navigation and input fields |
+| Stroke | `#99FFFFFF` | Rim light of surfaces |
+| Selection | `#66589DFF` | Background of the active or pressed element |
 | Accent | `#FF8AB4FF` | Selection, focus, links and active controls |
 | Primary text | `#FFF4F7FB` | Titles, labels and values |
 | Secondary text | `#FFB8C4D4` | Descriptions and disabled content |
@@ -49,25 +59,26 @@ Do not introduce additional accent hues for individual screens. Errors, warnings
 - Keep 8 dp between related controls and 16–24 dp between independent groups. Lists use Strong panel, rounded selection markers and subtle separators.
 - Native screen titles are 24–28 sp bold, section titles 18–22 sp bold, body text and buttons 16–18 sp, and descriptions 14–16 sp in Secondary text. Use the bundled **Inter 4.0 Regular/Bold** family for native screens and as the default engine UI font for new configurations. Inter's open apertures, distinct glyphs and sturdy strokes keep small labels readable; do not substitute light or condensed weights for compact layouts. Endeavour, existing user font choices and scenario-specific fonts remain available. Legacy dark text is mapped to the light palette only inside menu contexts.
 
-Inter is distributed under the SIL Open Font License 1.1. The unmodified font files and `Inter-LICENSE.txt` are bundled in `planet/Graphics.ocg`; the license is also included in the engine's legal notices. Android copies the same files into its generated menu assets. Native screens use Regular and Bold directly; the engine uses Inter Regular with its existing synthetic bold weighting.
+Inter is distributed under the SIL Open Font License 1.1. The unmodified font files and `Inter-LICENSE.txt` are bundled in `planet/Graphics.ocg`; the license is also included in the engine's legal notices. The engine uses Inter Regular with its existing synthetic bold weighting.
 
 ## Compact phone layouts
 
 - When the shortest screen side is below 720 dp, automatic engine UI scaling uses the display pixel density so GUI units remain density-independent. Editor scaling, explicit user scaling and the separate HUD scale remain unchanged.
 - The shared compact mode is determined from full-screen bounds, never from an individual button or panel rectangle. Phone layouts use at least 52 GUI units for primary touch targets and 48 for form fields; compact tabs and icon actions are at least 48.
-- Portrait layouts stack scenario/player lists and details and use two-column action grids. Landscape layouts keep lists and details side by side and use single-row action bars whenever the measured labels and icons fit. Actions wrap according to available width instead of being compressed below the touch-target minimum.
+- Lists and details are side by side. Action bars use a single row whenever the measured labels and icons fit and wrap otherwise instead of being compressed below the touch-target minimum.
 - Settings and credits use scrollable content on compact screens. Keyboard, gamepad and touch focus must remain visible; focused controls are scrolled into view. Long form labels move above their controls on narrow pages.
-- Native shells apply safe-area insets and keep primary actions reachable through scrolling on short displays. Unlocking engine rotation additionally requires state-preserving dialog reconstruction after a resolution change; changing only the manifest orientation is not sufficient.
+- Hotkey letters and key names are not shown on touch screens.
 
 ## Component rules
 
-- **Main and startup menus:** preserve the original OpenClonk background and logo. Navigation buttons use the shared glass treatment even when legacy button artwork is present.
+- **Main and startup menus:** keep the OpenClonk background and logo. Navigation belongs to the rail; dialogs do not add their own row of navigation buttons.
 - **Scenario, network, player, mods and settings:** use Regular/Strong surfaces for lists and forms, clear selected rows, readable descriptions and large open/join/save actions. No parchment pages or high-contrast white pages inside the menu layer.
 - **Context menus and drop-downs:** use a floating Strong panel, rounded selection and a visible focus state. Keep submenu arrows and icons legible.
-- **Lists and scrolling:** keep row separators subtle and use a glass track, rounded thumb and clear arrow/pressed states for menu scrollbars. Do not restyle persistent HUD scrollbars as menu chrome.
+- **Lists and scrolling:** keep row separators subtle and use a thin rounded thumb without arrows for menu scrollbars.
 - **Ingame player/object menus:** use the same panel, selection and text tokens as startup menus without changing menu commands, synchronization or multiplayer behavior.
 - **Messages, input, progress and release notes:** use a Strong dialog surface, light text and glass buttons. Progress fills use Accent with a transparent track.
-- **Tooltips and transient controls:** these may use glass over the HUD because they are temporarily interactive. Keep them small and do not turn the persistent HUD into a glass layer.
+- **Script menus in the center of the screen** (without `GUI_Multiple`): touch devices enlarge them by half and give them all the space below the HUD, so menus need no sizes of their own for touch. A window with a frame `Decoration` is drawn as glass, a nested one as inset. Entries use `GUI_GlassInset` with `GUI_Glass_Slot`, and `GUI_Glass_Selected` for the entry under the finger. The scenario title and clock are hidden while such a menu is open. While such a menu is open on a touch device, the scenario pill, log messages and the player name are hidden. `GuiAddCloseButton` adds the round close button.
+- **HUD:** use `GUI_Glass` for free-standing surfaces and `GUI_GlassInset` for slots and buttons on them. Whatever can be tapped is at least 3 em wide and uses `GUI_TouchOnly`, so it does not catch mouse clicks meant for the game. Show key names only if `HasTouchControl` is false. The number of glass surfaces on the screen should stay small.
 - **Native dialogs:** style custom dialog content and window backgrounds with the same tokens. Prefer the platform's system Liquid Glass component when it already provides the effect.
 
 ## Motion and accessibility
@@ -80,8 +91,11 @@ Android uses the system animator duration scale; a value of zero disables the no
 
 - `src/gui/C4Gui.cpp`, `src/gui/C4Gui.h` and the other `src/gui/C4Gui*.cpp` files contain the shared palette, context detection and drawing primitives.
 - `src/gui/C4Menu.cpp` applies the same treatment to the separate ingame menu renderer.
-- `src/gui/C4ScriptGuiWindow.cpp` and `src/gui/C4ScriptGuiWindow.h` apply the shared surfaces and focus treatment to non-`GUI_Multiple` script menus. `GUI_Multiple` windows remain HUD/content, while script background colors and symbol graphics are preserved; menu frame decorations yield to the shared glass edge.
-- `android/app/src/main/java/org/openclonk/app/ui/TouchTheme.kt` contains the native Android tokens, gradients, elevation, touch feedback and motion handling.
+- `src/gui/C4ScriptGuiWindow.cpp` and `src/gui/C4ScriptGuiWindow.h` apply the shared surfaces and focus treatment to non-`GUI_Multiple` script menus. `GUI_Multiple` windows (the HUD) ask for glass explicitly with `GUI_Glass`. Script background colors and symbol graphics are preserved; menu frame decorations yield to the shared glass edge.
+- `planet/Objects.ocd/HUD.ocd/ObjectInteractionMenu.ocd/OIM_NewStyle.ocd` is the look of the exchange menu, `planet/Objects.ocd/Libraries.ocd/Constructor.ocd` that of the construction menu.
+- `src/gui/C4GameLobby.cpp` contains the lobby and its compact layout.
+- `src/gui/C4StartupRail.cpp` contains the navigation rail, the cards and chips of the home screen and the line symbols.
+- `planet/Objects.ocd/HUD.ocd/` contains the HUD.
 - `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
 
 ## Research sources

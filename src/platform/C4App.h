@@ -119,10 +119,11 @@ public:
 	void HandleSDLEvent(SDL_Event& event);
 private:
 	void UpdateTextInput();
+public:
+	// Touch control; active on Android (or with OPENCLONK_TOUCH=1).
+	C4TouchGestures TouchGestures;
 protected:
 	std::unique_ptr<C4StdInProc> pInProc;
-	// Raw touch input translator; active on Android (or with OPENCLONK_TOUCH=1).
-	C4TouchGestures TouchGestures;
 
 #ifdef __APPLE__
 public:

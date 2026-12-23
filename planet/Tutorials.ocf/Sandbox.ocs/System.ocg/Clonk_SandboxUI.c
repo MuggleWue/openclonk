@@ -18,6 +18,16 @@ public func ShowSandboxUI()
 {
 	var object_spawn_key = GetPlayerControlAssignment(GetOwner(), CON_TutorialGuide, true, true);
 
+	// Between crew and inventory; on phones in larger size at the right edge below the menu button.
+	var touch = HasTouchControl(GetOwner());
+	var bar = { Left = "10.6em", Right = "20.6em", Top = "0.5em", Bottom = "2.5em" };
+	var hand = { Left = "10.6em", Right = "20.6em", Top = "2.7em", Bottom = "3.9em" };
+	if (touch)
+	{
+		bar = { Left = "100% - 2.9em", Right = "100% - 0.3em", Top = "4em", Bottom = "17em" };
+		hand = { Left = "100% - 8.3em", Right = "100% - 0.3em", Top = "17.2em", Bottom = "18.6em" };
+	}
+
 	var SandboxUI = 
 	{
 		Player = GetOwner(),
@@ -25,10 +35,12 @@ public func ShowSandboxUI()
 		
 		ButtonBar = 
 		{
-			Left = "10em",
-			Top = "0.5em",
-			Bottom = "2.5em",
-			Right = "20em",
+			Left = bar.Left,
+			Top = bar.Top,
+			Bottom = bar.Bottom,
+			Right = bar.Right,
+			Style = GUI_Glass,
+			BackgroundColor = GUI_Glass_Tint,
 			
 			BtnObjectspawn =
 			{
@@ -41,9 +53,9 @@ public func ShowSandboxUI()
 				Tooltip = "$TooltipObjectspawn$",
 				
 				Text = Format("<c dddd00>[%s]</c>", object_spawn_key),
-				Style = GUI_TextBottom | GUI_TextRight,
+				Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
 				
-				BackgroundColor = { Std = RGBa(128, 128, 128, 128), Hover = RGBa(128, 255, 128, 128) },
+				BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 				
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
@@ -60,7 +72,8 @@ public func ShowSandboxUI()
 				Symbol = SprayCan,
 				Tooltip = "$TooltipLandscapeBrush$",
 				
-				BackgroundColor = { Std = RGBa(128, 128, 128, 128), Hover = RGBa(128, 255, 128, 128) },
+				Style = GUI_GlassInset,
+				BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 				
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
@@ -77,7 +90,8 @@ public func ShowSandboxUI()
 				Symbol = ParkourFlag,
 				Tooltip = "$TooltipMarker$",
 				
-				BackgroundColor = { Std = RGBa(128, 128, 128, 128), Hover = RGBa(128, 255, 128, 128) },
+				Style = GUI_GlassInset,
+				BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 				
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
@@ -94,7 +108,8 @@ public func ShowSandboxUI()
 				Symbol = Icon_World,
 				Tooltip = "$TooltipMapGen$",
 				
-				BackgroundColor = { Std = RGBa(128, 128, 128, 128), Hover = RGBa(128, 255, 128, 128) },
+				Style = GUI_GlassInset,
+				BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 				
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
@@ -111,7 +126,8 @@ public func ShowSandboxUI()
 				Symbol = Icon_Lightbulb,
 				Tooltip = "$TooltipTweaks$",
 				
-				BackgroundColor = { Std = RGBa(128, 128, 128, 128), Hover = RGBa(128, 255, 128, 128) },
+				Style = GUI_GlassInset,
+				BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 				
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
@@ -121,11 +137,12 @@ public func ShowSandboxUI()
 		
 		GodsHandDisplay =
 		{
-			Top = "2.5em",
-			Left = "10em",
-			Right = "20em",
-			Bottom = "3.5em",
-			BackgroundColor = RGBa(96, 96, 96, 96),
+			Top = hand.Top,
+			Left = hand.Left,
+			Right = hand.Right,
+			Bottom = hand.Bottom,
+			Style = GUI_Glass,
+			BackgroundColor = GUI_Glass_Tint,
 			Tooltip = "$TooltipGodsHand$",
 			
 			icon = 
@@ -150,6 +167,20 @@ public func ShowSandboxUI()
 		}
 	};
 	
+	if (touch)
+	{
+		// Vertical bar without key name.
+		var index = 0;
+		for (var button in [SandboxUI.ButtonBar.BtnObjectspawn, SandboxUI.ButtonBar.BtnLandscapeBrush, SandboxUI.ButtonBar.BtnMarker, SandboxUI.ButtonBar.BtnMapGen, SandboxUI.ButtonBar.BtnTweaks])
+		{
+			button.Left = "0%";
+			button.Right = "100%";
+			button.Top = Format("%d%%", 20 * index);
+			button.Bottom = Format("%d%%", 20 * ++index);
+			button.Margin = "0.15em";
+			button.Text = nil;
+		}
+	}
 	
 	idHudSandbox = GuiOpen(SandboxUI);
 	
@@ -312,7 +343,6 @@ public func ShowObjectSpawnUI()
 			Top = "2em",
 			Bottom = "100% - 2em",
 			
-			BackgroundColor = RGBa(32, 32, 32, 224),
 			Style = GUI_VerticalLayout,
 		},
 		
@@ -321,7 +351,8 @@ public func ShowObjectSpawnUI()
 			ID = idGuiHudOS_switchspawndest,
 			Top = "100% - 2em",
 			Right = "25%",
-			BackgroundColor = { Std = RGBa(32, 32, 128, 128), Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 			Tooltip = GetObjectSpawnDestTooltip(),
 			
 			icon = 
@@ -349,14 +380,12 @@ public func ShowObjectSpawnUI()
 			Right = "100%",
 			Top = "2em",
 			Bottom = "100% - 2em",
-			BackgroundColor = RGBa(64, 64, 64, 224),
 		},
 		
 		HintTarget =
 		{
 			Left = "25%",
 			Top = "100% - 2em",
-			BackgroundColor = RGBa(128, 128, 128, 224),
 			
 			icon =
 			{
@@ -387,7 +416,8 @@ public func ShowObjectSpawnUI()
 			Priority = entry.Priority,
 			Bottom = "+2em",
 			Right = "100% - 1em",
-			BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 			
 			icon =
 			{
@@ -459,7 +489,8 @@ public func SwitchObjectSpawnDest()
 			ID = idGuiHudOS_switchspawndest,
 			Top = "100% - 2em",
 			Right = "25%",
-			BackgroundColor = { Std = RGBa(32, 32, 128, 128), Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected },
 			Tooltip = GetObjectSpawnDestTooltip(),
 			
 			icon = 
@@ -494,7 +525,7 @@ public func ObjectSpawnSelectCat(data, int player, int ID, int subwindowID, obje
 		Left = "25%",
 		Right = "100%",
 		Top = "2em",
-		BackgroundColor = RGBa(64, 64, 64, 224),
+		Bottom = "100% - 2em",
 		
 		Style = GUI_GridLayout,
 	};
@@ -512,8 +543,9 @@ public func ObjectSpawnSelectCat(data, int player, int ID, int subwindowID, obje
 			ID = 2000 + index,
 			Priority = index,
 			Bottom = "+2em",
-			Right = "+8em",
-			BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+			Right = "+10em",
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 			Tooltip = item.Description,
 			
 			icon =
@@ -637,13 +669,13 @@ local idGuiHudMB_ModeSelect = 303;
 
 public func ShowMaterialBrushUI()
 {
-	var bgBrush = { Std = 0, Hover = RGBa(128, 128, 192, 128) };
+	var bgBrush = { Std = 0, Hover = GUI_Glass_Selected };
 	var bgQuad  = bgBrush;
 	var bgErase = bgBrush;
 	
-	if (SelectedBrushMode == 1) bgBrush = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
-	if (SelectedBrushMode == 2) bgQuad  = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
-	if (SelectedBrushMode == 3) bgErase = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
+	if (SelectedBrushMode == 1) bgBrush = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
+	if (SelectedBrushMode == 2) bgQuad  = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
+	if (SelectedBrushMode == 3) bgErase = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
 	
 	var BrushUI = 
 	{
@@ -737,8 +769,8 @@ public func ShowMaterialBrushUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "10",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -755,8 +787,8 @@ public func ShowMaterialBrushUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "1",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -783,8 +815,8 @@ public func ShowMaterialBrushUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "1",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -801,8 +833,8 @@ public func ShowMaterialBrushUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "10",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -843,6 +875,7 @@ public func ShowMaterialBrushUI()
 					ModeBrush =
 					{
 						Priority = 1,
+						Style = GUI_GlassInset,
 						BackgroundColor = bgBrush,
 						Bottom = "2em",
 						Right = "10em",
@@ -868,6 +901,7 @@ public func ShowMaterialBrushUI()
 					ModeQuad =
 					{
 						Priority = 2,
+						Style = GUI_GlassInset,
 						BackgroundColor = bgQuad,
 						Bottom = "2em",
 						Right = "10em",
@@ -893,6 +927,7 @@ public func ShowMaterialBrushUI()
 					ModeErase =
 					{
 						Priority = 3,
+						Style = GUI_GlassInset,
 						BackgroundColor = bgErase,
 						Bottom = "2em",
 						Right = "10em",
@@ -928,13 +963,14 @@ public func ShowMaterialBrushUI()
 		index++;
 		
 		var stdcolor = 0;
-		if (entry.Material == SelectedBrushMaterial) stdcolor = RGBa(128, 192, 128, 128);
+		if (entry.Material == SelectedBrushMaterial) stdcolor = GUI_Glass_Selected;
 		
 		var matentry = 
 		{
 			ID = 2000 + index,
 			Priority = index,
-			BackgroundColor = { Std = stdcolor, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = stdcolor, Hover = GUI_Glass_Selected },
 			Bottom = "2em",
 			Right = "10em",
 			
@@ -966,13 +1002,14 @@ public func ShowMaterialBrushUI()
 		index++;
 		
 		var stdcolor = 0;
-		if (entry.Material == SelectedBrushBgMaterial) stdcolor = RGBa(128, 192, 128, 128);
+		if (entry.Material == SelectedBrushBgMaterial) stdcolor = GUI_Glass_Selected;
 		
 		var matentry = 
 		{
 			ID = 3000 + index,
 			Priority = index,
-			BackgroundColor = { Std = stdcolor, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = stdcolor, Hover = GUI_Glass_Selected },
 			Bottom = "2em",
 			Right = "10em",
 			
@@ -1041,13 +1078,14 @@ public func SelectBrushMaterial(data)
 		index++;
 		
 		var stdcolor = 0;
-		if (entry.Material == SelectedBrushMaterial) stdcolor = RGBa(128, 192, 128, 128);
+		if (entry.Material == SelectedBrushMaterial) stdcolor = GUI_Glass_Selected;
 		
 		var matentry = 
 		{
 			ID = 2000 + index,
 			Priority = index,
-			BackgroundColor = { Std = stdcolor, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = stdcolor, Hover = GUI_Glass_Selected },
 			Bottom = "2em",
 			Right = "10em",
 			
@@ -1103,13 +1141,14 @@ public func SelectBrushBackgroundMaterial(data)
 		index++;
 		
 		var stdcolor = 0;
-		if (entry.Material == SelectedBrushBgMaterial) stdcolor = RGBa(128, 192, 128, 128);
+		if (entry.Material == SelectedBrushBgMaterial) stdcolor = GUI_Glass_Selected;
 		
 		var matentry = 
 		{
 			ID = 2000 + index,
 			Priority = index,
-			BackgroundColor = { Std = stdcolor, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset,
+			BackgroundColor = { Std = stdcolor, Hover = GUI_Glass_Selected },
 			Bottom = "2em",
 			Right = "10em",
 			
@@ -1167,13 +1206,13 @@ public func SelectBrushMode(data)
 {
 	SelectedBrushMode = data;
 	
-	var bgBrush = { Std = 0, Hover = RGBa(128, 128, 192, 128) };
+	var bgBrush = { Std = 0, Hover = GUI_Glass_Selected };
 	var bgQuad  = bgBrush;
 	var bgErase = bgBrush;
 	
-	if (SelectedBrushMode == 1) bgBrush = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
-	if (SelectedBrushMode == 2) bgQuad  = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
-	if (SelectedBrushMode == 3) bgErase = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
+	if (SelectedBrushMode == 1) bgBrush = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
+	if (SelectedBrushMode == 2) bgQuad  = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
+	if (SelectedBrushMode == 3) bgErase = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
 	
 	var update =
 	{
@@ -1243,7 +1282,8 @@ public func ShowTweaksUI()
 						Priority = 1,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1268,7 +1308,8 @@ public func ShowTweaksUI()
 						Priority = 2,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1313,7 +1354,8 @@ public func ShowTweaksUI()
 						Priority = 1,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1338,7 +1380,8 @@ public func ShowTweaksUI()
 						Priority = 2,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1364,7 +1407,8 @@ public func ShowTweaksUI()
 						Priority = 3,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1390,7 +1434,8 @@ public func ShowTweaksUI()
 						Priority = 4,
 						Bottom = "2em",
 						Right = "10em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -1550,8 +1595,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "50",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1568,8 +1613,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "5",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1596,8 +1641,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "5",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1614,8 +1659,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "50",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1652,8 +1697,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "50",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1670,8 +1715,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Minus",
 						Text = "5",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1698,8 +1743,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "5",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1716,8 +1761,8 @@ public func ShowMapGenUI()
 						Symbol = Icon_Number,
 						GraphicsName = "Plus",
 						Text = "50",
-						Style = GUI_TextBottom | GUI_TextRight,
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset | GUI_TextBottom | GUI_TextRight,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						Right = "2em",
 						Bottom = "2em",
@@ -1770,8 +1815,8 @@ public func ShowMapGenUI()
 		{
 			Top = "100% - 2em",
 			Text = "$MapGenButtonGenerate$",
-			Style = GUI_TextHCenter | GUI_TextVCenter,
-			BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+			Style = GUI_GlassInset | GUI_TextHCenter | GUI_TextVCenter,
+			BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 			
 			OnClick = GuiAction_Call(this, "MakeNewMap"),
 			OnMouseIn = GuiAction_SetTag("Hover"),
@@ -1828,9 +1873,9 @@ func UpdateMapGenPresetOptionList()
 	{
 		var entry = MapGenTypePresetOpts[property];
 		
-		var bgcolor = { Std = 0, Hover = RGBa(128, 128, 192, 128) };
+		var bgcolor = { Std = 0, Hover = GUI_Glass_Selected };
 		if (Settings_MapType == entry.Value)
-			bgcolor = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
+			bgcolor = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
 		
 		var subentry =
 		{
@@ -1889,9 +1934,9 @@ func UpdateMapGenGoalOptionList()
 	{
 		var entry = MapGenGoalPresetOpts[property];
 		
-		var bgcolor = { Std = 0, Hover = RGBa(128, 128, 192, 128) };
+		var bgcolor = { Std = 0, Hover = GUI_Glass_Selected };
 		if (Settings_Goal == entry.Value)
-			bgcolor = { Std = RGBa(128, 192, 128, 128), Hover = RGBa(128, 128, 192, 128) };
+			bgcolor = { Std = GUI_Glass_Selected, Hover = GUI_Glass_Selected };
 		
 		var subentry =
 		{
@@ -2045,9 +2090,9 @@ public func ShowMarkerUI()
 		{
 			Top = "100% - 2em",
 			Text = "$PlaceMarker$",
-			Style = GUI_TextHCenter | GUI_TextVCenter,
+			Style = GUI_GlassInset | GUI_TextHCenter | GUI_TextVCenter,
 			
-			BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+			BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 			
 			OnClick = GuiAction_Call(this, "PlaceNewMarker"),
 			OnMouseIn = GuiAction_SetTag("Hover"),
@@ -2122,7 +2167,8 @@ public func UpdateMarkerList()
 						Priority = 1,
 						Right = "10em",
 						Bottom = "2em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -2147,7 +2193,8 @@ public func UpdateMarkerList()
 						Priority = 2,
 						Right = "10em",
 						Bottom = "2em",
-						BackgroundColor = { Std = 0, Hover = RGBa(128, 128, 192, 128) },
+						Style = GUI_GlassInset,
+						BackgroundColor = { Std = 0, Hover = GUI_Glass_Selected },
 						
 						icon =
 						{
@@ -2178,7 +2225,7 @@ public func UpdateMarkerList()
 				Priority = i + 1,
 				Style = GUI_FitChildren,
 				Bottom = "2em",
-				BackgroundColor = RGBa(192, 0, 0, 128),
+				BackgroundColor = RGBa(192, 0, 0, 64),
 				
 				Caption =
 				{

@@ -12,7 +12,7 @@ material tod_door_main //: NormalMap
 
 			texture_unit 
             {
-                texture overlay.png
+                texture Overlay.png
                 tex_address_mode wrap
                 filtering trilinear
 				colour_op_ex modulate src_texture src_player_colour

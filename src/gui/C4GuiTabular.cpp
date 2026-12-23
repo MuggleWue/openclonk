@@ -97,7 +97,8 @@ namespace C4GUI
 			if (!fLarge && fHasCloseButton) x -= iTxtHgt/2;
 			uint32_t dwClr = dwCaptionClr;
 			if (!dwClr) dwClr = fActive ? C4GUI_CaptionFontClr : C4GUI_InactCaptionFontClr;
-			C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rUseFont, fLarge ? 1.2f : 1.0f, cgo.Surface, x, y, MenuDesign::TextColor(dwClr, this), fLarge ? ALeft : ACenter, fTitleMarkup);
+			if (MenuDesign::IsEnabled(this) && !dwCaptionClr) dwClr = fActive ? 0xffffffff : MenuDesign::TextSecondary;
+			C4Application::Instance().pDraw->TextOut(sTitle.c_str(), rUseFont, fLarge ? 1.2f : 1.0f, cgo.Surface, x, y, dwClr, fLarge ? ALeft : ACenter, fTitleMarkup);
 			// close button
 			if (fHasCloseButton)
 			{
@@ -275,12 +276,18 @@ namespace C4GUI
 			iSheetOff = 20;
 			iMaxTabWidth = 20;
 			iSheetSpacing = (eTabPos == tbLeft) ? -10 : 20;
+			if (IsModern())
+			{
+				iSheetOff = 4;
+				iSheetSpacing = (eTabPos == tbLeft) ? 0 : 32;
+			}
 			int32_t iSheetNum=0, iTotalHgt=iSheetOff;
 			iCaptionLengthTotal = iSheetOff;
 			for (pSheet = (Sheet *) GetFirst(); pSheet; pSheet = (Sheet *) pSheet->GetNext())
 			{
 				int32_t iTabWidth, iTabHeight;
 				pSheet->GetCaptionSize(&iTabWidth, &iTabHeight, HasLargeCaptions(), pSheet == pActiveSheet, pfctClip, pfctIcons, pSheetCaptionFont);
+				if (IsModern() && eTabPos == tbLeft) iTabHeight = GetTabHeight();
 				iTabWidth += (eTabPos == tbLeft) ? 20 : iSheetSpacing;
 				iMaxTabWidth = std::max(iTabWidth, iMaxTabWidth);
 				if (eTabPos == tbLeft)
@@ -372,7 +379,14 @@ namespace C4GUI
 		        y1 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
 		// main area BG
 		if (fModern)
-			MenuDesign::DrawPanel(cgo.Surface, x0, y0, x1 - x0 + 1, y1 - y0 + 1, MenuDesign::Panel, MenuDesign::Stroke);
+		{
+			MenuDesign::DrawGlass(cgo.Surface, x0, y0, x1 - x0 + 1, y1 - y0 + 1, MenuDesign::PanelStrong, MenuDesign::Stroke, 20.0f);
+			// bar of the tabs
+			if (eTabPos == tbLeft)
+				MenuDesign::DrawGlass(cgo.Surface, x0 - GetLeftSize(), y0, GetLeftSize() - 8, y1 - y0 + 1, MenuDesign::PanelStrong, MenuDesign::Stroke, 20.0f);
+			else if (eTabPos == tbTop)
+				MenuDesign::DrawGlass(cgo.Surface, x0, y0 - GetTopSize(), std::min<float>(iCaptionLengthTotal + 2 * GetSheetCount() + 4, x1 - x0 + 1), GetTopSize() - 6, MenuDesign::PanelStrong, MenuDesign::Stroke, (GetTopSize() - 6) / 2.0f);
+		}
 		else if (!fGfx) C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, x0,y0,x1,y1, C4GUI_StandardBGColor);
 		// no tabs?
 		if (!eTabPos)
@@ -397,6 +411,7 @@ namespace C4GUI
 			// leave some space around caption
 			iTabWidth += fLeft ? 20 : iSheetSpacing;
 			iTabHeight += fLeft ? iSheetSpacing : 10;
+			if (fModern && fLeft) iTabHeight = GetTabHeight() + iSheetSpacing;
 			// draw caption bg
 			if (!fGfx)
 			{
@@ -406,10 +421,11 @@ namespace C4GUI
 					const float tab_x = fLeft ? x0 - GetLeftSize() : d;
 					const float tab_y = fLeft ? d : y0 - GetTopSize();
 					const float tab_w = fLeft ? GetLeftSize() : iTabWidth;
-					const float tab_h = fLeft ? iTabHeight : GetTopSize();
-					MenuDesign::DrawPanel(cgo.Surface, tab_x, tab_y, tab_w, tab_h,
-					                      fActive ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
-					                      fActive ? MenuDesign::Accent : MenuDesign::Stroke, 8.0f);
+					const float tab_h = fLeft ? iTabHeight : GetTopSize() - 6;
+					// Only the tab in use stands out: the others are plain text on the bar.
+					if (fActive)
+						MenuDesign::DrawInset(cgo.Surface, tab_x + 4, tab_y + 3, tab_w - (fLeft ? 12 : 8), tab_h - 6, MenuDesign::Selection,
+						                      HasDrawFocus() ? MenuDesign::Accent : 0x00000000, (tab_h - 6) / (fLeft ? 3 : 2));
 				}
 				else
 				{
@@ -443,6 +459,13 @@ namespace C4GUI
 			// draw caption text
 			int32_t iCptTextX = fLeft ? (x0-GetLeftSize()+10) : (d+iTabWidth/2);
 			int32_t iCptTextY = fLeft ? (d+iSheetSpacing/2) : (y0-GetTopSize()+2);
+			if (fModern)
+			{
+				int32_t iCptWdt, iCptHgt;
+				pSheet->GetCaptionSize(&iCptWdt, &iCptHgt, fLeft, false, nullptr, nullptr, nullptr);
+				if (fLeft) iCptTextX += 6;
+				iCptTextY = fLeft ? d + (iTabHeight - iCptHgt) / 2 : y0 - GetTopSize() + (GetTopSize() - 6 - iCptHgt) / 2;
+			}
 			if (pSheet == pActiveSheet)
 			{
 				// store active sheet pos for border line or later drawing
@@ -527,6 +550,7 @@ namespace C4GUI
 						pSheet->GetCaptionSize(&iCaptWidth, &iCaptHeight, HasLargeCaptions(), pSheet == pActiveSheet, pfctClip, pfctIcons, pSheetCaptionFont);
 						iTabWidth = iCaptWidth + (fLeft ? 20 : iSheetSpacing);
 						iTabHeight = iCaptHeight + (fLeft ? iSheetSpacing : 10);
+						if (IsModern() && fLeft) iTabHeight = GetTabHeight() + iSheetSpacing;
 						// check containment in this tab (check rect only, may catch some side-clicks...)
 						if ((!fLeft && Inside(iX, d, d+iTabWidth)) || (fLeft && Inside(iY, d, d+iTabHeight)))
 						{

@@ -20,6 +20,7 @@
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
 #include "gui/C4StartupMainDlg.h"
+#include "gui/C4StartupRail.h"
 
 #include "C4Version.h"
 #include "c4group/C4Components.h"
@@ -43,90 +44,55 @@
 C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 {
 	fFirstShown = true;
-	fCompactLayout = C4GUI::MenuDesign::IsCompact(rcBounds);
-	const bool fCompact = fCompactLayout;
 	const C4Rect rcClient = GetClientRect();
-	const int32_t iButtonPadding = fCompact ? 8 : 2;
-	const int32_t iButtonHeight = fCompact ? 52 : C4GUI_BigButtonHgt;
-	C4GUI::ComponentAligner caMain(rcBounds, 0, 0, true);
-	C4GUI::ComponentAligner caRightPanel(fCompact ? C4Rect() : caMain.GetFromLeft(rcBounds.Wdt*2/5), fCompact ? 0 : rcBounds.Wdt/26, fCompact ? 0 : 40+rcBounds.Hgt/5);
-	C4GUI::ComponentAligner caButtons(fCompact ? C4Rect() : caRightPanel.GetAll(), 0, iButtonPadding);
-	C4Rect rcCompactButtons;
-	int32_t iCompactColumns = 1;
-	int32_t iCompactButtonHeight = iButtonHeight;
-	int32_t iButtonCount = 7;
-	if (fCompact)
+	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	const int32_t gap = fCompact ? 10 : 16;
+	const int32_t chip_hgt = C4GUI::MenuDesign::TouchTargetHeight(38);
+
+	// Logo at the top left, selected players at the top right. The screen has no title, so the
+	// room for it is used, too.
+	const int32_t top = 8 - GetMarginTop();
+	const auto &logo = C4Startup::Get()->Graphics.fctStartupLogo;
+	const int32_t logo_max_wdt = rcClient.Wdt / 2 - gap, logo_max_hgt = std::max<int32_t>(chip_hgt, rcBounds.Hgt / 6);
+	const float logo_scale = std::min(1.0f, std::min(logo_max_wdt / std::max(logo.Wdt, 1.0f), logo_max_hgt / std::max(logo.Hgt, 1.0f)));
+	const int32_t logo_hgt = int32_t(logo.Hgt * logo_scale);
+	rcLogo = C4Rect(GetMarginLeft(), 8, int32_t(logo.Wdt * logo_scale), logo_hgt);
+	rcPlayers = C4Rect(rcClient.Wdt / 2, top + (logo_hgt - chip_hgt) / 2, rcClient.Wdt / 2, chip_hgt);
+	if (rcPlayers.y < top) rcPlayers.y = top;
+	AddElement(pPlayersChip = new C4StartupChip(StartupSymbol::Players, "", rcPlayers, [this]() { C4Startup::Get()->Navigate(C4Startup::SDID_PlrSel); }));
+
+	// What most players come for, as large cards
+	const int32_t cards_y = top + std::max(logo_hgt, chip_hgt) + gap;
+	const int32_t cards_hgt = std::min<int32_t>(rcClient.Hgt - chip_hgt - gap - cards_y, 360);
+	const int32_t cards_offset = (rcClient.Hgt - chip_hgt - gap - cards_y - cards_hgt) / 2;
+	const int32_t play_wdt = (rcClient.Wdt - 2 * gap) * 2 / 5, card_wdt = (rcClient.Wdt - 2 * gap - play_wdt) / 2;
+	const int32_t y = cards_y + cards_offset;
+	AddElement(pStartButton = new C4StartupCard(StartupSymbol::Play, LoadResStr("IDS_BTN_LOCALGAME"), LoadResStr("IDS_NAV_PLAY_DESC"),
+		C4Rect(0, y, play_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true));
+	AddElement(new C4StartupCard(StartupSymbol::Learn, LoadResStr("IDS_NAV_LEARN"), LoadResStr("IDS_NAV_LEARN_DESC"),
+		C4Rect(play_wdt + gap, y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); }));
+	AddElement(new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_NAV_NETWORK_DESC"),
+		C4Rect(play_wdt + card_wdt + 2 * gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }));
+
+	// Less important actions at the bottom
+	int32_t chip_x = rcClient.Wdt;
+	const auto add_chip = [&](StartupSymbol::Type symbol, const char *text, const char *tooltip, std::function<void()> action)
 	{
-		const int32_t iMarginX = std::max(12, rcClient.Wdt/24);
-		const int32_t iMarginY = std::max(8, rcClient.Hgt/32);
-		const bool fLandscape = rcClient.Wdt > rcClient.Hgt;
-		iCompactColumns = fLandscape ? (rcClient.Wdt >= 640 ? 4 : 3) : 2;
-#ifdef WITH_QT_EDITOR
-		++iButtonCount;
-#endif
-		const int32_t iRows = (iButtonCount + iCompactColumns - 1) / iCompactColumns;
-		auto &rLogo = C4Startup::Get()->Graphics.fctStartupLogo;
-		int32_t iLogoW = std::max(1, std::min<int32_t>(static_cast<int32_t>(rLogo.Wdt), (rcClient.Wdt-2*iMarginX)*3/4));
-		int32_t iLogoH = rLogo.Wdt > 0 ? iLogoW*rLogo.Hgt/rLogo.Wdt : 0;
-		const int32_t iMaxLogoH = std::max(36, rcClient.Hgt/(fLandscape ? 6 : 4));
-		if (iLogoH > iMaxLogoH)
-		{
-			iLogoH = iMaxLogoH;
-			iLogoW = rLogo.Hgt > 0 ? iLogoH*rLogo.Wdt/rLogo.Hgt : iLogoW;
-		}
-		rcLogo = C4Rect(rcClient.x+(rcClient.Wdt-iLogoW)/2, rcClient.y+iMarginY, iLogoW, iLogoH);
-		const int32_t iParticipantsH = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight()+8;
-		const int32_t iButtonsY = rcLogo.y+rcLogo.Hgt+12;
-		const int32_t iButtonsBottom = rcClient.y+rcClient.Hgt-iMarginY-iParticipantsH;
-		const int32_t iAvailableH = std::max(0, iButtonsBottom-iButtonsY);
-		iCompactButtonHeight = std::max(48, std::min(56, (iAvailableH-(iRows-1)*iButtonPadding)/iRows));
-		rcCompactButtons = C4Rect(rcClient.x+iMarginX, iButtonsY, rcClient.Wdt-2*iMarginX, std::max(0, iButtonsBottom-iButtonsY));
-	}
-	int32_t iCompactButtonIndex = 0;
-	auto nextButtonRect = [&]() -> C4Rect
-	{
-		if (!fCompact) return caButtons.GetFromTop(iButtonHeight);
-		const int32_t iIndex = iCompactButtonIndex++;
-		const int32_t iRow = iIndex/iCompactColumns;
-		const int32_t iCol = iIndex%iCompactColumns;
-		const int32_t iCellW = (rcCompactButtons.Wdt-(iCompactColumns-1)*iButtonPadding)/iCompactColumns;
-		const int32_t iItemsInRow = std::min<int32_t>(iCompactColumns, iButtonCount-iRow*iCompactColumns);
-		const int32_t iRowW = iItemsInRow*iCellW+(iItemsInRow-1)*iButtonPadding;
-		return C4Rect(rcCompactButtons.x+(rcCompactButtons.Wdt-iRowW)/2+iCol*(iCellW+iButtonPadding), rcCompactButtons.y+iRow*(iCompactButtonHeight+iButtonPadding), iCellW, iCompactButtonHeight);
+		const int32_t wdt = C4StartupChip::GetNeededWidth(text, chip_hgt);
+		chip_x -= wdt;
+		auto *chip = new C4StartupChip(symbol, text, C4Rect(chip_x, rcClient.Hgt - chip_hgt, wdt, chip_hgt), std::move(action));
+		if (tooltip) chip->SetToolTip(tooltip);
+		AddElement(chip);
+		chip_x -= gap;
 	};
-	auto addButton = [&](const char *szText, const char *szTip, void (C4StartupMainDlg::*pCallback)(C4GUI::Control *), bool fPrimary = false)
-	{
-		C4Rect rcButton = nextButtonRect();
-		auto *pButton = new C4GUI::CallbackButton<C4StartupMainDlg>(szText, rcButton, pCallback);
-		pButton->SetToolTip(szTip);
-		if (!fCompact) pButton->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-		AddElement(pButton);
-		if (fPrimary) pStartButton = pButton;
-	};
-	addButton(LoadResStr("IDS_BTN_LOCALGAME"), LoadResStr("IDS_DLGTIP_STARTGAME"), &C4StartupMainDlg::OnStartBtn, true);
-	addButton(LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_DLGTIP_NETWORKGAME"), &C4StartupMainDlg::OnNetJoinBtn);
-	addButton(LoadResStr("IDS_DLG_PLAYERSELECTION"), LoadResStr("IDS_DLGTIP_PLAYERSELECTION"), &C4StartupMainDlg::OnPlayerSelectionBtn);
-	addButton(LoadResStr("IDS_DLG_OPTIONS"), LoadResStr("IDS_DLGTIP_OPTIONS"), &C4StartupMainDlg::OnOptionsBtn);
+	add_chip(StartupSymbol::Exit, LoadResStr("IDS_DLG_EXIT"), LoadResStr("IDS_DLGTIP_EXIT"), []() { C4Application::Instance().Quit(); });
+	add_chip(StartupSymbol::Notes, LoadResStr("IDS_DLG_RELEASENOTES"), nullptr, [this]() { C4Startup::ShowReleaseNotes(GetScreen()); });
 #ifdef WITH_QT_EDITOR
-	addButton(LoadResStr("IDS_DLG_EDITOR"), LoadResStr("IDS_DLGTIP_EDITOR"), &C4StartupMainDlg::OnEditorBtn);
+	add_chip(StartupSymbol::Editor, LoadResStr("IDS_DLG_EDITOR"), LoadResStr("IDS_DLGTIP_EDITOR"), [this]() { OnEditorBtn(nullptr); });
 #endif
-	addButton(LoadResStr("IDS_DLG_MODS"), LoadResStr("IDS_DLGTIP_MODS"), &C4StartupMainDlg::OnModsBtn);
-	addButton(LoadResStr("IDS_DLG_ABOUT"), LoadResStr("IDS_DLGTIP_ABOUT"), &C4StartupMainDlg::OnAboutBtn);
-	addButton(LoadResStr("IDS_DLG_EXIT"), LoadResStr("IDS_DLGTIP_EXIT"), &C4StartupMainDlg::OnExitBtn);
-	if (fCompact)
-	{
-		const int32_t iMarginX = std::max(12, rcClient.Wdt/24);
-		const int32_t iMarginY = std::max(8, rcClient.Hgt/32);
-		const int32_t iParticipantsH = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight()+8;
-		AddElement(pParticipantsLbl = new C4GUI::Label("test", C4Rect(rcClient.x+iMarginX, rcClient.y+rcClient.Hgt-iMarginY-iParticipantsH, rcClient.Wdt-2*iMarginX, iParticipantsH), ARight, 0xffffffff, &C4Application::Instance().GraphicsResource.TextFont, false));
-	}
-	else
-	{
-		AddElement(pParticipantsLbl = new C4GUI::Label("test", GetClientRect().Wdt*39/40, GetClientRect().Hgt*9/10, ARight, 0xffffffff, &C4Application::Instance().GraphicsResource.TitleFont, false));
-	}
-	pParticipantsLbl->SetToolTip(LoadResStr("IDS_DLGTIP_SELECTEDPLAYERS"));
+	pPlayersChip->SetToolTip(LoadResStr("IDS_DLGTIP_SELECTEDPLAYERS"));
 	UpdateParticipants();
-	pParticipantsLbl->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
+	pPlayersChip->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
 	C4CustomKey::CodeList keys;
 	keys.emplace_back(K_DOWN); keys.emplace_back(K_RIGHT);
 	if (C4Config::Active().Controls.GamepadGuiControl)
@@ -152,15 +118,12 @@ void C4StartupMainDlg::DrawElement(C4TargetFacet &cgo)
 	// inherited
 	typedef C4GUI::FullscreenDialog Base;
 	Base::DrawElement(cgo);
-	C4FacetID * fctStartupLogo = &C4Startup::Get()->Graphics.fctStartupLogo;
-	if (fCompactLayout && rcLogo.Wdt > 0 && rcLogo.Hgt > 0)
-		fctStartupLogo->DrawX(cgo.Surface, rcLogo.x, rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
-	else
-		fctStartupLogo->DrawX(cgo.Surface, rcBounds.Wdt *1/21, rcBounds.Hgt/28, fctStartupLogo->Wdt, fctStartupLogo->Hgt);
-	std::string sVer = FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION);
-	const int32_t iVersionX = fCompactLayout ? std::max(12, rcBounds.Wdt/24) : rcBounds.Wdt*1/40;
-	const int32_t iVersionY = fCompactLayout ? rcBounds.Hgt-C4Application::Instance().GraphicsResource.TextFont.GetLineHeight()-8 : rcBounds.Hgt*38/40;
-	C4Application::Instance().pDraw->TextOut(sVer.c_str(), C4Application::Instance().GraphicsResource.TextFont, 1.0f, cgo.Surface, iVersionX, iVersionY, 0xffffffff, ALeft, true);
+	auto &logo = C4Startup::Get()->Graphics.fctStartupLogo;
+	logo.DrawX(cgo.Surface, cgo.TargetX + rcLogo.x, cgo.TargetY + rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
+	const std::string version = FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION);
+	auto &font = C4Application::Instance().GraphicsResource.TextFont;
+	C4Application::Instance().pDraw->TextOut(version.c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
+	                                         cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - font.GetFontHeight() - 4, 0xd0ffffff, ALeft, true);
 }
 
 C4GUI::ContextMenu *C4StartupMainDlg::OnPlayerSelContext(C4GUI::Element *pBtn, int32_t iX, int32_t iY)
@@ -234,7 +197,10 @@ void C4StartupMainDlg::UpdateParticipants()
 			if (i > 0) strPlayers.append(", ");
 			strPlayers.append(GetFilenameOnly(player->c_str()));
 		}
-	pParticipantsLbl->SetText(strPlayers.c_str());
+	// The button is as wide as the names, but starts right of the logo at the latest.
+	const int32_t wdt = std::min<int32_t>(C4StartupChip::GetNeededWidth(strPlayers.c_str(), rcPlayers.Hgt), rcPlayers.Wdt);
+	pPlayersChip->SetText(strPlayers.c_str());
+	pPlayersChip->SetBounds(C4Rect(rcPlayers.x + rcPlayers.Wdt - wdt, rcPlayers.y, wdt, rcPlayers.Hgt));
 }
 
 void C4StartupMainDlg::OnClosed(bool fOK)
@@ -244,22 +210,11 @@ void C4StartupMainDlg::OnClosed(bool fOK)
 	if (!fOK) C4Application::Instance().Quit();
 }
 
-void C4StartupMainDlg::OnStartBtn(C4GUI::Control *btn)
+void C4StartupMainDlg::OnLearnBtn()
 {
-	// advance to scenario selection screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_ScenSel);
-}
-
-void C4StartupMainDlg::OnPlayerSelectionBtn(C4GUI::Control *btn)
-{
-	// advance to player selection screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_PlrSel);
-}
-
-void C4StartupMainDlg::OnNetJoinBtn(C4GUI::Control *btn)
-{
-	// advanced net join and host dlg!
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_NetJoin);
+	// Show the tutorials. On touch screens, the first one teaches the gestures.
+	C4Startup::SetLastPlayedScenario(C4GUI::MenuDesign::IsTouch() ? "Tutorials.ocf/TouchPractice.ocs" : "Tutorials.ocf/Tutorial01.ocs");
+	C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel);
 }
 
 void C4StartupMainDlg::OnNetJoin(const std::string &rsHostAddress)
@@ -277,41 +232,12 @@ void C4StartupMainDlg::OnNetJoin(const std::string &rsHostAddress)
 	C4Application::Instance().OpenGame();
 }
 
-void C4StartupMainDlg::OnModsBtn(C4GUI::Control *btn)
-{
-	// launch mod manachement dialogue.
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_Mods);
-}
-
-void C4StartupMainDlg::OnOptionsBtn(C4GUI::Control *btn)
-{
-	// advance to options screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_Options);
-}
-
 void C4StartupMainDlg::OnEditorBtn(C4GUI::Control *btn)
 {
 	if (!RestartApplication({"--editor"}))
 	{
 		C4Application::Instance().pGUI->ShowErrorMessage(LoadResStr("IDS_ERR_STARTEDITOR"));
 	}
-}
-
-void C4StartupMainDlg::OnAboutBtn(C4GUI::Control *btn)
-{
-	// advance to about screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_About);
-}
-
-void C4StartupMainDlg::OnExitBtn(C4GUI::Control *btn)
-{
-	// callback: exit button pressed
-	C4Application::Instance().Quit();
-}
-
-void C4StartupMainDlg::OnTODO(C4GUI::Control *btn)
-{
-	GetScreen()->ShowMessage("not yet implemented", "2do", C4GUI::Ico_Error);
 }
 
 bool C4StartupMainDlg::KeyEnterDown()

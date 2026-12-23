@@ -93,5 +93,16 @@ integration is documented in docs/android/menu-design.md. Compact phone layouts
 use orientation-aware grouping, scrolling and large touch targets. New
 configurations use the bundled, SIL OFL-licensed Inter font for clear small-screen
 text; native Android screens also use Inter Bold. Endeavour and custom font
-choices remain available. Release notes are available through Settings > News
-and appear once on the first start of each new version.
+choices remain available. Release notes are available on the home screen and
+appear once on the first start of each new version. Settings > Versions shows the
+installed version and what has changed in each version.
+
+Settings
+--------
+All settings are stored when the settings screen is closed and when a mobile
+system moves the app to the background. Unless a language is chosen in Settings >
+Program, the game follows the system language (German or English). On touch
+devices, Settings > Controls explains the gestures and mirrors them for
+left-handed players; the resolution and window mode are only offered on desktop
+systems. On Android, the configuration is the file "config" in the user data
+directory of the app.

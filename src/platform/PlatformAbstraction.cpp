@@ -19,6 +19,7 @@
 #include "game/C4Application.h"
 
 #ifdef OC_PLATFORM_ANDROID
+#include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_system.h>
 #include <jni.h>
 #endif
@@ -56,10 +57,19 @@ bool IsGermanSystem()
 
 bool IsGermanSystem()
 {
+#ifdef OC_PLATFORM_ANDROID
+	// The C locale does not reflect the system language on Android. The first locale is the preferred one.
+	int count = 0;
+	SDL_Locale **locales = SDL_GetPreferredLocales(&count);
+	const bool german = locales && count > 0 && SEqual(locales[0]->language, "de");
+	SDL_free(locales);
+	return german;
+#else
 	if (strstr(setlocale(LC_MESSAGES, nullptr), "de"))
 		return true;
 	else
 		return false;
+#endif
 }
 
 bool EraseItemSafe(const char *szFilename)

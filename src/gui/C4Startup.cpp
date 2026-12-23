@@ -54,8 +54,6 @@ bool C4StartupGraphics::Init()
 	C4Game::Active().SetInitProgress(38.0f);
 	if (!LoadFile(fctDlgPaper, "StartupDlgPaper")) return false;
 	if (!LoadFile(fctPlrPropBG, "StartupPlrPropBG")) return false;
-	if (!LoadFile(fctAboutTitles, "StartupAboutTitles")) return false;
-	fctAboutTitles.Set(fctAboutTitles.Surface,0,0,fctAboutTitles.Surface->Wdt,fctAboutTitles.Surface->Hgt/C4StartupAboutTitleCount);
 	if (!LoadFile(fctStartupLogo, "StartupLogo")) return false;
 	C4Application::Instance().GraphicsResource.ProgressStart = 92;
 	C4Application::Instance().GraphicsResource.ProgressIncrement = 0.5;
@@ -100,6 +98,9 @@ bool C4StartupGraphics::InitFonts(bool fReportProgress)
 	if (fReportProgress) C4Game::Active().SetInitProgress(99);
 	if (!C4Application::Instance().GraphicsResource.FontLoader.InitFont(&BookSmallFont, szFont, C4FontLoader::C4FT_MainSmall, C4Config::Active().General.RXFontSize, &C4Application::Instance().GraphicsResource.Files, false, C4Application::Instance().GetUIScale()))
 		{ LogFatal("Font Error (4)"); return false; }
+	const std::string heading_font = FormatString("%s,%d,700", std::string(TextUntil(szFont, ',')).c_str(), static_cast<int>(C4Config::Active().General.RXFontSize * 16 / 14));
+	if (!C4Application::Instance().GraphicsResource.FontLoader.InitFont(&HeadingFont, heading_font.c_str(), C4FontLoader::C4FT_Caption, C4Config::Active().General.RXFontSize, &C4Application::Instance().GraphicsResource.Files, true, C4Application::Instance().GetUIScale()))
+		{ LogFatal("Font Error (5)"); return false; }
 	return true;
 }
 #endif
@@ -323,10 +324,32 @@ void C4Startup::DoStartup()
 	ShowReleaseNotesIfNeeded();
 }
 
+std::vector<C4Startup::ReleaseNote> C4Startup::GetReleaseNotes()
+{
+	// The versions are separated by empty lines. The first line of each is its title.
+	std::vector<ReleaseNote> result;
+	std::string_view notes = LoadResStr("IDS_MSG_RELEASENOTES");
+	while (!notes.empty())
+	{
+		const size_t end = notes.find("||");
+		const std::string_view note = notes.substr(0, end);
+		notes.remove_prefix(end == std::string_view::npos ? notes.size() : end + 2);
+		const size_t title_end = note.find('|');
+		std::string_view title = note.substr(0, title_end);
+		if (!title.empty() && title.back() == ':') title.remove_suffix(1);
+		if (title.empty()) continue;
+		result.push_back({std::string(title), std::string(title_end == std::string_view::npos ? std::string_view() : note.substr(title_end + 1))});
+	}
+	return result;
+}
+
 void C4Startup::ShowReleaseNotes(C4GUI::Screen *pScreen)
 {
 	if (!pScreen) return;
-	pScreen->ShowRemoveDlg(new C4GUI::InfoDialog(LoadResStr("IDS_DLG_RELEASENOTES"), 12, LoadResStr("IDS_MSG_RELEASENOTES")));
+	// Only this version. The others are in the version history of the settings.
+	const auto notes = GetReleaseNotes();
+	if (notes.empty()) return;
+	pScreen->ShowRemoveDlg(new C4GUI::InfoDialog(LoadResStr("IDS_DLG_RELEASENOTES"), 12, notes.front().title + "||" + notes.front().text));
 }
 
 void C4Startup::ShowReleaseNotesIfNeeded()
@@ -479,6 +502,12 @@ void C4Startup::OnKeyboardLayoutChanged()
 {
 	// forward message to current dialog
 	if (pCurrDlg) pCurrDlg->OnKeyboardLayoutChanged();
+}
+
+void C4Startup::OnEnterBackground()
+{
+	// forward message to current dialog
+	if (pInstance && pInstance->pCurrDlg) pInstance->pCurrDlg->OnEnterBackground();
 }
 
 void C4Startup::OnLeagueOptionChanged()

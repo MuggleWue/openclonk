@@ -31,7 +31,7 @@ multi-year project). Instead:
 ## Touch gestures
 
 The left 38 % of the screen below the inventory is the **movement side**, the
-rest is the **action side** (swapped with Settings > Touch > Mirror). Distances
+rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
 are density-independent points.
 
 | Gesture | Movement side | Action side |
@@ -84,7 +84,7 @@ Android has no `$HOME` and no writable `/tmp`. The Kotlin shell passes:
 The engine parses these in `C4Application::DoInit` into
 `C4ConfigGeneral::CmdLineUserDataPath` / `CmdLineSystemDataPath`, which
 `C4ConfigGeneral::DeterminePaths()` prefers over config file values. Temporary files go to
-`<user-data-path>/tmp/`. Without these arguments the engine falls back to
+`<user-data-path>/tmp/`, and the configuration is `<user-data-path>/config`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
 ## Logging and release notes
@@ -107,7 +107,7 @@ latest part is displayed; the saved file is complete.
 On Android, **Save** opens the system `ACTION_CREATE_DOCUMENT` dialog and needs no
 storage permission. Other platforms write `OpenClonk-export.log` to the user
 data directory. The release notes are shown once per version and remain
-available on the home screen.
+available on the home screen and in **Settings > Versions**.
 
 ## Building in Android Studio (zero configuration)
 

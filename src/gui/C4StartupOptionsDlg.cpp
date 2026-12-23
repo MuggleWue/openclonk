@@ -174,6 +174,108 @@ namespace
 		return C4GUI_FormCheckSize + C4GUI_FormFieldPadding + w + 4;
 	}
 
+	// Page that lists the installed version and all previous ones. Their release notes can be folded out.
+	class VersionSheet : public C4GUI::Tabular::Sheet
+	{
+	private:
+		struct Entry { C4GUI::Button *header; C4GUI::Label *text; int32_t text_hgt; bool open; };
+
+		class Header : public C4GUI::Button
+		{
+		public:
+			Header(const char *title, const C4Rect &bounds, VersionSheet *page, size_t index) : Button(title, bounds), page(page), index(index) {}
+		protected:
+			bool IsFocusOnClick() override { return true; }
+			void OnPress() override { page->Toggle(index); }
+			void DrawElement(C4TargetFacet &cgo) override
+			{
+				using namespace C4GUI;
+				const bool open = page->entries[index].open;
+				const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y;
+				MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, rcBounds.Hgt, open || fDown ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+				                      HasDrawFocus() || fMouseOver ? MenuDesign::Accent : 0x00000000);
+				// arrow: to the right when folded, down when open
+				const float cx = x + 20, cy = y + rcBounds.Hgt / 2.0f;
+				const float dx1 = open ? -5 : -3, dy1 = open ? -3 : -5, dx2 = open ? 0 : 3, dy2 = open ? 3 : 0, dx3 = open ? 5 : -3, dy3 = open ? -3 : 5;
+				DrawFormStroke(cgo.Surface, cx + dx1, cy + dy1, cx + dx2, cy + dy2, 2, MenuDesign::Accent);
+				DrawFormStroke(cgo.Surface, cx + dx2, cy + dy2, cx + dx3, cy + dy3, 2, MenuDesign::Accent);
+				auto &heading_font = C4Startup::Get()->Graphics.HeadingFont;
+				auto &font = C4Application::Instance().GraphicsResource.TextFont;
+				C4Application::Instance().pDraw->TextOut(sText.c_str(), heading_font, 1.0f, cgo.Surface, x + 38, y + (rcBounds.Hgt - heading_font.GetFontHeight()) / 2, MenuDesign::TextPrimary, ALeft, false);
+				// The first entry is this version
+				if (!index)
+					C4Application::Instance().pDraw->TextOut(LoadResStr("IDS_MSG_VERSIONINSTALLED"), font, 1.0f, cgo.Surface, x + rcBounds.Wdt - 14, y + (rcBounds.Hgt - font.GetFontHeight()) / 2, MenuDesign::Accent, ARight, false);
+			}
+		private:
+			VersionSheet *page;
+			size_t index;
+		};
+
+		C4GUI::ScrollWindow *pScroll{nullptr};
+		std::vector<Entry> entries;
+		int32_t iTop{0};
+
+		void Toggle(size_t index)
+		{
+			entries[index].open = !entries[index].open;
+			UpdateLayout();
+			// Show as much as possible of what was folded out, but always the version
+			const C4Rect &header = entries[index].header->GetBounds();
+			if (entries[index].open) pScroll->ScrollRangeInView(header.y, std::min(header.Hgt + entries[index].text_hgt + 16, pScroll->GetBounds().Hgt));
+		}
+
+		void UpdateLayout()
+		{
+			int32_t y = iTop;
+			for (auto &entry : entries)
+			{
+				C4Rect rc = entry.header->GetBounds();
+				rc.y = y;
+				entry.header->SetBounds(rc);
+				y += rc.Hgt + 8;
+				entry.text->SetVisibility(entry.open);
+				if (!entry.open) continue;
+				rc = entry.text->GetBounds();
+				rc.y = y;
+				entry.text->SetBounds(rc);
+				y += entry.text_hgt + 16;
+			}
+			pScroll->SetClientHeight(std::max(pScroll->GetBounds().Hgt, y));
+		}
+
+	public:
+		VersionSheet(const char *title) : Sheet(title, C4Rect(0, 0, 10, 10)) {}
+
+		// Called when the final size is known
+		void CreateContents()
+		{
+			const auto notes = C4Startup::GetReleaseNotes();
+			auto &font = C4Application::Instance().GraphicsResource.TextFont;
+			auto &heading_font = C4Startup::Get()->Graphics.HeadingFont;
+			const C4Rect area = GetContainedClientRect();
+			pScroll = new C4GUI::ScrollWindow(this);
+			pScroll->SetDecoration(&C4Startup::Get()->Graphics.sfctBookScroll, true);
+			pScroll->SetClientHeight(area.Hgt);
+			const int32_t x = 12, wdt = pScroll->GetContainedClientRect().Wdt - 2 * x, hgt = C4GUI::MenuDesign::TouchTargetHeight(36);
+			int32_t y = 8;
+			pScroll->AddElement(new C4GUI::Label(LoadResStr("IDS_DLG_VERSIONHISTORY"), C4Rect(x, y, wdt, heading_font.GetLineHeight()), ALeft, C4GUI::MenuDesign::Accent, &heading_font, false, false));
+			y += heading_font.GetLineHeight() + 4;
+			auto [info, info_hgt] = font.BreakMessage(LoadResStr("IDS_MSG_VERSIONHISTORY"), wdt, true);
+			pScroll->AddElement(new C4GUI::Label(info.c_str(), C4Rect(x, y, wdt, info_hgt), ALeft, C4GUI::MenuDesign::TextSecondary, &font, false, false));
+			iTop = y + info_hgt + 10;
+			for (size_t i = 0; i < notes.size(); ++i)
+			{
+				auto *header = new Header(notes[i].title.c_str(), C4Rect(x, 0, wdt, hgt), this, i);
+				auto [text, text_hgt] = font.BreakMessage(notes[i].text.c_str(), wdt - 38 - 12, true);
+				auto *label = new C4GUI::Label(text.c_str(), C4Rect(x + 38, 0, wdt - 38 - 12, text_hgt), ALeft, C4GUI::MenuDesign::TextPrimary, &font, false, false);
+				entries.push_back({header, label, text_hgt, i == 0});
+				pScroll->AddElement(header);
+				pScroll->AddElement(label);
+			}
+			UpdateLayout();
+		}
+	};
+
 	// Page that shows the log and lets it be saved and deleted
 	class LogSheet : public C4GUI::Tabular::Sheet
 	{
@@ -1016,7 +1118,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 {
 	// ctor
 	UpdateSize();
-	const bool fCompact = C4GUI::MenuDesign::IsCompact();
+	const bool fCompact = C4GUI::MenuDesign::IsCompact(), fTouch = C4GUI::MenuDesign::IsTouch();
 	bool fSmall = fCompact || (GetClientRect().Wdt < 750);
 	CStdFont *pUseFont = &(C4Startup::Get()->Graphics.BookFont);
 
@@ -1044,7 +1146,9 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	C4GUI::Tabular::Sheet *pSheetControls= pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_CONTROLS"));
 	C4GUI::Tabular::Sheet *pSheetNetwork  = pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_NETWORK") );
 
-	C4GUI::Tabular::Sheet *pSheetTouch = C4GUI::MenuDesign::IsTouch() ? pOptionsTabular->AddSheet(LoadResStr("IDS_DLG_TOUCH")) : nullptr;
+	auto *pSheetVersions = new VersionSheet(LoadResStr("IDS_DLG_VERSIONS"));
+	pOptionsTabular->AddCustomSheet(pSheetVersions);
+	pSheetVersions->CreateContents();
 	auto *pSheetLog = new LogSheet(LoadResStr("IDS_BTN_LOG"));
 	pOptionsTabular->AddCustomSheet(pSheetLog);
 	pSheetLog->CreateContents();
@@ -1094,12 +1198,14 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pFontSizeCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnFontSizeComboFill, &C4StartupOptionsDlg::OnFontComboSelChange));
 		pGeneralPage->AddElement(pFontSizeCombo);
 		UpdateFontControls();
+#ifdef _WIN32
 		// MM timer
 		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_CTL_MMTIMER"), nullptr, &C4Config::Active().General.MMTimer, true, &C4Config::Active().Startup.HideMsgMMTimerChange);
 		pCheck->SetToolTip(LoadResStr("IDS_MSG_MMTIMER_DESC"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pCheck->SetFormStyle();
 		pGeneralPage->AddElement(pCheck);
+#endif
 		// reset configuration
 		form.Gap(2*C4GUI_FormRowSpacing);
 		const char *szBtnText = LoadResStr("IDS_BTN_RESETCONFIG");
@@ -1114,27 +1220,31 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 
 	// --- page graphics
 	{
-		FormLayout form(pGraphicsPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_CTL_RESOLUTION"), LoadResStr("IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_CTL_ANTIALIASING")}), false, fStackForm);
-		form.Section(LoadResStrNoAmp("IDS_CTL_DISPLAY"));
-		// resolution
-		pUseFont->GetTextExtent("1600 x 1200 (60 Hz)", w,q,true);
-		C4GUI::ComboBox *pGfxResCombo = NewFormCombo(form.Row(LoadResStr("IDS_CTL_RESOLUTION"), LoadResStr("IDS_MSG_RESOLUTION_DESC"), w + 3*C4GUI_FormFieldPadding + 10), pUseFont);
-		pGfxResCombo->SetToolTip(LoadResStr("IDS_MSG_RESOLUTION_DESC"));
-		pGfxResCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnGfxResComboFill, &C4StartupOptionsDlg::OnGfxResComboSelChange));
-		pGfxResCombo->SetText(GetGfxResString(C4Config::Active().Graphics.ResX, C4Config::Active().Graphics.ResY).c_str());
-		pGraphicsPage->AddElement(pGfxResCombo);
-		// window mode: wide enough for the longest mode name
-		int32_t wmax = 0;
-		for (int i = 0; i < 3; ++i)
+		FormLayout form(pGraphicsPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr(fTouch ? "IDS_CTL_ANTIALIASING" : "IDS_CTL_RESOLUTION"), LoadResStr(fTouch ? "IDS_CTL_ANTIALIASING" : "IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_CTL_ANTIALIASING")}), false, fStackForm);
+		// Mobile devices always use the whole screen
+		if (!fTouch)
 		{
-			pUseFont->GetTextExtent(GetWindowedName(i),w,q,true);
-			wmax = std::max<int32_t>(w, wmax);
+			form.Section(LoadResStrNoAmp("IDS_CTL_DISPLAY"));
+			// resolution
+			pUseFont->GetTextExtent("1600 x 1200 (60 Hz)", w,q,true);
+			C4GUI::ComboBox *pGfxResCombo = NewFormCombo(form.Row(LoadResStr("IDS_CTL_RESOLUTION"), LoadResStr("IDS_MSG_RESOLUTION_DESC"), w + 3*C4GUI_FormFieldPadding + 10), pUseFont);
+			pGfxResCombo->SetToolTip(LoadResStr("IDS_MSG_RESOLUTION_DESC"));
+			pGfxResCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnGfxResComboFill, &C4StartupOptionsDlg::OnGfxResComboSelChange));
+			pGfxResCombo->SetText(GetGfxResString(C4Config::Active().Graphics.ResX, C4Config::Active().Graphics.ResY).c_str());
+			pGraphicsPage->AddElement(pGfxResCombo);
+			// window mode: wide enough for the longest mode name
+			int32_t wmax = 0;
+			for (int i = 0; i < 3; ++i)
+			{
+				pUseFont->GetTextExtent(GetWindowedName(i),w,q,true);
+				wmax = std::max<int32_t>(w, wmax);
+			}
+			C4GUI::ComboBox *pCombo = NewFormCombo(form.Row(LoadResStr("IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_MSG_FULLSCREEN_DESC"), wmax + 3*C4GUI_FormFieldPadding + 10), pUseFont);
+			pCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnWindowedModeComboFill, &C4StartupOptionsDlg::OnWindowedModeComboSelChange));
+			pCombo->SetToolTip(LoadResStr("IDS_MSG_FULLSCREEN_DESC"));
+			pCombo->SetText(GetWindowedName());
+			pGraphicsPage->AddElement(pCombo);
 		}
-		C4GUI::ComboBox *pCombo = NewFormCombo(form.Row(LoadResStr("IDS_CTL_FULLSCREENMODE"), LoadResStr("IDS_MSG_FULLSCREEN_DESC"), wmax + 3*C4GUI_FormFieldPadding + 10), pUseFont);
-		pCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnWindowedModeComboFill, &C4StartupOptionsDlg::OnWindowedModeComboSelChange));
-		pCombo->SetToolTip(LoadResStr("IDS_MSG_FULLSCREEN_DESC"));
-		pCombo->SetText(GetWindowedName());
-		pGraphicsPage->AddElement(pCombo);
 		form.Section(LoadResStrNoAmp("IDS_DLG_OPTIONS"));
 		// multisampling
 		pUseFont->GetTextExtent("Off", w, q, true);
@@ -1225,7 +1335,8 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	}
 
 	// --- page controls
-	pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), fCompact ? 8 : 20, fCompact ? 8 : 16, false, this));
+	if (!fTouch)
+		pSheetControls->AddElement(pControlConfigArea = new ControlConfigArea(pSheetControls->GetClientRect(), fCompact ? 8 : 20, fCompact ? 8 : 16, false, this));
 
 	// --- page network
 	{
@@ -1290,13 +1401,13 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pageNetwork.Finish(form.GetY() + 8);
 	}
 
-	// --- page touch
-	if (pSheetTouch)
+	// --- page controls of touch devices: gestures instead of keys
+	if (fTouch)
 	{
-		OptionsPage page(pSheetTouch, fCompact);
+		OptionsPage page(pSheetControls, fCompact);
 		C4GUI::Window *pTouchPage = page.Get();
 		FormLayout form(pTouchPage, pUseFont, iFormX, iFormY, iFormWdt, 0, false, fStackForm);
-		form.Section(LoadResStrNoAmp("IDS_DLG_TOUCH"));
+		form.Section(LoadResStrNoAmp("IDS_DLG_CONTROLS"));
 		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_TOUCHMIRRORED"), &C4Config::Active().Controls.TouchMirrored, nullptr);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_TOUCHMIRRORED"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
@@ -1573,11 +1684,11 @@ bool C4StartupOptionsDlg::SetSubscreen(const char *szToScreen)
 {
 	// go to specified property sheet
 	// option sheets do not have a good identifier associated to them - just lookup from a static array
-	const char *page_names[] = { "general", "graphics", "sound", "controls", "network", nullptr };
-	if (SEqualNoCase(szToScreen, "log") || (SEqualNoCase(szToScreen, "touch") && C4GUI::MenuDesign::IsTouch()))
+	const char *page_names[] = { "general", "graphics", "sound", "controls", "network", "versions", nullptr };
+	if (SEqualNoCase(szToScreen, "log"))
 	{
-		// The log is always the last page, the touch page is before it.
-		pOptionsTabular->SelectSheet(pOptionsTabular->GetSheetCount() - (SEqualNoCase(szToScreen, "log") ? 1 : 2), false);
+		// The log is always the last page.
+		pOptionsTabular->SelectSheet(pOptionsTabular->GetSheetCount() - 1, false);
 		return true;
 	}
 	int32_t i = 0;
@@ -1599,7 +1710,10 @@ void C4StartupOptionsDlg::UpdateLanguage()
 	C4LanguageInfo *pNfo = C4Application::Instance().Languages.FindInfo(C4Config::Active().General.Language.c_str());
 	if (pNfo)
 	{
-		pLangCombo->SetText(FormatString("%s - %s", pNfo->Code.c_str(), pNfo->Name.c_str()).c_str());
+		if (C4Config::Active().General.LanguageFromSystem)
+			pLangCombo->SetText(LoadResStr("IDS_CTL_SYSTEMLANGUAGE"));
+		else
+			pLangCombo->SetText(FormatString("%s - %s", pNfo->Code.c_str(), pNfo->Name.c_str()).c_str());
 		pLangInfoLabel->SetText(pNfo->Info.c_str());
 	}
 	else
@@ -1627,7 +1741,8 @@ void C4StartupOptionsDlg::UpdateLanguage()
 
 void C4StartupOptionsDlg::OnLangComboFill(C4GUI::ComboBox_FillCB *pFiller)
 {
-	// fill with all possible languages
+	// fill with the system language and all possible languages
+	pFiller->AddEntry(LoadResStr("IDS_CTL_SYSTEMLANGUAGE"), 0);
 	C4LanguageInfo *pNfo;
 	for (int i=0; i<C4Application::Instance().Languages.GetInfoCount(); ++i)
 		if ((pNfo = C4Application::Instance().Languages.GetInfo(i)))
@@ -1637,8 +1752,12 @@ void C4StartupOptionsDlg::OnLangComboFill(C4GUI::ComboBox_FillCB *pFiller)
 bool C4StartupOptionsDlg::OnLangComboSelChange(C4GUI::ComboBox *pForCombo, int32_t idNewSelection)
 {
 	// set new language by two-character-code
-	// The selection ID holds the two-letter language code
-	C4Config::Active().General.Language = { char(idNewSelection & 0xff), char((idNewSelection & 0xff00) >> 8) };
+	// The selection ID holds the two-letter language code, or zero for the system language
+	if (idNewSelection)
+		C4Config::Active().General.Language = { char(idNewSelection & 0xff), char((idNewSelection & 0xff00) >> 8) };
+	else
+		C4Config::Active().General.Language.clear();
+	C4Config::Active().General.DefaultLanguage();
 	UpdateLanguage();
 	C4Application::Instance().Languages.LoadLanguage(C4Config::Active().General.LanguageEx.c_str());
 	C4Game::Active().UpdateLanguage();
@@ -1780,9 +1899,14 @@ bool C4StartupOptionsDlg::KeyMusicToggle()
 	return true;
 }
 
+void C4StartupOptionsDlg::OnEnterBackground()
+{
+	SaveConfig(true, true);
+}
+
 void C4StartupOptionsDlg::OnKeyboardLayoutChanged()
 {
 	// keyboard layout changed and thus some keys might have been updated from scan codes
 	// update display in control set
-	pControlConfigArea->UpdateCtrlSet();
+	if (pControlConfigArea) pControlConfigArea->UpdateCtrlSet();
 }

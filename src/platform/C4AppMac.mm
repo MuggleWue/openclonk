@@ -24,7 +24,7 @@
 bool IsGermanSystem()
 {
 	id languages = [[NSUserDefaults standardUserDefaults] valueForKey:@"AppleLanguages"];
-	return languages && [[languages objectAtIndex:0] isEqualToString:@"de"];
+	return languages && [[languages objectAtIndex:0] hasPrefix:@"de"];
 }
 
 bool OpenURL(const char* szURL)

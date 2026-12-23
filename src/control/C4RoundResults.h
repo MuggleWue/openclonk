@@ -52,7 +52,7 @@ private:
 	int32_t iLeagueRankSymbolNew{0}; // rank symbol on league server after this round
 	int32_t iLeaguePerformance{0};		// script-set performance value, effect league-dependent
 	std::string sLeagueProgressData; // scenario-specific data to store more proigress info (which levels were done, etc.)
-	enum LeagueStatus
+	enum LeagueStatus : int
 	{
 		RRPLS_Unknown=0, RRPLS_Lost, RRPLS_Won
 	} eLeagueStatus{RRPLS_Unknown}; // whether player lost or won
@@ -119,7 +119,7 @@ public:
 class C4RoundResults
 {
 public:
-	enum NetResult
+	enum NetResult : int
 	{
 		NR_None=0,      // undefined
 		NR_LeagueOK,    // league evaluated

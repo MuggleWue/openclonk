@@ -73,7 +73,7 @@ struct C4NetFilenameAdapt
 inline C4NetFilenameAdapt mkNetFilenameAdapt(std::string &FileName) { return C4NetFilenameAdapt(FileName); }
 
 // enumaration of all used packet types
-enum C4PacketType
+enum C4PacketType : int
 {
 	PID_None          = 0xFF,
 

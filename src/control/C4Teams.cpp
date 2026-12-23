@@ -544,6 +544,7 @@ void C4TeamList::CompileFunc(StdCompiler *pComp)
 		{ "None", TEAMDIST_None },
 		{ "Random", TEAMDIST_Random },
 		{ "RandomInv", TEAMDIST_RandomInv },
+		{ nullptr, TEAMDIST_Free },
 	};
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<uint8_t>(eTeamDist, TeamDistEntries), "TeamDistribution", TEAMDIST_Free));
 

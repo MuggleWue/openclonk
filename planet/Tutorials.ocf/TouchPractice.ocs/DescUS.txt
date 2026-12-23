@@ -1,1 +1,1 @@
-A small hands-on touch course: select the Clonk, walk and jump with the large buttons, dig the earth wall, drag the loose shovel into the chest, and move or zoom the camera with two fingers.
+Learn the touch gestures step by step: walk, jump, dig, pick up, throw, grab things and use menus. Every exercise moves on by itself once you have done it.

@@ -84,6 +84,7 @@ static const int C4SSC_NO_BONES = 32; // mesh shader without skeletal skinning
 static const int C4SSC_BONES_4 = 64; // mesh shader with up to 4 bone influences per vertex
 
 // direct draw encapsulation
+struct C4GlassStyle;
 class C4Draw
 {
 public:
@@ -171,6 +172,12 @@ public:
 	                bool fTransparency=true);
 	bool BlitSurface(C4Surface * sfcSurface, C4Surface * sfcTarget, int tx, int ty, bool fBlitBase);
 	bool BlitSurfaceTile(C4Surface * sfcSurface, C4Surface * sfcTarget, float iToX, float iToY, float iToWdt, float iToHgt, float iOffsetX, float iOffsetY, C4ShaderCall* shader_call);
+	// Glass surfaces of menus and the HUD, see C4Glass.h. Surfaces of one layer share
+	// one blurred copy of the picture behind it.
+	virtual void BeginGlassFrame() {}
+	virtual void BeginGlassLayer() {}
+	// Coordinates are in the current zoom. Returns false if it has to be drawn without shaders.
+	virtual bool DrawGlass(C4Surface *sfc, float x, float y, float wdt, float hgt, const C4GlassStyle &style) { return false; }
 	virtual void FillBG(uint32_t dwClr=0) = 0;
 	// Text
 	enum { DEFAULT_MESSAGE_COLOR = 0xffffffff };

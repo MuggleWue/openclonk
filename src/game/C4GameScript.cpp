@@ -3028,6 +3028,22 @@ static bool FnGetPlayerControlEnabled(C4PropList * _this, long iplr, long ctrl)
 }
 
 // undocumented!
+// Name of the gesture for a control, to be shown instead of a key. Null if there is none.
+static const char *GetTouchControlName(const std::string &control)
+{
+	static const std::map<std::string, const char *> names =
+	{
+		{ "Left", "IDS_TOUCH_LEFT" }, { "Right", "IDS_TOUCH_RIGHT" }, { "Up", "IDS_TOUCH_UP" }, { "Jump", "IDS_TOUCH_UP" }, { "Down", "IDS_TOUCH_DOWN" }, { "Roll", "IDS_TOUCH_DOWN" },
+		{ "Interact", "IDS_TOUCH_INTERACT" }, { "PickUp", "IDS_TOUCH_PICKUP" }, { "Use", "IDS_TOUCH_USE" }, { "UseAlt", "IDS_TOUCH_USEALT" }, { "Throw", "IDS_TOUCH_THROW" }, { "Drop", "IDS_TOUCH_DROP" },
+		{ "InteractNext_Left", "IDS_TOUCH_LEFT" }, { "InteractNext_Right", "IDS_TOUCH_RIGHT" }, { "InteractNext_CycleObject", "IDS_TOUCH_UP" }, { "InteractNext_Stop", "IDS_TOUCH_DOWN" },
+		{ "PickUpNext_Left", "IDS_TOUCH_LEFT" }, { "PickUpNext_Right", "IDS_TOUCH_RIGHT" }, { "PickUpNext_All", "IDS_TOUCH_UP" }, { "PickUpNext_Stop", "IDS_TOUCH_DOWN" },
+		{ "Contents", "IDS_TOUCH_CONTENTS" }, { "QuickSwitch", "IDS_TOUCH_SLOT" }, { "NextCrew", "IDS_TOUCH_CREW" }, { "PreviousCrew", "IDS_TOUCH_CREW" }, { "PlayerMenu", "IDS_TOUCH_MENU" },
+		{ "ZoomIn", "IDS_TOUCH_ZOOMIN" }, { "WheelZoomIn", "IDS_TOUCH_ZOOMIN" }, { "ZoomOut", "IDS_TOUCH_ZOOMOUT" }, { "WheelZoomOut", "IDS_TOUCH_ZOOMOUT" },
+	};
+	const auto name = names.find(control);
+	return name == names.end() ? nullptr : LoadResStr(name->second);
+}
+
 static C4String *FnGetPlayerControlAssignment(C4PropList * _this, long player, long control, bool human_readable, bool short_name)
 {
 	// WARNING: As many functions returning strings, the result is not sync safe!
@@ -3036,10 +3052,34 @@ static C4String *FnGetPlayerControlAssignment(C4PropList * _this, long player, l
 	C4Player *plr = C4Game::Active().Players.Get(player);
 	if (!plr) return nullptr; // invalid player
 	if (!plr->ControlSet) return String(""); // player has no control (remote player)
+	if (human_readable && C4Application::Instance().TouchGestures.IsEnabled())
+		if (const auto *def = C4Game::Active().PlayerControlDefs.GetControlByIndex(control))
+			if (const char *name = GetTouchControlName(def->GetIdentifier()))
+				return String(name);
 	C4PlayerControlAssignment *assignment = plr->ControlSet->GetAssignmentByControl(control);
 	if (!assignment) return String("");
 	// get assignment as readable string
 	return String(assignment->GetKeysAsString(human_readable, short_name).c_str());
+}
+
+// Opens or closes the player menu, like the player menu key does.
+static bool FnOpenPlayerMenu(C4PropList * _this, long player)
+{
+	C4Player *plr = C4Game::Active().Players.Get(player);
+	if (!plr) return false;
+	// always succeed if the player exists, because the menu is only opened where the player is local
+	if (!plr->LocalControl) return true;
+	if (plr->Menu.IsActive()) plr->Menu.TryClose(false, true);
+	else plr->ActivateMenuMain();
+	return true;
+}
+
+static bool FnHasTouchControl(C4PropList * _this, long player, bool mirrored)
+{
+	// Only for display: the result differs between the clients in network games.
+	C4Player *plr = C4Game::Active().Players.Get(player);
+	if (!plr || !plr->LocalControl || !C4Application::Instance().TouchGestures.IsEnabled()) return false;
+	return !mirrored || C4Config::Active().Controls.TouchMirrored;
 }
 
 // strength: 0-1000, length: milliseconds
@@ -3328,6 +3368,8 @@ void InitGameFunctionMap(C4AulScriptEngine *pEngine)
 	F(GetPlayerControlEnabled);
 	F(GetPlayerControlAssignment);
 	F(PlayRumble);
+	F(OpenPlayerMenu);
+	F(HasTouchControl);
 	F(StopRumble);
 	F(GetStartupPlayerCount);
 	F(GetStartupTeamCount);
@@ -3482,6 +3524,10 @@ C4ScriptConstDef C4ScriptGameConstMap[]=
 	{ "GUI_Call"                 ,C4V_Int,      C4ScriptGuiWindowActionID::Call },
 	{ "GUI_GridLayout"           ,C4V_Int,      C4ScriptGuiWindowStyleFlag::GridLayout },
 	{ "GUI_TightGridLayout"      ,C4V_Int,      C4ScriptGuiWindowStyleFlag::TightGridLayout },
+	{ "GUI_Glass"                ,C4V_Int,      C4ScriptGuiWindowStyleFlag::Glass },
+	{ "GUI_GlassRound"           ,C4V_Int,      C4ScriptGuiWindowStyleFlag::GlassRound },
+	{ "GUI_GlassInset"           ,C4V_Int,      C4ScriptGuiWindowStyleFlag::GlassInset },
+	{ "GUI_TouchOnly"            ,C4V_Int,      C4ScriptGuiWindowStyleFlag::TouchOnly },
 	{ "GUI_VerticalLayout"       ,C4V_Int,      C4ScriptGuiWindowStyleFlag::VerticalLayout },
 	{ "GUI_TextVCenter"          ,C4V_Int,      C4ScriptGuiWindowStyleFlag::TextVCenter },
 	{ "GUI_TextHCenter"          ,C4V_Int,      C4ScriptGuiWindowStyleFlag::TextHCenter },

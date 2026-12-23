@@ -1,25 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start_title" translatable="false">OPENCLONK</string>
-    <string name="start_subtitle">Touch Edition</string>
-    <string name="start_play">Start game</string>
-    <string name="start_network">Network game</string>
-    <string name="start_tutorial">Touch tutorial</string>
-    <string name="start_options">Settings</string>
-    <string name="start_players">Players</string>
-    <string name="start_mods">Mods</string>
-    <string name="start_about">About OpenClonk</string>
-    <string name="start_exit">Exit</string>
-
-    <string name="tutorial_main_menu">Main menu</string>
-    <string name="touch_control_left">Left</string>
-    <string name="touch_control_right">Right</string>
-    <string name="touch_control_jump">Jump</string>
-    <string name="touch_control_dig">Dig</string>
-    <string name="touch_control_next">Next</string>
-
+    <string name="start_title" translatable="false">OpenClonk</string>
+    <string name="start_loading">Preparing game data…</string>
+    <string name="start_error">The game data could not be prepared: %1$s</string>
     <string name="log_export_success">Log saved.</string>
     <string name="log_export_error">The log could not be saved.</string>
-    <string name="release_notes_title">What is new in %1$s</string>
-    <string name="release_notes_text">• The adaptive Android start screen now builds correctly with current Kotlin tooling.\n• Smartphone menus for starting a game, settings, network, players, mods and about have been rearranged with large touch targets and orientation-aware compact layouts.\n• Settings and credits scroll on small screens; focused controls remain visible.\n• Inter is the default font for new configurations; native Android screens use Inter Regular/Bold. Existing font choices remain available.\n• Android runtime exceptions and native crashes are appended to the persistent log for Settings &gt; Log and export.\n• The native Android start screen supports portrait and landscape with safe-area insets.</string>
 </resources>

@@ -1,7 +1,8 @@
-MsgTouchWelcome=Welcome to the touch course! Tap your Clonk to select him. The large buttons at the bottom control his actions; Next shows the next hint.
-MsgTouchMove=Hold Left or Right to walk. Try walking over the small step.
-MsgTouchJump=Hold Jump to jump. You can hold a direction at the same time.
-MsgTouchDig=Touch the earth wall on the right to aim, then hold Dig. The Clonk uses his shovel for real digging.
-MsgTouchDrag=Drag the loose shovel next to the chest and drop it into the chest.
-MsgTouchCamera=Move two fingers together to pan the camera. Pinch them apart or together to zoom.
-MsgTouchDone=You can keep experimenting. Use Main menu at the top right whenever you want to leave the course.
+MsgTouchMove=Put your #move# thumb on the #move# side and drag it sideways: your Clonk walks in that direction for as long as you hold.
+MsgTouchJump=Drag your #move# thumb up to jump. Drag diagonally to jump in that direction.
+MsgTouchDig=Hold the #act# side: your Clonk uses the shovel and digs to where your finger is. A short tap uses an item once.
+MsgTouchPickUp=There are rocks in front of you. Rest your #move# thumb without moving until your Clonk picks one up.
+MsgTouchThrow=Tap the rock at the top to take it in hand. Then swipe quickly on the #act# side to throw it. Swiping down drops it.
+MsgTouchInteract=Stand at the lorry and tap the #move# side briefly to grab it. This is also how you enter buildings and talk to others.
+MsgTouchContents=Tap the chest next to the inventory at the top. There you move items, buy and produce things. Tap beside the menu to close it.
+MsgTouchFree=Well done! Two fingers move and zoom the view, a tap with two fingers is the second function of an item. The player menu is at the top right.

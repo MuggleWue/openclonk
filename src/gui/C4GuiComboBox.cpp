@@ -278,7 +278,8 @@ namespace C4GUI
 
 	int32_t ComboBox::GetDefaultHeight()
 	{
-		return C4Application::Instance().GraphicsResource.TextFont.GetFontHeight() + 4;
+		const int32_t height = C4Application::Instance().GraphicsResource.TextFont.GetFontHeight() + 4;
+		return MenuDesign::IsTouch() ? std::max<int32_t>(height, 34) : height;
 	}
 
 	void ComboBox::SetText(const char *szToText)

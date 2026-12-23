@@ -507,7 +507,13 @@ C4Network2ClientListDlg::C4Network2ClientListDlg()
 {
 	// component layout
 	CStdFont *pUseFont = &C4Application::Instance().GraphicsResource.TextFont;
-	C4GUI::ComponentAligner caAll(GetContainedClientRect(), 0,0);
+	C4Rect rcContents = GetContainedClientRect();
+	if (C4GUI::MenuDesign::IsEnabled(this))
+	{
+		// distance to the round corners
+		rcContents.x += 12; rcContents.Wdt -= 24; rcContents.Hgt -= 8;
+	}
+	C4GUI::ComponentAligner caAll(rcContents, 0,0);
 	C4Rect rcStatus = caAll.GetFromBottom(pUseFont->GetLineHeight());
 	// create game options; max 1/2 of dialog height
 	pGameOptions = new C4GameOptionsList(caAll.GetFromTop(caAll.GetInnerHeight()/2), true, C4GameOptionsList::GOLS_Runtime);
@@ -581,12 +587,12 @@ C4Network2StartWaitDlg::C4Network2StartWaitDlg()
 // ---------------------------------------------------
 // C4GameOptionButtons
 
-C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, bool fHost, bool fLobby)
+C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fHost, bool fLobby)
 		: C4GUI::Window(), fNetwork(fNetwork), fHost(fHost), fLobby(fLobby), fCountdown(false)
 {
 	SetBounds(rcBounds);
 	// calculate button size from area
-	int32_t iButtonCount = fNetwork ? fHost ? 6 : 3 : 2;
+	int32_t iButtonCount = fNetwork ? fHost ? 5 : 2 : 1;
 	int32_t iIconSize = std::min<int32_t>(C4GUI_IconExHgt, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt/(rcBounds.Wdt >= 400 ? 64 : 128);
 	if ((iIconSize+iIconSpacing*2)*iButtonCount > rcBounds.Wdt)
 	{
@@ -605,7 +611,7 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 	if (fCompact && rcBounds.Wdt < iButtonCount*48+(iButtonCount-1)*8)
 		iCompactColumns = std::max<int32_t>(1, iButtonCount > 3 ? 3 : iButtonCount-1);
 	const int32_t iCompactRows = fCompact ? (iButtonCount+iCompactColumns-1)/iCompactColumns : 1;
-	if (fCompact) iIconSize = 48;
+	if (fCompact) iIconSize = std::min<int32_t>(48, rcBounds.Hgt);
 	C4Rect rcCompactNext;
 	int32_t iCompactButtonIndex = 0;
 	C4GUI::ComponentAligner caButtonArea(rcBounds,0,0,true);
@@ -620,7 +626,7 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 		const int32_t iCellW = (rcBounds.Wdt-(iCompactColumns-1)*8)/iCompactColumns;
 		const int32_t iRowW = iItemsInRow*iCellW+(iItemsInRow-1)*8;
 		const int32_t iGridH = iCompactRows*iIconSize+(iCompactRows-1)*8;
-		rcCompactNext = C4Rect(rcBounds.x+(rcBounds.Wdt-iRowW)/2+iCol*(iCellW+8), rcBounds.y+(rcBounds.Hgt-iGridH)/2+iRow*(iIconSize+8), iCellW, iIconSize);
+		rcCompactNext = C4Rect((rcBounds.Wdt-iRowW)/2+iCol*(iCellW+8), (rcBounds.Hgt-iGridH)/2+iRow*(iIconSize+8), iCellW, iIconSize);
 		return rcCompactNext;
 	};
 	// add buttons
@@ -661,6 +667,15 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 	btnRecord = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(C4Game::Active().Record || fIsLeague ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, nextButtonRect(), LoadResStr("IDS_DLGTIP_RECORD"), &C4GameOptionButtons::OnBtnRecord, this);
 	btnRecord->SetEnabled(!fIsLeague);
 	AddElement(btnRecord);
+	// wide buttons have room for their names
+	if (fCompact && btnRecord->GetBounds().Wdt >= 2 * iIconSize)
+	{
+		if (btnInternet) btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
+		if (btnLeague) btnLeague->SetText(LoadResStr("IDS_CTL_LEAGUE"));
+		if (btnPassword) btnPassword->SetText(LoadResStr("IDS_DLG_PASSWORD"));
+		if (btnComment) btnComment->SetText(LoadResStr("IDS_CTL_COMMENT"));
+		btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
+	}
 }
 
 void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)

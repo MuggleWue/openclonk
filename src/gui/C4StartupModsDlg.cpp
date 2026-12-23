@@ -1222,11 +1222,10 @@ protected:
 		const bool fHighlight = !fActive && fMouseOver && IsInActiveDlg(false);
 		if (C4GUI::MenuDesign::IsEnabled(this))
 		{
-			C4GUI::MenuDesign::DrawPanel(cgo.Surface, x0, y0, w, h,
-			                             fActive ? C4GUI::MenuDesign::PanelStrong : C4GUI::MenuDesign::ButtonSecondary,
-			                             fActive || fHighlight ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke, 10.0f);
-			const uint32_t modern_clr = fActive ? C4GUI::MenuDesign::Accent : (fHighlight ? C4GUI::MenuDesign::TextPrimary : C4GUI::MenuDesign::TextSecondary);
-			C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + w / 2, y0 + (h - font.GetFontHeight()) / 2, modern_clr, ACenter, false);
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, x0, y0, w, h - 6, fActive ? C4GUI::MenuDesign::Selection : C4GUI::MenuDesign::Panel,
+			                             fActive || fHighlight ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke, (h - 6) / 2);
+			const uint32_t modern_clr = fActive ? C4GUI::MenuDesign::TextPrimary : (fHighlight ? C4GUI::MenuDesign::TextPrimary : C4GUI::MenuDesign::TextSecondary);
+			C4Application::Instance().pDraw->TextOut(sText.c_str(), font, 1.0f, cgo.Surface, x0 + w / 2, y0 + (h - 6 - font.GetFontHeight()) / 2, modern_clr, ACenter, false);
 			return;
 		}
 		const uint32_t bg = fActive ? ModsPanelBGClr : ModsTabBGClr, line = C4GUI_FormPanelRuleClr;
@@ -1253,6 +1252,12 @@ public:
 protected:
 	void DrawElement(C4TargetFacet &cgo) override
 	{
+		if (rcBounds.Hgt >= 52 && C4GUI::MenuDesign::IsEnabled(this))
+		{
+			// in the bar at the bottom: like the button next to it
+			C4GUI::Button::DrawElement(cgo);
+			return;
+		}
 		CStdFont &font = C4Application::Instance().GraphicsResource.TextFont;
 		const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
 		const bool fHighlight = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
@@ -1394,8 +1399,8 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 			C4Rect rcBtn;
 			if (fCompactLandscape)
 			{
-				const int32_t iActionW = (rcContent.Wdt-16)/3;
-				rcBtn = C4Rect(rcContent.x+iActionW+8, rcButtonArea.y+(rcButtonArea.Hgt-52)/2, iActionW, 52);
+				const int32_t iActionW = (rcContent.Wdt-8)/2;
+				rcBtn = C4Rect(rcContent.x, rcButtonArea.y+(rcButtonArea.Hgt-52)/2, iActionW, 52);
 			}
 			else
 			{
@@ -1512,13 +1517,10 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		int32_t iButtonWidth, iCaptionFontHgt;
 		C4Application::Instance().GraphicsResource.CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
 		const int32_t iButtonH = fCompact ? 52 : C4GUI_ButtonHgt;
-		iButtonWidth = fCompactLandscape ? (rcContent.Wdt-16)/3 : (fCompact ? (rcContent.Wdt-8)/2 : std::min<int32_t>(iButtonWidth * 3, rcContent.Wdt / 4));
+		iButtonWidth = fCompact ? (rcContent.Wdt-8)/2 : std::min<int32_t>(iButtonWidth * 3, rcContent.Wdt / 4);
 		const int32_t iButtonY = rcButtonArea.y + (rcButtonArea.Hgt - iButtonH) / 2;
-		C4Rect rcBack(rcContent.x, iButtonY, iButtonWidth, iButtonH);
 		C4Rect rcUpdateAll(rcContent.x + rcContent.Wdt - iButtonWidth, iButtonY, iButtonWidth, iButtonH);
 		C4GUI::CallbackButton<C4StartupModsDlg> *btn;
-		AddElement(btn = new C4GUI::CallbackButton<C4StartupModsDlg>(LoadResStr("IDS_BTN_BACK"), rcBack, &C4StartupModsDlg::OnBackBtn));
-		btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
 		AddElement(btn = new C4GUI::CallbackButton<C4StartupModsDlg>(LoadResStr("IDS_MODS_UPDATEALL"), rcUpdateAll, &C4StartupModsDlg::OnUpdateAllBtn));
 		btn->SetToolTip(LoadResStr("IDS_MODS_UPDATEALL_DESC"));
 	}

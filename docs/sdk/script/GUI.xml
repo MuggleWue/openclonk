@@ -189,12 +189,28 @@
 				<col>Like GUI_GridLayout but might reorder items and lead to less empty space between sub-windows.</col>
 			</row>
 			<row>
+				<col>GUI_Glass</col>
+				<col>Draws the window as a glass surface: the background shows through it blurred. BackgroundColor tints the glass; its alpha is the strength of the tint.</col>
+			</row>
+			<row>
+				<col>GUI_GlassRound</col>
+				<col>Like GUI_Glass, but with fully round ends. Square windows become circles.</col>
+			</row>
+			<row>
+				<col>GUI_GlassInset</col>
+				<col>For controls that lie on a glass surface. Tinted and lit like glass, but without blurring the background again. Can be combined with GUI_GlassRound.</col>
+			</row>
+			<row>
 				<col>GUI_VerticalLayout</col>
 				<col>The sub-windows of this window will automatically be arranged vertically in a list.</col>
 			</row>
 			<row>
 				<col>GUI_FitChildren</col>
 				<col>The window will adjust its height to fit the sub-windows. No scroll-bar will be shown.</col>
+			</row>
+			<row>
+				<col>GUI_TouchOnly</col>
+				<col>The window and its children react to touch only. The mouse passes through, and keyboard and gamepad cannot focus it. Meant for HUD elements which have a key anyway.</col>
 			</row>
 			<row>
 				<col>GUI_IgnoreMouse</col>

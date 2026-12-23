@@ -27,6 +27,7 @@ func MakeEntryProplist(symbol, text)
 	var custom_entry = {Bottom = "+2em", Right = "+2em", desc = {Style = GUI_TextRight | GUI_TextBottom}};
 	custom_entry.Symbol = symbol;
 	custom_entry.desc.Text = text;
-	custom_entry.BackgroundColor = {Std = 0, OnHover = 0x50ff0000};
+	custom_entry.BackgroundColor = {Std = GUI_Glass_Slot, OnHover = GUI_Glass_Selected};
+	custom_entry.Style = custom_entry.Style | GUI_GlassInset;
 	return custom_entry;
 }

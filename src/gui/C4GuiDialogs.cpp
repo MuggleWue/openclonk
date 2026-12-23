@@ -328,7 +328,8 @@ namespace C4GUI
 		// set new
 		if (szTitle && *szTitle)
 		{
-			int32_t iTextHgt = WoodenLabel::GetDefaultHeight(&C4Application::Instance().GraphicsResource.TextFont);
+			const int32_t iTextHgt = MenuDesign::DialogTitleHeight();
+			const int32_t iCloseSize = iTextHgt - 10;
 			if (pTitle)
 			{
 				pTitle->GetBounds() = C4Rect(-GetMarginLeft(), -iTextHgt, rcBounds.Wdt, iTextHgt);
@@ -343,14 +344,14 @@ namespace C4GUI
 			pTitle->SetAutoScrollTime(C4GUI_TitleAutoScrollTime);
 			if (fShowCloseButton)
 			{
-				pTitle->SetRightIndent(20); // for close button
+				pTitle->SetRightIndent(iCloseSize + 8); // for close button
 				if (!pCloseBtn)
 				{
-					AddElement(pCloseBtn = new CallbackButton<Dialog, IconButton>(Ico_Close, pTitle->GetToprightCornerRect(16,16,4,4,0), '\0', &Dialog::OnUserClose));
+					AddElement(pCloseBtn = new CallbackButton<Dialog, IconButton>(Ico_Close, pTitle->GetToprightCornerRect(iCloseSize,iCloseSize,5,5,0), '\0', &Dialog::OnUserClose));
 					pCloseBtn->SetToolTip(LoadResStr("IDS_MNU_CLOSE"));
 				}
 				else
-					pCloseBtn->GetBounds() = pTitle->GetToprightCornerRect(16,16,4,4,0);
+					pCloseBtn->GetBounds() = pTitle->GetToprightCornerRect(iCloseSize,iCloseSize,5,5,0);
 			}
 		}
 		else
@@ -375,9 +376,9 @@ namespace C4GUI
 		// update title bar position
 		if (pTitle)
 		{
-			int32_t iTextHgt = WoodenLabel::GetDefaultHeight(&C4Application::Instance().GraphicsResource.TextFont);
+			const int32_t iTextHgt = MenuDesign::DialogTitleHeight(), iCloseSize = iTextHgt - 10;
 			pTitle->SetBounds(C4Rect(-GetMarginLeft(), -iTextHgt, rcBounds.Wdt, iTextHgt));
-			if (pCloseBtn) pCloseBtn->SetBounds(pTitle->GetToprightCornerRect(16,16,4,4,0));
+			if (pCloseBtn) pCloseBtn->SetBounds(pTitle->GetToprightCornerRect(iCloseSize,iCloseSize,5,5,0));
 		}
 		// inherited
 		Window::UpdateSize();
@@ -462,6 +463,7 @@ namespace C4GUI
 		// separate window: Clear background
 		if (pWindow)
 			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, rcBounds.x, rcBounds.y, rcBounds.Wdt-1, rcBounds.Hgt-1, (0xff << 24) | (C4GUI_StandardBGColor & 0xffffff) );
+		C4Application::Instance().pDraw->BeginGlassLayer();
 		// draw window + contents (evaluates IsVisible)
 		Window::Draw(cgo);
 		// reset blit modulation
@@ -824,7 +826,9 @@ namespace C4GUI
 		if (szTitle && *szTitle)
 		{
 			// not using dlg label, which is a wooden label
-			if (HasUpperBoard())
+			if (IsTitleLeft())
+				pFullscreenTitle = new Label(szTitle, 4, -GetMarginTop() + (GetMarginTop() - C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight()) / 2, ALeft, MenuDesign::TextPrimary, &C4Application::Instance().GraphicsResource.TitleFont);
+			else if (HasUpperBoard())
 				pFullscreenTitle = new Label(szTitle, 0, C4UpperBoardHeight/2 - C4Application::Instance().GraphicsResource.TitleFont.GetFontHeight()/2-GetMarginTop(), ALeft, C4GUI_CaptionFontClr, &C4Application::Instance().GraphicsResource.TitleFont);
 			else
 				// non-woodbar: Title is centered and in big font

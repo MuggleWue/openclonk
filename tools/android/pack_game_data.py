@@ -25,6 +25,15 @@ from pack_assets import GROUPS, MUSIC_GROUP, MUSIC_ENTRIES, pack_group
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
+# Scenario folders which the Web port leaves out
+SCENARIO_GROUPS = {
+    "Arena.ocf": ("FlintBrawl.ocs/Scenario.txt",),
+    "Defense.ocf": ("FightForGidl.ocs/Scenario.txt", "Defense.ocd/Homebase.ocd/DefCore.txt"),
+    "Missions.ocf": ("Crash.ocs/Scenario.txt",),
+    "Parkour.ocf": ("Cavern.ocs/Scenario.txt",),
+    "Worlds.ocf": ("AcidGoldMine.ocs/Scenario.txt",),
+}
+
 MENU_ASSETS = {
     "start-background.jpg": "Graphics.ocg/Loader1.jpg",
     "start-logo.png": "Graphics.ocg/StartupLogo.png",
@@ -47,7 +56,7 @@ def main():
     planet = args.planet.resolve()
     tool = args.c4group.resolve(strict=True)
     output = args.output.resolve()
-    groups = dict(GROUPS)
+    groups = {**GROUPS, **SCENARIO_GROUPS}
     if args.include_music:
         groups[MUSIC_GROUP] = MUSIC_ENTRIES
     source_groups = {path.name: path for path in planet.iterdir()}

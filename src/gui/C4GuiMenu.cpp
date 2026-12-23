@@ -200,7 +200,7 @@ namespace C4GUI
 				rcSelArea.x += GetClientRect().x;
 				rcSelArea.y += GetClientRect().y;
 				MenuDesign::DrawPanel(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY, rcSelArea.Wdt, rcSelArea.Hgt,
-				                      0x664f46e5, 0x00000000, 6.0f);
+				                      MenuDesign::Selection, 0x00000000, 6.0f);
 			}
 			return;
 		}

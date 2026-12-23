@@ -51,7 +51,7 @@ public func GetPowerDisplayMenuEntries(object clonk)
 		{
 			Style = GUI_FitChildren,
 			Bottom = "1.1em",
-			BackgroundColor = {Std = 0, OnHover = 0x50ff0000},
+			BackgroundColor = {Std = 0, OnHover = GUI_Glass_Selected},
 			Priority = 0,
 			text = 
 			{
@@ -75,7 +75,7 @@ public func GetPowerDisplayMenuEntries(object clonk)
 	{
 		Style = GUI_FitChildren | GUI_TextVCenter | GUI_TextLeft,
 		Bottom = "1.1em",
-		BackgroundColor = {Std = 0, OnHover = 0x50ff0000}
+		BackgroundColor = {Std = 0, OnHover = GUI_Glass_Selected}
 	};
 	
 	// Show power production.

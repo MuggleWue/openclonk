@@ -10,62 +10,134 @@
 
 #include <array>
 #include <cstdint>
+#include <initializer_list>
 
 struct SDL_TouchFingerEvent;
+class C4Player;
+class C4Surface;
+class C4Viewport;
 
-// Translates raw touch input (SDL finger events) into the mouse and keyboard
-// events the engine already understands, so gameplay and GUI need no
-// touch-specific code. Enabled by default on Android; can be forced on other
-// platforms with OPENCLONK_TOUCH=1 for testing. See docs/android/README.md
-// for the gesture mapping.
+// Native touch control. In the game, gestures are recognized here and sent to
+// the player as game controls (walk, dig, throw, ...); no mouse or keyboard
+// input is imitated. Fingers that touch a menu operate that menu directly.
+// Enabled by default on Android; can be forced on other platforms with
+// OPENCLONK_TOUCH=1 for testing. See docs/android/README.md for the gestures.
 class C4TouchGestures
 {
 public:
-	void SetEnabled(bool enable) { enabled_ = enable; }
+	void SetEnabled(bool enable) { enabled_ = touch_was_last_ = enable; }
 	bool IsEnabled() const { return enabled_; }
+	// Whether touch is the pointing device in use. A connected mouse takes over
+	// when it is moved and gives control back at the next touch.
+	bool IsActive() const { return enabled_ && touch_was_last_; }
+	void OnMouseUsed() { touch_was_last_ = false; }
 
 	// Feed an SDL_EVENT_FINGER_DOWN/MOTION/UP/CANCELED event.
 	// No-op when disabled.
 	void HandleFingerEvent(const SDL_TouchFingerEvent &event);
-	// Pumped from the main loop so time-based gestures (long press) fire
-	// even while the finger rests. No-op when disabled.
+	// A finger event in drawable pixels. scale is pixels per density-independent point.
+	// time is when the finger did it on the clock of SDL_GetTicks(), which may be a while ago after a slow frame.
+	enum class Phase { Down, Move, Up, Cancel };
+	void HandleFinger(Phase phase, uint64_t id, float x, float y, int width, int height, float scale, uint64_t time);
+	// Pumped from the main loop so time-based gestures fire even while the
+	// finger rests. No-op when disabled.
 	void OnTimer();
+	// The back button of the device opens the player menu if there is nothing to close.
+	bool HandleBackButton() const;
+	// Ends all gestures, e.g. when the window loses focus.
+	void CancelAll();
+	// Movement stick and aim marker, in screen pixels.
+	void Draw(C4Surface *surface) const;
 
 private:
+	enum class Role
+	{
+		None,       // slot is free
+		Movement,   // movement area: stick, interaction, picking up
+		Action,     // anywhere else: use, throw, build
+		Pair,       // one of two fingers that move or zoom the view
+		Menu,       // operates a dialog or menu
+		Object,     // drags or selects an object that wants to be touched
+		Finished    // gesture is over, waits for the finger to lift
+	};
+	enum class MoveState { Waiting, Walking, PickingUp, Interacting };
+	enum class MenuState { Pressed, Scrolling, Dragging, Peeking, ContextClick };
+
 	struct Finger
 	{
 		uint64_t id = 0;
-		bool down = false;
+		Role role = Role::None;
 		float x = 0, y = 0;               // current position, drawable pixels
 		float start_x = 0, start_y = 0;   // position at finger down
-		uint64_t down_time = 0;           // SDL_GetTicks() at finger down
-		bool dragging = false;            // left button held for dragging
-		bool long_press = false;          // right button held (long press fired)
+		uint64_t down_time = 0;           // on the clock of SDL_GetTicks()
+		bool moved = false;               // left the area a resting finger covers
+		// Movement
+		MoveState move = MoveState::Waiting;
+		float step_x = 0, step_y = 0;     // start of the next selection step
+		// Action
+		bool using_item = false;
+		bool aiming = false;              // moves something that follows the aim, e.g. a building preview
+		// Menu
+		MenuState menu = MenuState::Pressed;
+		bool script_menu = false;
+		float scrolled_y = 0;
 	};
+	enum Direction { Left, Right, Up, Down, DirectionCount };
 
 	Finger *FindFinger(uint64_t id);
-	int CountDownFingers() const;
-	void ReleaseButtons(Finger &finger);
-	void EmitTap(const Finger &finger, float scale);
-	void HandleTwoFingerMotion(float scale);
+	Finger *FindRole(Role role);
+	const Finger *FindRole(Role role) const { return const_cast<C4TouchGestures *>(this)->FindRole(role); }
+	float Points(float points) const { return points * scale_; }
 
-	static constexpr int kMaxFingers = 2;
+	void FingerDown(uint64_t id, float x, float y);
+	void FingerMove(Finger &finger, float x, float y);
+	void FingerUp(Finger &finger);
+	void FingerCancel(Finger &finger);
+	bool IsMovementArea(float x, float y) const;
+
+	void MoveMovement(Finger &finger);
+	void EndMovement(Finger &finger, bool cancel);
+	void SetDirections(const std::array<bool, DirectionCount> &wanted);
+	void SelectionStep(Finger &finger, const char *left, const char *right, const char *up, const char *down);
+	void FlushTap();
+
+	void UpdateAim();
+	void StartUse(Finger &finger);
+	void EndAction(Finger &finger, bool cancel);
+	void Fling(const Finger &finger);
+
+	void StartPair(Finger &a, Finger &b);
+	void MovePair();
+	void EndPair(bool cancel);
+
+	bool StartMenu(Finger &finger);
+	void MoveMenu(Finger &finger);
+	void EndMenu(Finger &finger, bool cancel);
+	void MenuPointer(const Finger &finger, int32_t button, uint32_t flags = 0) const;
+
+	bool Send(std::initializer_list<const char *> controls, bool down) const;
+	bool CloseMenu() const; // a touch beside the open menu closes it
+	void SetAim(float x, float y) const;
+	static C4Player *GetPlayer(C4Viewport **viewport = nullptr);
+
+	static constexpr int kMaxFingers = 5;
 	bool enabled_ = false;
+	bool touch_was_last_ = false;
 	std::array<Finger, kMaxFingers> fingers_{};
-	float scale_ = 1.0f; // last seen window pixel density
-	// Set while extra fingers are ignored (e.g. a second finger lands during
-	// a drag). Cleared once all tracked fingers are up again.
-	bool ignore_until_all_up_ = false;
-	bool two_finger_ = false;
-	bool two_finger_moved_ = false;
-	uint64_t two_finger_start_time_ = 0;
-	float two_finger_start_distance_ = 0;
-	float two_finger_last_mid_x_ = 0, two_finger_last_mid_y_ = 0;
-	float two_finger_pan_accum_ = 0;
-	// Last single-finger tap, for double-tap detection.
-	uint64_t last_tap_time_ = 0;
-	float last_tap_x_ = 0, last_tap_y_ = 0;
-	bool have_last_tap_ = false;
+	int width_ = 0, height_ = 0;
+	float scale_ = 1.0f;
+
+	std::array<bool, DirectionCount> directions_{};
+	bool falling_through_ = false;
+	uint64_t last_down_time_ = 0;
+	uint64_t event_time_ = 0; // time of the finger event that is being handled
+	// A tap in the movement area waits briefly: a second touch turns it into choosing the target.
+	uint64_t pending_tap_time_ = 0;
+
+	bool pair_moved_ = false;
+	bool pair_using_ = false;             // alternative use while both fingers rest
+	uint64_t pair_time_ = 0;
+	float pair_x_ = 0, pair_y_ = 0, pair_distance_ = 0;
 };
 
 #endif // INC_C4TouchGestures

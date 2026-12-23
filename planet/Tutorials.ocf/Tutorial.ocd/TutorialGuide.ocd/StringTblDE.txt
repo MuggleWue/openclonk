@@ -1,6 +1,8 @@
 Name=Lernrundenführer
 
 MsgCurrent=Aktuelle Nachricht
-MsgNext=Nächste Nachricht
-MsgPrevious=Letzte Nachricht
-MsgClose=Lernrundenführer schließen
+MsgNext=Weiter
+MsgPrevious=Zurück
+MsgClose=Schließen
+SideLeft=link
+SideRight=recht

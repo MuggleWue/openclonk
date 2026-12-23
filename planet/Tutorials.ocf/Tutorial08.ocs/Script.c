@@ -312,7 +312,7 @@ global func FxTutorialShovedMetalLorryTimer(object target, proplist effect)
 	if (FindObject(Find_ID(Lorry), Find_AtRect(360, 840, 20, 20)))
 	{
 		var interact = GetPlayerControlAssignment(effect.plr, CON_Interact, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialCallElevator$", interact));
+		guide->AddGuideMessage(Format("$MsgTutorialCallElevator$", interact), "$MsgTutorialCallElevatorTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialTalkedToExplosiveExpert", nil, 100, 5);
 		new_effect.plr = effect.plr;
@@ -347,7 +347,7 @@ global func FxTutorialProducedWallKitTimer(object target, proplist effect)
 	var workshop = FindObject(Find_ID(ToolsWorkshop));
 	if (FindObject(Find_ID(WallKit), Find_Container(workshop)))
 	{
-		guide->AddGuideMessage("$MsgTutorialCloseMineShaft$");
+		guide->AddGuideMessage("$MsgTutorialCloseMineShaft$", "$MsgTutorialCloseMineShaftTouch$");
 		guide->ShowGuideMessage();
 		var new_effect = AddEffect("TutorialHasClosedShaft", nil, 100, 5);
 		new_effect.plr = effect.plr;

@@ -29,6 +29,7 @@
 #include "gui/C4Gui.h"
 #include "gui/C4LoaderScreen.h"
 #include "gui/C4MessageInput.h"
+#include "gui/C4ScriptGuiWindow.h"
 #include "lib/StdColors.h"
 #include "player/C4Player.h"
 #include "player/C4PlayerList.h"
@@ -155,6 +156,11 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 			C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, 0,0, cgo.Wdt, cgo.Hgt, 0x00000000);
 		return;
 	}
+
+	// Menus take up the whole screen on touch devices.
+	auto &menus = C4Game::Active().ScriptGuiRoot;
+	const C4Player *player = C4Game::Active().Players.GetLocalByIndex(0);
+	if (C4GUI::MenuDesign::IsTouch() && menus && player && menus->HasMenu(player->Number)) return;
 
 	// Game running: message fader
 

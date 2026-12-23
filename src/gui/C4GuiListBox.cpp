@@ -121,7 +121,7 @@ namespace C4GUI
 			// draw
 			if (rcSelArea.Hgt>=0)
 			{
-				const uint32_t selection_clr = fModern ? (HasDrawFocus() ? 0x664f46e5 : 0x33263747) : (HasDrawFocus() ? C4GUI_ListBoxSelColor : C4GUI_ListBoxInactSelColor);
+				const uint32_t selection_clr = fModern ? (HasDrawFocus() ? MenuDesign::Selection : 0x33263747) : (HasDrawFocus() ? C4GUI_ListBoxSelColor : C4GUI_ListBoxInactSelColor);
 				if (fModern)
 					MenuDesign::DrawPanel(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY, rcSelArea.Wdt, rcSelArea.Hgt,
 					                      selection_clr, 0x00000000, 6.0f);

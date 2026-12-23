@@ -60,11 +60,13 @@ public func GetBarTemplate(int height, int priority, int back_color, int fore_co
 		outer = 
 		{
 			Margin = "0.1em",
+			Style = GUI_Glass,
 			BackgroundColor = back_color,
 			inner = 
 			{
 				Priority = 1,
 				Margin = "0.2em",
+				Style = GUI_GlassInset,
 				BackgroundColor = fore_color,
 				Right = "0%"
 			},
@@ -124,7 +126,8 @@ public func RemoveBar(int subwindow_id, int height)
 
 private func CalculateTop()
 {
-	return -total_height - (GUI_Controller_InventoryBar_IconMarginScreenTop + GUI_Controller_InventoryBar_IconSize + GUI_Controller_InventoryBar_IconSize/2);
+	// Leave room for the action bar.
+	return -total_height - (2 * GUI_Controller_ActionBar_Margin + GUI_Controller_ActionBar_Height);
 }
 
 // Called once on creation by CreateProgressBar.

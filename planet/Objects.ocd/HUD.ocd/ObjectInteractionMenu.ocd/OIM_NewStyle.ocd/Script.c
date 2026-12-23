@@ -102,6 +102,36 @@ local ExtraData_Settings_Transparency = "InteractionMenu_NewStyle_Transp";
 local ExtraData_Settings_HideText = "InteractionMenu_NewStyle_THidden";
 local ExtraData_Settings_Saturation = "InteractionMenu_NewStyle_Saturat";
 
+/* Look: one pane of glass with the parts of the menu set into it */
+
+// Tint of the glass and of the parts by the transparency setting
+private func GetGlassTint(object menu)
+{
+	return [0x70141c28, 0x30141c28, 0xff202a38][menu.BackgroundTransparency ?? 0];
+}
+
+private func GetPartTint(object menu)
+{
+	return [0x4c000000, 0x26000000, 0xff161d28][menu.BackgroundTransparency ?? 0];
+}
+
+// A round button of the button column. Position counts from the top.
+private func MakeButton(int position, string tooltip, symbol, action)
+{
+	return
+	{
+		Tooltip = tooltip,
+		Priority = 0x0fffff - position,
+		Top = ToEmString(position * 22), Bottom = ToEmString(position * 22 + 20),
+		Style = GUI_GlassRound | GUI_GlassInset,
+		BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
+		OnMouseIn = GuiAction_SetTag("Hover"),
+		OnMouseOut = GuiAction_SetTag("Std"),
+		OnClick = action,
+		icon = {Symbol = symbol, Margin = "0.35em"}
+	};
+}
+
 /* Callbacks from the menu that should be handled by the style */
 
 public func ToggleSettings(object menu) // Open/Close additional settings
@@ -222,122 +252,57 @@ public func CreateRootMenu(object menu, object center_column_menu, proplist desc
 	if (owner == NO_OWNER)
 		return; // NO_OWNER opened a menu?
 
-	// Assemble button row (Close, Settings, Background change, Hide text)
-	var buttons_height = 40;
-	if (menu.SettingsOpen)
-		buttons_height = 100;
-
-	var close_button =
-	{
-		Tooltip = "$TooltipClose$",
-		Priority = 0x0fffff,
-		Left = "0%", Top = "0%+0em",
-		Right = "100%", Bottom = "0%+2em",
-		Symbol = Icon_Cancel,
-		BackgroundColor = {Std = nil, Hover = 0x50ffff00},
-		OnMouseIn = GuiAction_SetTag("Hover"),
-		OnMouseOut = GuiAction_SetTag("Std"),
-		OnClick = GuiAction_Call(menu, "Close")
-	};
-
-	var settings_button =
-	{
-		Tooltip = "$TooltipSettings$",
-		Priority = 0x0ffffe,
-		Left = "0%", Top = "0%+2em",
-		Right = "100%", Bottom = "0%+4em",
-		Symbol = Icon_Settings,
-		BackgroundColor = {Std = nil, Hover = 0x50ffff00},
-		OnMouseIn = GuiAction_SetTag("Hover"),
-		OnMouseOut = GuiAction_SetTag("Std"),
-		OnClick = GuiAction_Call(this, "ToggleSettings", menu)
-	};
+	// Assemble button column (Close, Settings, Background change, Hide text)
+	var close_button = MakeButton(0, "$TooltipClose$", Icon_Cancel, GuiAction_Call(menu, "Close"));
+	var settings_button = MakeButton(1, "$TooltipSettings$", Icon_Settings, GuiAction_Call(this, "ToggleSettings", menu));
 	if (menu.SettingsOpen)
 		settings_button.Tooltip = "$TooltipSettingsClose$";
-
-	var background_change =
-	{
-		Tooltip = "$TooltipBackground$",
-		Priority = 0x0ffffd,
-		Left = "0%", Top = "0%+4em",
-		Right = "100%", Bottom = "0%+6em",
-		Symbol = Icon_ChangeBackground,
-		BackgroundColor = {Std = nil, Hover = 0x50ffff00},
-		OnMouseIn = GuiAction_SetTag("Hover"),
-		OnMouseOut = GuiAction_SetTag("Std"),
-		OnClick = GuiAction_Call(this, "ToggleBackground", menu)
-	};
-
-	var hide_text =
-	{
-		Tooltip = "$TooltipHideText$",
-		Priority = 0x0ffffd,
-		Left = "0%", Top = "0%+6em",
-		Right = "100%", Bottom = "0%+8em",
-		Symbol = Icon_HideText,
-		BackgroundColor = {Std = nil, Hover = 0x50ffff00},
-		OnMouseIn = GuiAction_SetTag("Hover"),
-		OnMouseOut = GuiAction_SetTag("Std"),
-		OnClick = GuiAction_Call(this, "ToggleText", menu)
-	};
+	var background_change = MakeButton(2, "$TooltipBackground$", Icon_ChangeBackground, GuiAction_Call(this, "ToggleBackground", menu));
+	var hide_text = MakeButton(3, "$TooltipHideText$", Icon_HideText, GuiAction_Call(this, "ToggleText", menu));
 	if (menu.TextHidden == 1)
 	{
 		hide_text.Tooltip = "$TooltipShowText$";
-		hide_text.GraphicsName = "Show";
+		hide_text.icon.GraphicsName = "Show";
 	}
-
-	var saturation =
-	{
-		Tooltip = "$TooltipWithoutSaturation$",
-		Priority = 0x0ffffc,
-		Left = "0%", Top = "0%+8em",
-		Right = "100%", Bottom = "0%+10em",
-		Symbol = Icon_ChangeColor,
-		GraphicsName = "Grey",
-		BackgroundColor = {Std = nil, Hover = 0x50ffff00},
-		OnMouseIn = GuiAction_SetTag("Hover"),
-		OnMouseOut = GuiAction_SetTag("Std"),
-		OnClick = GuiAction_Call(this, "ToggleSaturation", menu)
-	};
+	var saturation = MakeButton(4, "$TooltipWithoutSaturation$", Icon_ChangeColor, GuiAction_Call(this, "ToggleSaturation", menu));
+	saturation.icon.GraphicsName = "Grey";
 	if (menu.Saturation == 1)
 	{
 		saturation.Tooltip = "$TooltipWithSaturation$";
-		saturation.GraphicsName = nil;
+		saturation.icon.GraphicsName = nil;
 	}
 
-	// For the description box
-	var background_color = RGBa(25, 25, 25, 200);
-	if (menu.BackgroundTransparency == 1)
-		background_color = RGBa(25, 25, 25, 100);
-	if (menu.BackgroundTransparency == 2)
-		background_color = RGBa(25, 25, 25, 255);
+	// On touch devices, the engine puts menus below the HUD. Otherwise, open just below the inventory bar, -20 to counter the standard margin.
+	var top = ToEmString(GUI_Controller_InventoryBar_IconMarginScreenTop * 2 + GUI_Controller_InventoryBar_IconSize + GUI_Controller_InventoryBar_IconSize/2 - 20);
+	if (HasTouchControl(owner))
+		top = nil;
 
 	// Assemble the menu
 	var root_menu =
 	{
 		Target = menu,
-		// Open just below the inventory bar, -20 to counter the standard margin
-		Top = ToEmString(GUI_Controller_InventoryBar_IconMarginScreenTop * 2 + GUI_Controller_InventoryBar_IconSize + GUI_Controller_InventoryBar_IconSize/2 - 20),
-		Style = GUI_NoCrop,
+		Top = top,
+		Style = GUI_NoCrop | GUI_Glass,
+		BackgroundColor = GetGlassTint(menu),
 		// Mostly transparent but shows the 'transfer all' buttons
 		center_column =
 		{
 			// -10 because the button bar takes up 2em on the right side
 			Left = Format("50%% %s", ToEmString(-CenterColumnWidth / 2 - 10)),
 			Right = Format("50%% %s", ToEmString(CenterColumnWidth / 2 - 10)),
-			Top = "1.5em",
-			Bottom = "4.5em",
+			Top = "1.6em",
+			Bottom = "6.4em",
 			Style = GUI_VerticalLayout,
 			move_all_left =
 			{
 				Target = center_column_menu,
 				ID = 10 + 0,
-				Right = ToEmString(CenterColumnWidth), Bottom = "1.5em",
-				Margin = ["0.1em"],
-				Style = GUI_TextHCenter | GUI_TextVCenter,
-				Symbol = Icon_MoveItems, GraphicsName = "Left",
+				Right = ToEmString(CenterColumnWidth), Bottom = "2.2em",
+				Margin = ["0.3em", "0.1em"],
+				Style = GUI_GlassInset,
+				icon = {Symbol = Icon_MoveItems, GraphicsName = "Left", Margin = "0.15em"},
 				Tooltip = "$TooltipTransferAllLeft$",
-				BackgroundColor ={Std = nil, Hover = 0x50ffff00},
+				BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
 				OnClick = GuiAction_Call(menu, "OnMoveAllToClicked", 0)
@@ -346,12 +311,12 @@ public func CreateRootMenu(object menu, object center_column_menu, proplist desc
 			{
 				Target = center_column_menu,
 				ID = 10 + 1,
-				Right = ToEmString(CenterColumnWidth), Bottom = "1.5em",
-				Margin = ["0.1em"],
-				Style = GUI_TextHCenter | GUI_TextVCenter,
-				Symbol = Icon_MoveItems,
+				Right = ToEmString(CenterColumnWidth), Bottom = "2.2em",
+				Margin = ["0.3em", "0.1em"],
+				Style = GUI_GlassInset,
+				icon = {Symbol = Icon_MoveItems, Margin = "0.15em"},
 				Tooltip = "$TooltipTransferAllRight$",
-				BackgroundColor ={Std = nil, Hover = 0x50ffff00},
+				BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 				OnMouseIn = GuiAction_SetTag("Hover"),
 				OnMouseOut = GuiAction_SetTag("Std"),
 				OnClick = GuiAction_Call(menu, "OnMoveAllToClicked", 1)
@@ -360,14 +325,15 @@ public func CreateRootMenu(object menu, object center_column_menu, proplist desc
 		// Show descriptive texts when hovering stuff
 		description_box =
 		{
-			Top = "100%-5em",
-			Right = "100% - 2em",
-			Margin = [ToEmString(SideBarSize), "0em"],
-			Decoration = GUI_MenuDeco2,
-			BackgroundColor = background_color,
+			Top = "100%-4em",
+			Left = "0.5em",
+			Right = "100%-3em",
+			Bottom = "100%-0.5em",
+			Style = GUI_GlassInset,
+			BackgroundColor = GetPartTint(menu),
 			symbol_part =
 			{
-				Right = "5em",
+				Right = "3.5em",
 				Symbol = nil,
 				Margin = "0.2em",
 				ID = 1,
@@ -375,8 +341,8 @@ public func CreateRootMenu(object menu, object center_column_menu, proplist desc
 			},
 			desc_part =
 			{
-				Left = "5em",
-				Margin = "0.2em",
+				Left = "4em",
+				Margin = ["0em", "0.4em", "0.5em", "0.2em"],
 				ID = 1,
 				Target = description_box.target,
 				real_contents = // nested one more time so it can dynamically be replaced without messing up the layout
@@ -390,11 +356,9 @@ public func CreateRootMenu(object menu, object center_column_menu, proplist desc
 		buttons =
 		{
 			ID = 10 + 2,
-			Left = "100%-2em",
-			Top = "0%+0em",
-			Right = "100%",
-			Bottom = ToEmString(buttons_height),
-			Decoration = GUI_MenuDecoInventoryHeader
+			Left = "100%-2.5em",
+			Top = "0.5em",
+			Right = "100%-0.5em"
 		}
 	};
 
@@ -418,7 +382,8 @@ public func CreatePartMenu(object menu, int slot, object target, proplist sideba
 	// Stretch from left border to center column
 	var part_menu =
 	{
-		Left = "0%", Right = Format("50%% %s", ToEmString(-CenterColumnWidth / 2 - 10)),
+		Left = "0.5em", Right = Format("50%% %s", ToEmString(-CenterColumnWidth / 2 - 10)),
+		Top = "0.5em",
 		sidebar = sidebar, main = main,
 		Target = target,
 		ID = 1,
@@ -429,7 +394,7 @@ public func CreatePartMenu(object menu, int slot, object target, proplist sideba
 	if (slot == 1)
 	{
 		part_menu.Left = Format("50%% %s", ToEmString(CenterColumnWidth / 2 - 10));
-		part_menu.Right = "100%-2em";
+		part_menu.Right = "100%-3em";
 	}
 
 	return part_menu;
@@ -440,31 +405,25 @@ public func CreatePartMenu(object menu, int slot, object target, proplist sideba
 // Parameters are: Interaction Menu Object, Slot of the current main menu (either 0 or 1, left/right), Dummy menu target, Object whose settings are displayed
 public func CreateMainMenu(object menu, int slot, object target, object obj_for)
 {
-	var background_color = RGBa(25, 25, 25, 200);
-	if (menu.BackgroundTransparency == 1)
-		background_color = RGBa(25, 25, 25, 100);
-	if (menu.BackgroundTransparency == 2)
-		background_color = RGBa(25, 25, 25, 255);
-
 	var big_menu =
 	{
 		Target = target,
 		Priority = 5,
 		Right = Format("100%% %s", ToEmString(-SideBarSize)),
-		Bottom = "100% - 5.5em",
-		Decoration = GUI_MenuDeco2,
-		BackgroundColor = background_color,
+		Bottom = "100%-4.5em",
+		Style = GUI_GlassInset,
+		BackgroundColor = GetPartTint(menu),
 		container =
 		{
 			Priority = 7,
-			Top = "1em",
+			Top = "1.5em",
 			Style = GUI_VerticalLayout,
-			Margin = ["0.1em"],
+			Margin = ["0.4em", "0em", "0.4em", "0.4em"],
 		},
 		headline =
 		{
 			Priority = 7,
-			Bottom = "1em",
+			Bottom = "1.5em",
 			Text = obj_for->GetName(),
 			Style = GUI_TextHCenter | GUI_TextVCenter,
 		},
@@ -534,13 +493,12 @@ public func CreateMainMenuItem(object menu, int slot, object target, proplist me
 		title_bar =
 		{
 			Priority = (menu_entry.Priority ?? i) - 2,
-			Style = GUI_TextVCenter | GUI_TextHCenter,
-			Bottom = "+1em",
-			Text = menu_entry.title,
-			// Visual separation at the top
-			hline = {Bottom = "0.05em", BackgroundColor = RGB(100, 100, 100)},
+			Scale = 85,
+			Style = GUI_TextVCenter,
+			Margin = ["0.3em", "0em"],
+			Bottom = "+1.2em",
+			Text = Format("<c b8c4d4>%s</c>", menu_entry.title ?? ""),
 		},
-		hline = {Top = "1em", Bottom = "1.05em", BackgroundColor = RGB(100, 100, 100), Priority = (menu_entry.Priority ?? i) - 1},
 		Margin = [nil, nil, nil, "0.25em"],
 		// The content of this entry
 		real_menu = menu_entry.menu_object,
@@ -554,9 +512,9 @@ public func CreateMainMenuItem(object menu, int slot, object target, proplist me
 	if (menu_entry.BackgroundColor)
 	{
 		if (menu.BackgroundTransparency == 0)
-			background_color = SetRGBaValue(menu_entry.BackgroundColor, Min(200, GetRGBaValue(menu_entry.BackgroundColor, RGBA_ALPHA)), RGBA_ALPHA);
+			background_color = SetRGBaValue(menu_entry.BackgroundColor, Min(70, GetRGBaValue(menu_entry.BackgroundColor, RGBA_ALPHA)), RGBA_ALPHA);
 		if (menu.BackgroundTransparency == 1)
-			background_color = SetRGBaValue(menu_entry.BackgroundColor, Min(100, GetRGBaValue(menu_entry.BackgroundColor, RGBA_ALPHA)), RGBA_ALPHA);
+			background_color = SetRGBaValue(menu_entry.BackgroundColor, Min(35, GetRGBaValue(menu_entry.BackgroundColor, RGBA_ALPHA)), RGBA_ALPHA);
 		if (menu.BackgroundTransparency == 2)
 			background_color = menu_entry.BackgroundColor;
 	}
@@ -565,9 +523,9 @@ public func CreateMainMenuItem(object menu, int slot, object target, proplist me
 	{
 		background_color = menu_entry.Decoration->FrameDecorationBackClr();
 		if (menu.BackgroundTransparency == 0)
-			background_color = SetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), Min(200, GetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), RGBA_ALPHA)), RGBA_ALPHA);
+			background_color = SetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), Min(70, GetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), RGBA_ALPHA)), RGBA_ALPHA);
 		if (menu.BackgroundTransparency == 1)
-			background_color = SetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), Min(100, GetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), RGBA_ALPHA)), RGBA_ALPHA);
+			background_color = SetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), Min(35, GetRGBaValue(menu_entry.Decoration->FrameDecorationBackClr(), RGBA_ALPHA)), RGBA_ALPHA);
 		//if (menu.BackgroundTransparency == 2)
 			// No change required
 	}
@@ -594,16 +552,15 @@ public func CreateMainMenuItem(object menu, int slot, object target, proplist me
 
 	//menu_entry.menu_object.BackgroundColor = background_color;
 	all.BackgroundColor = background_color;
+	if (background_color)
+		all.Style |= GUI_GlassInset;
 
 	// Hide captions?
 	if (menu.TextHidden)
 	{
-		all.title_bar.Text = nil;
-		all.title_bar.Bottom = "0.05em";
-		all.title_bar.hline.Bottom = nil;
-		all.real_menu.Top = "0.05em";
+		all.title_bar = nil;
+		all.real_menu.Top = "0em";
 		all.spacer.Bottom = "2.05em";
-		all.hline = nil;
 	}
 
 	return all;
@@ -643,89 +600,46 @@ public func CreateSideBarItem(object menu, int slot, object target, bool selecte
 	if (cursor)
 		priority = 1;
 
-	var background_symbol = "";
-	var highlight_symbol = "Highlight";
+	var background = GUI_Glass_Slot;
 	if (selected)
-	{
-		background_symbol = "Selected";
-		highlight_symbol = "Selected";
-	}
-
-	if (slot == 1)
-	{
-		background_symbol = "Right";
-		highlight_symbol = "RightHighlight";
-		if (selected)
-		{
-			background_symbol = "RightSelected";
-			highlight_symbol = "RightSelected";
-		}
-	}
+		background = GUI_Glass_Selected;
 
 	var deactivation_symbol = nil;
 	if (crossed_out)
 		deactivation_symbol = Icon_Cancel;
-
-	// Coordinates for the little picture & name
-	var left = "2.25em";
-	var right = "4em";
-	var top = "0%";
-	var bottom = "1.75em";
-	var text_margin = [nil, nil, "0.25em", nil];
-	var text_style = GUI_TextRight | GUI_TextTop | GUI_FitChildren;
-
-	if (slot == 1)
-	{
-		left = "0%";
-		right = "1.5em";
-		var text_margin = ["0.25em", nil, nil, nil];
-		var text_style = GUI_TextLeft | GUI_TextTop | GUI_FitChildren;
-	}
 
 	var entry =
 	{
 		// The object is added as the target of the entry, so it can easily be identified later.
 		// For example, to apply show the grey haze to indicate that it cannot be clicked.
 		Target = target,
-		Right = ToEmString(SideBarSize), Bottom = "2.75em",
+		Right = ToEmString(SideBarSize), Bottom = "2.9em",
+		Margin = ["0.15em", "0em", "0.15em", "0.2em"],
 		Priority = priority,
-		Style = GUI_FitChildren,
+		Style = GUI_GlassInset,
+		BackgroundColor = {Std = background, OnHover = GUI_Glass_Selected},
 		OnMouseIn = GuiAction_SetTag("OnHover"),
 		OnMouseOut = GuiAction_SetTag("Std"),
 		OnClick = GuiAction_Call(menu, "OnSidebarEntrySelected", {slot = slot, obj = target}),
-		Priority = 1,
-		obj_background = {
-			Top = top,
-			Left = left,
-			Right = right,
-			Bottom = bottom,
-			Symbol = Icon_Menu_Tab,
-			GraphicsName = { Std = background_symbol, OnHover = highlight_symbol },
-			Priority = 2
-		},
 		obj_symbol = {
-			Top = top,
-			Left = left,
-			Right = right,
-			Bottom = bottom,
+			Bottom = "1.8em",
+			Margin = "0.1em",
 			Symbol = target,
 			Priority = 3
 		},
 		obj_symbol_deactivated = {
 			Target = target,
 			ID = 1 + slot,
-			Top = top,
-			Left = left,
-			Right = right,
-			Bottom = bottom,
+			Left = "50%+0.4em",
+			Right = "50%+1.4em",
+			Bottom = "1em",
 			Symbol = deactivation_symbol,
 			Priority = 4
 		},
 		obj_name = {
-			Style = text_style,
-			Top = "1.75em",
-			Bottom = "2.75em",
-			Margin = text_margin,
+			Style = GUI_TextHCenter | GUI_TextVCenter | GUI_NoCrop,
+			Scale = 65,
+			Top = "100%-1.7em",
 			Text = target->GetName(),
 			Priority = 5
 		}
@@ -735,7 +649,7 @@ public func CreateSideBarItem(object menu, int slot, object target, bool selecte
 	if (menu.TextHidden)
 	{
 		entry.obj_name = nil;
-		entry.Bottom = "1.75em";
+		entry.Bottom = "2em";
 	}
 
 	return entry;

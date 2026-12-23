@@ -163,6 +163,7 @@ public:
 	int32_t GetPosition();
 	int32_t GetSelection();
 	bool IsContextMenu() { return Style == C4MN_Style_Context; }
+	int32_t GetViewMargin() const { return 8; } // distance to the borders of the viewport
 	int GetSymbolSize() { return (Style == C4MN_Style_Dialog) ? 64 : C4SymbolSize; }
 	int32_t GetItemHeight() { return ItemHeight; }
 	C4MenuItem* GetSelectedItem();

@@ -1,25 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start_title" translatable="false">OPENCLONK</string>
-    <string name="start_subtitle">Touch Edition</string>
-    <string name="start_play">Spiel starten</string>
-    <string name="start_network">Netzwerkspiel</string>
-    <string name="start_tutorial">Touch-Tutorial</string>
-    <string name="start_options">Einstellungen</string>
-    <string name="start_players">Spieler</string>
-    <string name="start_mods">Mods</string>
-    <string name="start_about">Über OpenClonk</string>
-    <string name="start_exit">Beenden</string>
-
-    <string name="tutorial_main_menu">Hauptmenü</string>
-    <string name="touch_control_left">Links</string>
-    <string name="touch_control_right">Rechts</string>
-    <string name="touch_control_jump">Springen</string>
-    <string name="touch_control_dig">Graben</string>
-    <string name="touch_control_next">Weiter</string>
-
+    <string name="start_loading">Spieldaten werden vorbereitet …</string>
+    <string name="start_error">Die Spieldaten konnten nicht vorbereitet werden: %1$s</string>
     <string name="log_export_success">Protokoll gespeichert.</string>
     <string name="log_export_error">Das Protokoll konnte nicht gespeichert werden.</string>
-    <string name="release_notes_title">Neu in %1$s</string>
-    <string name="release_notes_text">• Der Build des adaptiven Android-Startbildschirms wurde mit aktuellen Kotlin-Werkzeugen korrigiert.\n• Die Smartphone-Menüs für Spiel starten, Einstellungen, Netzwerk, Spieler, Mods und Über OpenClonk wurden mit großen Touch-Zielen und ausrichtungsabhängigen Kompaktlayouts neu angeordnet.\n• Einstellungen und Credits sind auf kleinen Displays scrollbar; fokussierte Bedienelemente bleiben sichtbar.\n• Inter ist die Standardschrift für neue Konfigurationen; native Android-Bildschirme nutzen Inter Regular/Bold. Vorhandene Schriftauswahlen bleiben erhalten.\n• Android-Laufzeitfehler und native Abstürze werden im permanenten Protokoll für Einstellungen &gt; Protokoll und den Export ergänzt.\n• Der native Android-Startbildschirm unterstützt Portrait und Landscape einschließlich Safe Areas.</string>
 </resources>

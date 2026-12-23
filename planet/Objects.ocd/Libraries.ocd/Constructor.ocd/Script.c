@@ -273,8 +273,8 @@ public func CreateConstructionMenuSeparator()
 	return 
 	{
 		Left = "60%",
-		Right = "60%+0.5em",
-		BackgroundColor = {Std = 0x50888888}	
+		Right = "60%+0.06em",
+		BackgroundColor = {Std = 0x40ffffff}
 	};
 }
 
@@ -346,10 +346,11 @@ public func CreateStructureInfo()
 	structinfo.close_button = 
 	{
 		Target = menu_target,
-		Left = "100%-2em", 
-		Bottom = "2em",
-		Symbol = Icon_Cancel,
-		BackgroundColor = {Std = 0, Hover = 0x50ffff00},
+		Left = "100%-2.2em", Top = "0.2em",
+		Right = "100%-0.2em", Bottom = "2.2em",
+		Style = GUI_GlassRound | GUI_GlassInset,
+		icon = {Symbol = Icon_Cancel, Margin = "0.35em"},
+		BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 		OnMouseIn = GuiAction_SetTag("Hover"),
 		OnMouseOut = GuiAction_SetTag("Std"),
 		OnClick = GuiAction_Call(this, "CloseConstructionMenu")
@@ -367,7 +368,9 @@ public func MenuAddStructures(proplist struct, object clonk, int item_size)
 			Target = menu_target,
 			Right = Format("%dem", item_size),
 			Bottom = Format("%dem", item_size),
-			BackgroundColor = {Std = 0, Hover = 0x50ffffff},
+			Margin = "0.12em",
+			Style = GUI_GlassInset,
+			BackgroundColor = {Std = GUI_Glass_Slot, Hover = GUI_Glass_Selected},
 			OnMouseIn = [GuiAction_SetTag("Hover"), GuiAction_Call(this, "OnConstructionHover", structure)],
 			OnMouseOut = GuiAction_SetTag("Std"), 
 			OnClick = GuiAction_Call(this, "OnConstructionSelection", {struct = structure, constructor = clonk}),

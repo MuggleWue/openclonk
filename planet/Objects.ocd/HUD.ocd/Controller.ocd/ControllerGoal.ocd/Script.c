@@ -1,15 +1,15 @@
 /**
 	ControllerGoal
 
-	Shows the scenario goal in the top right corner, next to the wealth icon.
+	Shows the scenario goal in the top right corner, next to the menu button.
 	Goal icon is clickable. On click displays a detailed goal description.
 
 	@authors Maikel, Clonkonaut
 */
 
 // HUD margin and size in tenths of em.
-static const GUI_Controller_Goal_IconSize = 25;
-static const GUI_Controller_Goal_IconMargin = 5;
+static const GUI_Controller_Goal_IconSize = 30;
+static const GUI_Controller_Goal_IconMargin = 4;
 
 // Does also use constants defined by ControllerWealth to ensure distance between both icons.
 
@@ -25,7 +25,7 @@ public func ShiftGoal()
 {
 	if (goal_gui_id == nil) return;
 
-	var offset = GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
+	var offset = GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin;
 	var x_end = GUI_Controller_Goal_IconMargin + offset;
 	var x_begin = GUI_Controller_Goal_IconMargin + GUI_Controller_Goal_IconSize + offset;
 
@@ -41,8 +41,8 @@ public func UnshiftGoal()
 {
 	if (goal_gui_id == nil) return;
 
-	var x_end = GUI_Controller_Goal_IconMargin;
-	var x_begin = GUI_Controller_Goal_IconMargin + GUI_Controller_Goal_IconSize;
+	var x_end = GUI_Controller_Goal_IconMargin + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin;
+	var x_begin = x_end + GUI_Controller_Goal_IconSize;
 
 	var update = {
 		Left = Format("100%%%s", ToEmString(-x_begin)),
@@ -59,8 +59,8 @@ public func Construction()
 	var y_begin = GUI_Controller_Goal_IconMargin;
 	var y_end = y_begin + GUI_Controller_Goal_IconSize;
 	// Also take into account the margin and size of the wealth HUD if shown
-	var x_begin = y_end;
-	var x_end = y_begin;
+	var x_begin = y_end + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin;
+	var x_end = y_begin + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin;
 	if (this->~IsShowingWealth())
 	{
 		x_begin += GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
@@ -72,14 +72,21 @@ public func Construction()
 	{
 		Target = this,
 		Player = NO_OWNER, // The goal icon will become visible if OnGoalUpdate is called
-		Style = GUI_Multiple | GUI_IgnoreMouse,
+		Style = GUI_Multiple | GUI_IgnoreMouse | GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
 		Left = Format("100%%%s", ToEmString(-x_begin)),
 		Right = Format("100%%%s", ToEmString(-x_end)),
 		Top = ToEmString(y_begin),
 		Bottom = ToEmString(y_end),
 		Priority = 1,
+		icon =
+		{
+			Left = "0.4em", Right = "100%-0.4em", Top = "0.2em", Bottom = "100%-0.6em",
+			Priority = 1,
+		},
 		text = 
 		{
+			Scale = 80,
 			Style = GUI_TextHCenter | GUI_TextBottom,
 			Text = nil,
 			Priority = 3,
@@ -119,28 +126,20 @@ public func OnGoalUpdate(object goal)
 	var text = goal->~GetShortDescription(GetOwner());
 
 	// Determine changes
-	var update_symbol = goal_gui_menu.Symbol != symbol;
-	var update_graphics = goal_gui_menu.GraphicsName != graphics;
+	var update_symbol = goal_gui_menu.icon.Symbol != symbol;
+	var update_graphics = goal_gui_menu.icon.GraphicsName != graphics;
 	var update_text = goal_gui_menu.text.Text != text;
 
 	// Only update if something has changed.
 	if (update_symbol || update_graphics || update_text)
 	{
 		goal_gui_menu.text.Text = text;
-		goal_gui_menu.Symbol = symbol;
-		goal_gui_menu.GraphicsName = graphics;
+		goal_gui_menu.icon.Symbol = symbol;
+		goal_gui_menu.icon.GraphicsName = graphics;
 
 		goal_gui_menu.Player = GetOwner();
-		goal_gui_menu.Style = GUI_Multiple;
-		// Also add an hover and mouse click element.
-		goal_gui_menu.hover = 
-		{
-			Symbol = { Std = nil, OnHover = GUI_Controller_Goal},
-			OnClick = GuiAction_Call(this, "OnGoalClick"),
-			OnMouseIn = GuiAction_SetTag("OnHover"),
-			OnMouseOut = GuiAction_SetTag("Std"),
-			Priority = 2,
-		};
+		goal_gui_menu.Style = GUI_Multiple | GUI_Glass;
+		goal_gui_menu.OnClick = GuiAction_Call(this, "OnGoalClick");
 		GuiUpdate(goal_gui_menu, goal_gui_id);
 	}
 
@@ -267,7 +266,7 @@ public func OnGoalGUIHover(object goal)
 	if (!goal)
 		return;
 	// Change text to the current goal.
-	var text = Format("<c ff0000>%s:</c> %s", goal->GetName(), goal->~GetDescription(GetOwner()));
+	var text = Format("<c 8ab4ff>%s:</c> %s", goal->GetName(), goal->~GetDescription(GetOwner()));
 	GuiUpdateText(text, goal_info_id, 1, this);
 }
 

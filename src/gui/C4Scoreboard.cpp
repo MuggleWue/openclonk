@@ -375,7 +375,7 @@ void C4ScoreboardDlg::Update()
 	}
 	iHgt += iRowCount * (C4Application::Instance().GraphicsResource.FontRegular.GetLineHeight() + YIndent);
 	const char *szTitle = pBrd->GetCell(0,0)->Text ? pBrd->GetCell(0,0)->Text->c_str() : nullptr;
-	if (szTitle) iWdt = std::max<int32_t>(iWdt, C4Application::Instance().GraphicsResource.FontRegular.GetTextWidth(szTitle) + 40);
+	if (szTitle) iWdt = std::max<int32_t>(iWdt, C4Application::Instance().GraphicsResource.FontRegular.GetTextWidth(szTitle) + 2 * C4GUI::MenuDesign::DialogTitleHeight() + 16);
 	if (!pTitle != !szTitle) SetTitle(szTitle); // needed for title margin...
 	iWdt += GetMarginLeft() + GetMarginRight();
 	iHgt += GetMarginTop() + GetMarginBottom();
@@ -391,7 +391,13 @@ void C4ScoreboardDlg::Update()
 bool C4ScoreboardDlg::DoPlacement(C4GUI::Screen *pOnScreen, const C4Rect &rPreferredDlgRect)
 {
 	// align topright
-	SetPos(rPreferredDlgRect.x + rPreferredDlgRect.Wdt - rcBounds.Wdt - 20, rPreferredDlgRect.y + 38);
+	int32_t iTop = 38;
+	if (C4GUI::MenuDesign::IsTouch())
+	{
+		// below the buttons of the HUD
+		iTop = static_cast<int32_t>(4.2f * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
+	}
+	SetPos(rPreferredDlgRect.x + rPreferredDlgRect.Wdt - rcBounds.Wdt - 20, rPreferredDlgRect.y + iTop);
 	return true;
 }
 

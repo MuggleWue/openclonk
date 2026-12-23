@@ -48,6 +48,7 @@ CURL_VERSION=8.7.1
 SDL3_VERSION=3.2.16
 
 ZLIB_URL="https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"
+ZLIB_URL_FALLBACK="https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz"
 LIBPNG_URL="https://download.sourceforge.net/libpng/libpng-$LIBPNG_VERSION.tar.xz"
 LIBJPEG_TURBO_URL="https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEG_TURBO_VERSION/libjpeg-turbo-$LIBJPEG_TURBO_VERSION.tar.gz"
 # The main savannah host is unreliable (frequent 502/connection failures);
@@ -55,9 +56,11 @@ LIBJPEG_TURBO_URL="https://github.com/libjpeg-turbo/libjpeg-turbo/releases/downl
 # as fallback.
 FREETYPE_URL="https://download-mirror.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
 FREETYPE_URL_FALLBACK="https://download.savannah.gnu.org/releases/freetype/freetype-$FREETYPE_VERSION.tar.xz"
+FREETYPE_URL_FALLBACK2="https://downloads.sourceforge.net/project/freetype/freetype2/$FREETYPE_VERSION/freetype-$FREETYPE_VERSION.tar.xz"
 HARFBUZZ_URL="https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/harfbuzz-$HARFBUZZ_VERSION.tar.xz"
 OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
 CURL_URL="https://curl.se/download/curl-$CURL_VERSION.tar.xz"
+CURL_URL_FALLBACK="https://github.com/curl/curl/releases/download/curl-${CURL_VERSION//./_}/curl-$CURL_VERSION.tar.xz"
 SDL3_URL="https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz"
 
 mkdir -p "$WORK/src" "$OC_ANDROID_PREFIX"
@@ -142,7 +145,7 @@ build_zlib() # abi
 	local abi="$1" src
 	local build="$WORK/build/zlib-$abi"
 	[ -f "$WORK/stamps/zlib-$abi" ] && return 0
-	src=$(fetch "zlib-$ZLIB_VERSION" "$ZLIB_URL")
+	src=$(fetch "zlib-$ZLIB_VERSION" "$ZLIB_URL" "$ZLIB_URL_FALLBACK")
 	cmake_android "$abi" "$src" "$build" -DBUILD_SHARED_LIBS=OFF
 	touch "$WORK/stamps/zlib-$abi"
 }
@@ -176,7 +179,7 @@ build_freetype() # abi
 	local abi="$1" src
 	local build="$WORK/build/freetype-$abi"
 	[ -f "$WORK/stamps/freetype-$abi" ] && return 0
-	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL" "$FREETYPE_URL_FALLBACK")
+	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL" "$FREETYPE_URL_FALLBACK" "$FREETYPE_URL_FALLBACK2")
 	# Built without HarfBuzz to break the circular dependency; HarfBuzz
 	# (built next) links against this FreeType. BZip2/Brotli are disabled
 	# explicitly so no host libraries get picked up.
@@ -242,7 +245,7 @@ build_curl() # abi
 	local abi="$1" src
 	local build="$WORK/build/curl-$abi"
 	[ -f "$WORK/stamps/curl-$abi" ] && return 0
-	src=$(fetch "curl-$CURL_VERSION" "$CURL_URL")
+	src=$(fetch "curl-$CURL_VERSION" "$CURL_URL" "$CURL_URL_FALLBACK")
 	# Shared so the engine links cleanly with its transitive deps
 	# (OpenSSL, zlib) resolved at the .so level.
 	cmake_android "$abi" "$src" "$build" \

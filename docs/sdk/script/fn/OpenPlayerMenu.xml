@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE funcs
+  SYSTEM '../../../clonk.dtd'>
+<?xml-stylesheet type="text/xsl" href="../../../clonk.xsl"?>
+<funcs>
+  <func>
+    <title>OpenPlayerMenu</title>
+    <category>Player</category>
+    <version>9.1 OC</version>
+    <syntax>
+      <rtype>bool</rtype>
+      <params>
+        <param>
+          <type>int</type>
+          <name>player</name>
+          <desc>Number of the player whose menu is opened.</desc>
+        </param>
+      </params>
+    </syntax>
+    <desc>Opens the player menu, or closes it if it is open. Does the same as the key for the player menu. Returns true if the player exists.</desc>
+    <related>
+      <funclink>HasTouchControl</funclink>
+    </related>
+  </func>
+</funcs>

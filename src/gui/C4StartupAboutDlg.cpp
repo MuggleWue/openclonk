@@ -20,6 +20,8 @@
 #include "c4group/C4Language.h"
 #include "gui/C4StartupAboutDlg.h"
 
+#include <functional>
+
 #include "C4Version.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4UpdateDlg.h"
@@ -32,7 +34,8 @@ struct PersonList
 	{
 		const char *name, *nick;
 	};
-	virtual void WriteTo(C4GUI::TextWindow *textbox, CStdFont &font) = 0;
+	using LineFn = std::function<void(const char *)>;
+	virtual void WriteTo(const LineFn &add_line) = 0;
 	virtual std::string ToString() = 0;
 	virtual ~PersonList() { }
 };
@@ -43,11 +46,11 @@ static struct DeveloperList : public PersonList
 
 	DeveloperList(std::initializer_list<Entry> l) : developers(l) { }
 
-	void WriteTo(C4GUI::TextWindow *textbox, CStdFont &font)
+	void WriteTo(const LineFn &add_line) override
 	{
 		for (auto& p : developers)
 		{
-			textbox->AddTextLine(FormatString("%s <c f7f76f>(%s)</c>", p.name, p.nick).c_str(), &font, C4GUI_MessageFontClr, false, true);
+			add_line(FormatString("%s <c f7f76f>(%s)</c>", p.name, p.nick).c_str());
 		}
 	}
 
@@ -146,11 +149,11 @@ static struct ContributorList : public PersonList
 		return text.str();
 	}
 
-	void WriteTo(C4GUI::TextWindow *textbox, CStdFont &font)
+	void WriteTo(const LineFn &add_line) override
 	{
 		WriteLines([&](std::stringstream& text)
 		{
-			textbox->AddTextLine(text.str().c_str(), &font, C4GUI_MessageFontClr, false, true);
+			add_line(text.str().c_str());
 			text.str("");
 		}, true);
 	}
@@ -256,11 +259,8 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.", rcTrademark);
 		const int32_t iButtonW = (rcButtons.Wdt-8)/2;
 		const int32_t iButtonY = rcButtons.y + (iButtonsH == 64 ? (rcButtons.Hgt-52)/2 : 0);
-		C4Rect rcBack(rcButtons.x, iButtonY, iButtonW, 52);
-		C4Rect rcLegal(rcButtons.x+iButtonW+8, iButtonY, iButtonW, 52);
-		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_BACK"), rcBack, &C4StartupAboutDlg::OnBackBtn);
-		btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
-		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
+		C4Rect rcLegal(rcButtons.x+(rcButtons.Wdt-iButtonW)/2, iButtonY, iButtonW, 52);
+		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
 		btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 #ifdef WITH_AUTOMATIC_UPDATE
 		C4Rect rcUpdate(rcButtons.x, rcButtons.y+60, rcButtons.Wdt, 52);
@@ -268,6 +268,10 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
 #endif
 		C4Rect rcContent = caMain.GetAll();
+		auto *pBG = new C4GUI::GroupBox(rcContent);
+		pBG->SetColors(0, 0, 0x7f000000);
+		AddElement(pBG);
+		rcContent = C4Rect(rcContent.x + 10, rcContent.y + 8, rcContent.Wdt - 14, rcContent.Hgt - 16);
 		pCreditsScroll = new C4GUI::ListBox(rcContent);
 		pCreditsScroll->SetDecoration(false, nullptr, false, false);
 		pCreditsScroll->SetSelectionDiabled(true);
@@ -304,12 +308,10 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()*1/8), 0,0, false);
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
 	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_BACK"), caButtons.GetGridCell(0,3,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnBackBtn));
-	btn->SetToolTip(LoadResStr("IDS_DLGTIP_BACKMAIN"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(1,3,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(0,2,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 #ifdef WITH_AUTOMATIC_UPDATE
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), caButtons.GetGridCell(2,3,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnUpdateBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), caButtons.GetGridCell(1,2,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnUpdateBtn));
 	btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
 #endif
 
@@ -339,6 +341,25 @@ C4StartupAboutDlg::~C4StartupAboutDlg() = default;
 int32_t C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect& rect)
 {
 	CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
+	if (fCompactLayout)
+	{
+		// list of the narrow layout: a plain heading, and the whole text, as the list around it scrolls
+		static const char *const headings[] = { "Engine and tools", "Scripting and content", "Administration", "Art and content", "Music and sound", "Contributors" };
+		CStdFont &rCaptFont = C4Application::Instance().GraphicsResource.CaptionFont;
+		const char *heading = title >= 0 && size_t(title) < std::size(headings) ? headings[title] : "";
+		pCreditsParent->AddElement(new C4GUI::Label(heading, rect.x, rect.y, ALeft, C4GUI::MenuDesign::Accent, &rCaptFont));
+		const int32_t iHeadingHgt = rCaptFont.GetLineHeight() + 4;
+		int32_t y = rect.y + iHeadingHgt;
+		persons.WriteTo([&](const char *line)
+		{
+			auto [text, text_hgt] = rUseFont.BreakMessage(line, rect.Wdt - 8, true);
+			C4Rect rcLine(rect.x, y, rect.Wdt - 8, text_hgt);
+			auto *label = new C4GUI::Label(text.c_str(), rcLine, ALeft, C4GUI_MessageFontClr, &rUseFont, false, false);
+			pCreditsParent->AddElement(label);
+			y += text_hgt + 2;
+		});
+		return y - rect.y;
+	}
 	auto image = C4Startup::Get()->Graphics.fctAboutTitles.GetPhase(0, title);
 	int height = 2*rUseFont.GetFontHeight(), width = std::min(image.GetWidthByHeight(height), rect.Wdt);
 	C4GUI::Window *pParent = pCreditsParent ? pCreditsParent : this;
@@ -349,14 +370,8 @@ int32_t C4StartupAboutDlg::DrawPersonList(int title, PersonList& persons, C4Rect
 	auto textbox = new C4GUI::TextWindow(rect, 0, 0, 0, 100, 4096, "", true, nullptr, 0, true);
 	pParent->AddElement(textbox);
 	textbox->SetDecoration(false, false, nullptr, true);
-	persons.WriteTo(textbox, rUseFont);
+	persons.WriteTo([&](const char *line) { textbox->AddTextLine(line, &rUseFont, C4GUI_MessageFontClr, false, true); });
 	textbox->UpdateHeight();
-	if (fCompactLayout)
-	{
-		C4Rect rcText = textbox->GetBounds();
-		rcText.Hgt = std::max(rcText.Hgt, textbox->GetTextHeight());
-		textbox->SetBounds(rcText);
-	}
 	return height+textbox->GetBounds().Hgt;
 }
 

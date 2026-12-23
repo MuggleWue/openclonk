@@ -183,8 +183,8 @@ void C4GameMessage::Draw(C4TargetFacet &cgo, int32_t iPlayer)
 			// draw decoration
 			if (pFrameDeco)
 			{
-				const float border_left = pFrameDeco->iBorderLeft * zoom, border_right = pFrameDeco->iBorderRight * zoom;
-				const float border_top = pFrameDeco->iBorderTop * zoom, border_bottom = pFrameDeco->iBorderBottom * zoom;
+				// messages with a decoration lie on glass
+				const float border_left = 10 * zoom, border_right = 14 * zoom, border_top = 8 * zoom, border_bottom = 8 * zoom;
 				float rect_x = iDrawX, rect_y = iDrawY;
 				const float rect_wdt = iTextWdt + picture_wdt + picture_indent + border_left + border_right;
 				const float rect_hgt = std::max<float>(iTextHgt + 2 * text_padding, picture_wdt) + border_top + border_bottom;
@@ -192,15 +192,7 @@ void C4GameMessage::Draw(C4TargetFacet &cgo, int32_t iPlayer)
 				else if (dwFlags & C4GM_VCenter) rect_y -= rect_hgt/2;
 				if (dwFlags & C4GM_Right) rect_x -= rect_wdt;
 				else if (dwFlags & C4GM_HCenter) rect_x -= rect_wdt/2;
-				// the decoration graphics are drawn zoomed like the text
-				{
-					ZoomDataStackItem deco_zoom(0.0f, 0.0f, zoom);
-					C4TargetFacet cgo_deco; cgo_deco.Set(cgo);
-					cgo_deco.TargetX = cgo_deco.TargetY = 0;
-					C4Rect rect(static_cast<int32_t>(std::lround(rect_x / zoom)), static_cast<int32_t>(std::lround(rect_y / zoom)),
-					            static_cast<int32_t>(std::lround(rect_wdt / zoom)), static_cast<int32_t>(std::lround(rect_hgt / zoom)));
-					pFrameDeco->Draw(cgo_deco, rect);
-				}
+				C4GUI::MenuDesign::DrawGlass(cgo.Surface, rect_x, rect_y, rect_wdt, rect_hgt, C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, 14.0f * zoom);
 				iDrawX = rect_x + border_left;
 				iDrawY = rect_y + border_top;
 			}

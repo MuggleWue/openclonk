@@ -27,6 +27,7 @@
 #include "game/C4GraphicsSystem.h"
 #include "game/C4Viewport.h"
 #include "graphics/C4Draw.h"
+#include "graphics/C4Glass.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4LoaderScreen.h"
 #include "gui/C4MouseControl.h"
@@ -40,7 +41,8 @@ namespace C4GUI
 
 	bool ExpandHotkeyMarkup(std::string &sText, uint32_t &rcHotkey, bool for_tooltip)
 	{
-		const char *HotkeyMarkup = (for_tooltip ? "<c ff800000>%s</c>" : "<c ffffff7f>%s</c>");
+		// Hotkeys are of no use without a keyboard, so they are not marked on touch screens.
+		const char *HotkeyMarkup = MenuDesign::IsTouch() ? "%s" : for_tooltip ? "<c 8ab4ff>%s</c>" : "<c a9c8ff>%s</c>";
 
 		std::string output;
 
@@ -106,12 +108,12 @@ namespace C4GUI
 		// 50% red, 87% green, 27% blue (max 164 * 255)
 		uint32_t r=(rdwClr>>16&255), g=(rdwClr>>8&255), b=(rdwClr&255);
 		int32_t iLightness = r*50 + g*87 + b*27;
-		// above 65/164 (*255) is OK
-		if (iLightness < 16575)
+		const int32_t iEnough = 23000, iWhite = 164 * 255;
+		if (iLightness < iEnough)
 		{
-			int32_t iInc = (16575-iLightness) / 164;
-			// otherwise, lighten
-			rdwClr = (std::min<uint32_t>(r+iInc, 255)<<16) | (std::min<uint32_t>(g+iInc, 255)<<8) | std::min<uint32_t>(b+iInc, 255);
+			// otherwise, mix with white: this keeps the hue and works for full channels, too (e.g., pure blue)
+			auto mix = [&](uint32_t c) { return c + (255 - c) * uint32_t(iEnough - iLightness) / uint32_t(iWhite - iLightness); };
+			rdwClr = (mix(r)<<16) | (mix(g)<<8) | mix(b);
 		}
 		// return color and alpha
 		rdwClr |= dwAlpha;
@@ -330,17 +332,28 @@ namespace C4GUI
 		bool IsCompact()
 		{
 			Screen *pScreen = Screen::GetScreenS();
-			return pScreen && IsCompact(pScreen->GetBounds());
+			// The compact layouts have large controls side by side, which suits tablets, too.
+			return IsTouch() || (pScreen && IsCompact(pScreen->GetBounds()));
+		}
+
+		bool IsTouch()
+		{
+			return C4Application::Instance().TouchGestures.IsEnabled();
+		}
+
+		int32_t DialogTitleHeight()
+		{
+			return std::max<int32_t>(C4Application::Instance().GraphicsResource.TextFont.GetFontHeight() + 8, IsCompact() || IsTouch() ? 44 : 30);
 		}
 
 		int32_t TouchTargetHeight(int32_t iBaseHeight)
 		{
-			return IsCompact() ? std::max<int32_t>(iBaseHeight, 52) : iBaseHeight;
+			return IsCompact() || IsTouch() ? std::max<int32_t>(iBaseHeight, 52) : iBaseHeight;
 		}
 
 		int32_t FormFieldHeight()
 		{
-			return IsCompact() ? 48 : C4GUI_FormFieldHgt;
+			return IsCompact() || IsTouch() ? 48 : C4GUI_FormFieldHgt;
 		}
 
 		uint32_t TextColor(uint32_t clr, Element *element)
@@ -432,7 +445,44 @@ namespace C4GUI
 			}
 		}
 
+		static bool DrawGlassShader(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t tint, uint32_t rim, float radius, bool backdrop)
+		{
+			C4GlassStyle style;
+			style.tint = tint;
+			style.rim = rim;
+			style.radius = radius;
+			style.backdrop = backdrop;
+			style.shadow = backdrop;
+			return C4Application::Instance().pDraw->DrawGlass(sfc, x, y, wdt, hgt, style);
+		}
+
+		static void DrawPlainPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background, uint32_t border, float radius);
+
+		void DrawGlass(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t tint, uint32_t rim, float radius)
+		{
+			if (!sfc || wdt <= 0 || hgt <= 0) return;
+			if (!DrawGlassShader(sfc, x, y, wdt, hgt, tint, rim, radius, true))
+				DrawPlainPanel(sfc, x, y, wdt, hgt, tint, rim, radius);
+		}
+
+		void DrawInset(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t tint, uint32_t rim, float radius)
+		{
+			if (!sfc || wdt <= 0 || hgt <= 0) return;
+			if (!DrawGlassShader(sfc, x, y, wdt, hgt, tint, rim, radius, false))
+				DrawPlainPanel(sfc, x, y, wdt, hgt, tint, rim, radius);
+		}
+
 		void DrawPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background, uint32_t border, float radius)
+		{
+			if (background == Panel || background == PanelStrong)
+			{
+				DrawGlass(sfc, x, y, wdt, hgt, background, border, radius);
+				return;
+			}
+			DrawInset(sfc, x, y, wdt, hgt, background, border, radius);
+		}
+
+		static void DrawPlainPanel(C4Surface *sfc, float x, float y, float wdt, float hgt, uint32_t background, uint32_t border, float radius)
 		{
 			if (!sfc || wdt <= 0 || hgt <= 0) return;
 			radius = std::max(0.0f, std::min({radius, wdt / 2, hgt / 2}));
@@ -493,17 +543,17 @@ namespace C4GUI
 		static const FormColors modern_strong = {
 			MenuDesign::Button, MenuDesign::Stroke, 0xaa8ab4ff, MenuDesign::PanelStrong,
 			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
-			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+			MenuDesign::Selection, MenuDesign::Accent, MenuDesign::TextPrimary
 		};
 		static const FormColors modern_subtle = {
 			MenuDesign::ButtonSecondary, MenuDesign::Stroke, 0x998ab4ff, 0x66263747,
 			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
-			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+			MenuDesign::Selection, MenuDesign::Accent, MenuDesign::TextPrimary
 		};
 		static const FormColors modern_panel = {
-			0x33202c3a, MenuDesign::Stroke, 0xaa8ab4ff, 0x66263747,
+			MenuDesign::ButtonSecondary, MenuDesign::Stroke, 0xaa8ab4ff, 0x66263747,
 			MenuDesign::TextPrimary, MenuDesign::Accent, MenuDesign::Accent,
-			0x664f46e5, MenuDesign::Accent, MenuDesign::TextPrimary
+			MenuDesign::Selection, MenuDesign::Accent, MenuDesign::TextPrimary
 		};
 		if (MenuDesign::IsEnabled())
 		{
@@ -597,7 +647,7 @@ namespace C4GUI
 		C4Application::Instance().pDraw->DrawQuadDw(sfc, vtx, clr, clr, clr, clr, nullptr);
 	}
 
-	static void DrawFormStroke(C4Surface *sfc, float x1, float y1, float x2, float y2, float thickness, uint32_t clr)
+	void DrawFormStroke(C4Surface *sfc, float x1, float y1, float x2, float y2, float thickness, uint32_t clr)
 	{
 		const float dx = x2 - x1, dy = y2 - y1, len = std::sqrt(dx*dx + dy*dy);
 		if (len <= 0.0f) return;
@@ -613,6 +663,13 @@ namespace C4GUI
 		const float thickness = std::max(1.5f, size * 0.15f);
 		DrawFormStroke(sfc, x + size*0.22f, y + size*0.52f, x + size*0.42f, y + size*0.72f, thickness, clr);
 		DrawFormStroke(sfc, x + size*0.42f, y + size*0.72f, x + size*0.78f, y + size*0.28f, thickness, clr);
+	}
+
+	void DrawFormCross(C4Surface *sfc, float x, float y, float size, uint32_t clr)
+	{
+		const float thickness = std::max(1.5f, size * 0.1f), a = size * 0.32f, b = size * 0.68f;
+		DrawFormStroke(sfc, x + a, y + a, x + b, y + b, thickness, clr);
+		DrawFormStroke(sfc, x + b, y + a, x + a, y + b, thickness, clr);
 	}
 
 	void DrawFormDot(C4Surface *sfc, float cx, float cy, float r, uint32_t clr)
@@ -853,7 +910,8 @@ namespace C4GUI
 
 		int32_t iOffsetX = -C4Application::Instance().GraphicsResource.fctMouseCursor.Wdt/2;
 		int32_t iOffsetY = -C4Application::Instance().GraphicsResource.fctMouseCursor.Hgt/2;
-		C4Application::Instance().GraphicsResource.fctMouseCursor.Draw(cgo.Surface,x+iOffsetX,y+iOffsetY,0);
+		if (!C4Application::Instance().TouchGestures.IsActive())
+			C4Application::Instance().GraphicsResource.fctMouseCursor.Draw(cgo.Surface,x+iOffsetX,y+iOffsetY,0);
 		// ToolTip
 		if (pMouseOverElement && draw_tool_tips != TTST_None)
 		{
@@ -980,9 +1038,12 @@ namespace C4GUI
 			// evaluate own placement proc first
 			if (!pDlg->DoPlacement(this, PreferredDlgRect))
 			{
-				if (pDlg->IsFreePlaceDialog())
+				if (MenuDesign::IsTouch() && dynamic_cast<InputDialog *>(pDlg))
+					// the on-screen keyboard covers the lower half
+					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, 8);
+				else if (pDlg->IsFreePlaceDialog())
 					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2 + pDlg->IsBottomPlacementDialog()*GetHeight()/3);
-				else if (IsExclusive())
+				else if (IsExclusive() || MenuDesign::IsTouch())
 					pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2);
 				else
 					// non-exclusive mode at preferred viewport pos
@@ -1208,6 +1269,75 @@ namespace C4GUI
 			C4Application::Instance().Viewports.MouseMoveToViewport(C4MC_Button_None, int32_t(C4Application::Instance().pGUI->Mouse.x*C4GUI::GetZoom()), int32_t(C4Application::Instance().pGUI->Mouse.y*C4GUI::GetZoom()), C4Application::Instance().pGUI->Mouse.dwKeys);
 		}
 		C4Game::Active().MouseControl.SetOwnedMouse(!fInGUI);
+	}
+
+	Dialog *Screen::GetTouchDialog(float x, float y, int32_t &dlg_x, int32_t &dlg_y)
+	{
+		x -= GetClientRect().x;
+		y -= GetClientRect().y;
+		const auto at = [&](Dialog *dlg, int32_t off_x, int32_t off_y)
+		{
+			dlg_x = int32_t(x) - off_x - dlg->GetBounds().x;
+			dlg_y = int32_t(y) - off_y - dlg->GetBounds().y;
+			return dlg_x >= 0 && dlg_y >= 0 && dlg_x < dlg->GetBounds().Wdt && dlg_y < dlg->GetBounds().Hgt;
+		};
+		if (IsExclusive()) return pActiveDlg && pActiveDlg->IsVisible() && at(pActiveDlg, 0, 0) ? pActiveDlg : nullptr;
+		for (Element *element = pLast; element; element = element->GetPrev())
+		{
+			Dialog *dlg = element->GetDlg();
+			if (!dlg || !dlg->IsShown()) continue;
+			int32_t off_x = 0, off_y = 0;
+			if (dlg->IsExternalDrawDialog())
+			{
+				C4Viewport *viewport = dlg->GetViewport();
+				if (!viewport) continue;
+				off_x = int32_t(viewport->GetOutputRect().x / fZoom);
+				off_y = int32_t(viewport->GetOutputRect().y / fZoom);
+			}
+			if (at(dlg, off_x, off_y)) return dlg;
+		}
+		return nullptr;
+	}
+
+	bool Screen::IsTouchTarget(int32_t iX, int32_t iY)
+	{
+		if (pContext || (IsActive() && HasMouseFocus())) return true;
+		int32_t dlg_x, dlg_y;
+		return IsActive() && GetTouchDialog(iX / fZoom, iY / fZoom, dlg_x, dlg_y);
+	}
+
+	bool Screen::IsTouchScrollable(int32_t iX, int32_t iY)
+	{
+		if (pContext) return false;
+		int32_t x, y;
+		Element *element = GetTouchDialog(iX / fZoom, iY / fZoom, x, y);
+		bool scrollable = false;
+		while (element)
+		{
+			// These react to dragging themselves.
+			if (dynamic_cast<ScrollBar *>(element) || dynamic_cast<Edit *>(element)) return false;
+			if (auto *scroll = dynamic_cast<ScrollWindow *>(element)) scrollable |= scroll->IsScrollingNecessary();
+			auto *container = dynamic_cast<Container *>(element);
+			if (!container) break;
+			x -= container->GetClientRect().x - container->GetBounds().x;
+			y -= container->GetClientRect().y - container->GetBounds().y;
+			element = nullptr;
+			for (Element *child = container->GetLast(); child; child = child->GetPrev())
+				if (child->IsVisible() && child->GetBounds().Contains(x, y))
+				{
+					element = child;
+					x -= child->GetBounds().x;
+					y -= child->GetBounds().y;
+					break;
+				}
+		}
+		return scrollable;
+	}
+
+	void Screen::TouchInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)
+	{
+		Mouse.SetOwnedMouse(true);
+		MouseInput(iButton, iX, iY, dwKeyParam, nullptr, nullptr);
 	}
 
 	bool Screen::MouseInput(int32_t iButton, int32_t iPxX, int32_t iPxY, uint32_t dwKeyParam, Dialog *pForDlg, class C4Viewport *pForVP)

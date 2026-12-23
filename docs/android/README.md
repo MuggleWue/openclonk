@@ -3,9 +3,7 @@
 Status: **debug APK builds successfully and starts on an Android device**
 (validated end-to-end with Android SDK + NDK r26: dependency cross-build,
 engine compile and link for `arm64-v8a` and `x86_64`, APK packaging, and an
-on-device launch). The native start screen and tutorial are usable. The
-shared Liquid Glass-inspired design now covers engine menus and dialogs;
-modernization of the persistent in-game HUD is still in progress.
+on-device launch). Menus and HUD share one glass design made for landscape.
 This document describes the architecture, the validated build workflow, and
 the remaining work.
 
@@ -18,31 +16,51 @@ multi-year project). Instead:
 - **Engine (C++)**: built as a shared library `libmain.so` via CMake and the
   Android NDK. SDL3 provides window, GL context, audio and input; SDLActivity
   loads the library and calls the engine's `main()`.
-- **App shell (Kotlin)**: `MainActivity` (extends SDLActivity) extracts the
-  packed game data from the APK assets and passes the app-private data
-  directories to the engine via command line arguments.
+- **App shell (Kotlin)**: `StartActivity` is a loading screen that extracts the
+  packed game data from the APK assets when it is new. `MainActivity` (extends
+  SDLActivity) passes the app-private data directories to the engine via
+  command line arguments. All menus are part of the engine.
 - **Rendering**: the engine's existing GLES3 render path (introduced for the
   Web port, `OC_PLATFORM_WEB`) is reused; Android defines
   `OC_PLATFORM_ANDROID` and selects the same path in `src/graphics/C4GL.h`
   and `src/platform/C4WindowSDL.cpp`. Epoxy (desktop GL loader) is not used.
-- **Touch input**: `src/platform/C4TouchGestures.cpp` translates raw SDL
-  finger events into the mouse/keyboard events the engine already
-  understands. Gameplay and GUI need no touch-specific code.
+- **Touch input**: `src/platform/C4TouchGestures.cpp` recognizes gestures and
+  sends them to the player as game controls (`Left`, `Use`, `Throw`, ...) through
+  the synchronized control queue. No mouse or keyboard input is imitated.
 
-## Touch gesture mapping
+## Touch gestures
 
-Implemented in `C4TouchGestures` (thresholds in density-independent points):
+The left 38 % of the screen below the inventory is the **movement side**, the
+rest is the **action side** (swapped with Settings > Touch > Mirror). Distances
+are density-independent points.
 
-| Gesture | Engine input |
+| Gesture | Movement side | Action side |
+| --- | --- | --- |
+| Drag | Walk, climb, swim; upwards also jumps, downwards rolls | |
+| Tap | Interact (enter, grab, talk) | Use the item once |
+| Tap, then hold | Choose what to interact with by dragging | |
+| Hold | Pick up; drag to choose | Use while held; the finger aims |
+| Swipe | | Throw in that direction; downwards drops |
+| Down twice | Fall through a platform or let go | |
+
+| Anywhere | |
 | --- | --- |
-| Single-finger tap | Left click |
-| Double tap | Left double click |
-| Long press (500 ms, resting finger) | Right click (button held while pressing, release on lift; moving afterwards right-drags) |
-| Single-finger drag | Left-button drag (select, drag & drop, sliders) |
-| Two-finger tap | Right click |
-| Two-finger drag in gameplay | Pan the local player camera; the world follows the fingers |
-| Two-finger vertical drag in a GUI | Mouse wheel (scroll lists, menus) |
-| Pinch (factor 1.3 per step) | Zoom keys F5/F6 (viewport zoom in/out) |
+| Drag two fingers | Move the view |
+| Spread or pinch two fingers | Zoom |
+| Tap with two fingers | Second function of the item |
+| Third finger | Player menu |
+
+On the HUD, tap an inventory slot to select it, the chest next to the slots for
+the exchange menu, the card of a Clonk to switch to it, the pill at the
+bottom to interact and the button at the top right for the player menu. In
+menus, tap to press, drag to scroll, and hold for a description or context menu.
+A tap beside a menu closes it. The player menu also contains the scoreboard, chat,
+connections and pause; a touch continues a paused game.
+`Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step.
+The other tutorials pass a second text for touch to `AddGuideMessage`, in which
+`#move#` and `#act#` stand for the two sides.
+`GetPlayerControlAssignment` returns the names of the gestures instead of keys,
+so all tutorials describe the right input.
 
 SDL's synthetic touch→mouse events are disabled
 (`SDL_HINT_TOUCH_MOUSE_EVENTS=0`) when touch handling is active, so input is
@@ -71,18 +89,25 @@ relative `user/` and `game/` directories (useful for command line tests).
 
 ## Logging and release notes
 
-The shared engine settings dialog contains **Log** and **News** actions. The
-log viewer reads the active `OpenClonk.log`, including fatal errors and native
-crash signals, and can reload it while the game is running. Log files are
-opened in append mode so a restart does not erase the previous crash details.
-The viewer limits only its displayed text to the latest 512 KiB; exports always
-contain the complete file.
+**Settings > Log** shows the active `OpenClonk.log`, filtered by all entries,
+crashes and errors, or performance. It can be saved and deleted there. Only the
+latest part is displayed; the saved file is complete.
 
-On Android, **Export log** opens the system `ACTION_CREATE_DOCUMENT` dialog.
-The app copies the selected log to the user-chosen destination without requiring
-storage permissions. Other platforms write `OpenClonk-export.log` to the user
-data directory. The native Android start screen shows the release notes once
-per app version; they remain available through **Settings > News**.
+- Every run is framed by `=== Session start` and `=== Session end`. If the end is
+  missing, the next start logs `[CRASH]`, or a note if the system ended the app
+  in the background.
+- Native crashes are written with signal and stack trace (library offsets for
+  `addr2line`), uncaught Java exceptions by `CrashLog.kt`.
+- `C4PerformanceMonitor` writes `[FPS]` entries when the frame rate falls below
+  60 % of the usual rate or a frame takes 250 ms or longer, and a `[PERF]` summary every
+  minute: average and lowest FPS, frame time percentiles, processor use, memory
+  and number of objects.
+- At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
+
+On Android, **Save** opens the system `ACTION_CREATE_DOCUMENT` dialog and needs no
+storage permission. Other platforms write `OpenClonk-export.log` to the user
+data directory. The release notes are shown once per version and remain
+available on the home screen.
 
 ## Building in Android Studio (zero configuration)
 
@@ -153,62 +178,6 @@ export OC_ANDROID_PREFIX=/path/to/prefix
 tools/android/build_dependencies.sh
 ```
 
-## Native touch start screen
-
-The app opens a native `StartActivity` in the current orientation with the
-original `Loader1.jpg` menu background and `StartupLogo.png`, large touch
-targets, translucent panels, ripple feedback and fade/slide transitions. The
-primary action uses the full card width; secondary actions use two columns in
-portrait and up to four in landscape. Window insets keep the card clear of system
-bars and display cutouts, and a scroll view keeps all actions reachable on short
-screens. Its buttons open the existing engine screens directly through the
-`--startup` argument (scenario selection, network, options, players, mods and
-about), so the established game logic remains in C++.
-
-`MainActivity`, the game and the engine menus currently remain in landscape.
-Startup dialogs are constructed for the current resolution, but state-preserving
-reconstruction after rotation is not yet implemented; the engine orientation is
-therefore not unlocked prematurely. The shared engine nevertheless uses
-compact, density-independent metrics and orientation-aware layouts for phone-sized
-screens. Original graphics and the unmodified Inter Regular/Bold fonts are copied
-from `planet/` into Android assets by `tools/android/pack_game_data.py`.
-`TouchTheme` uses the same SIL OFL-licensed font family as the engine, with a
-system-font fallback if an asset is unavailable. The engine uses Inter Regular
-with its existing synthetic bold weighting; the native shell uses the bundled
-Regular and Bold files directly.
-
-The touch tutorial button opens `Tutorials.ocf/TouchPractice.ocs` directly in
-the real engine; there are no abstract gesture cards. The scenario contains a
-Clonk, a diggable earth wall, a shovel and a chest. A translucent Android
-overlay provides large hold buttons for walking, jumping and digging plus a
-large guide-next button. The dedicated `TouchPractice` control set maps these
-buttons directly to the engine's normal `Left`, `Right`, `Jump` and `Use`
-controls; digging uses the current cursor position. The loose shovel can be
-dragged into the chest, and two-finger pan and pinch operate on the real camera.
-A dedicated app-private practice player is refreshed on every launch, so the
-exercise does not depend on a previously configured player or retain an
-outdated control set. The overlay's main-menu button returns to `StartActivity`
-and releases all held keys.
-
-Native screens and engine dialogs opened in native-menu mode follow the shared
-[menu design guidelines](../menu-design.md) and the
-[Android integration notes](menu-design.md). The same Liquid Glass-inspired
-rules now apply to desktop and ingame engine menus as well. The vector launcher
-icon uses the same palette and a simplified Clonk face.
-Strings are provided in English and German. These screens use only Android
-framework APIs and add no library dependencies. Engine screens launched from
-the native menu receive `--android-native-menu`; navigating back to the classic
-main dialog then closes only the engine activity and reveals `StartActivity`
-again instead of showing the old menu.
-
-`CrashLog.kt` installs an uncaught-exception handler in both activities, appends
-the thread, exception and stack trace to the active `OpenClonk.log` (or the
-numbered log selected by the engine), and chains to the previous handler. Writes
-are serialized and use append mode. Until the engine reports its active path, the
-handler falls back to `user/OpenClonk.log`. The existing Settings > Log viewer,
-reload and complete-file export therefore include Android runtime crashes as well
-as output from the native crash handlers; entries persist across restarts.
-
 ## Porting notes (engine changes for Android)
 
 - `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
@@ -232,16 +201,6 @@ as output from the native crash handlers; entries persist across restarts.
 
 ## Remaining work after the first on-device start
 
-- **Touch UI roadmap (confirmed)**:
-  1. Native start screen with original game graphics and tutorial cards plus
-     practice (current).
-  2. Modern settings, mods, network, player-selection and scenario-selection
-     menus with reliable navigation back to the native main menu (implemented
-     with the shared menu design).
-  3. Full, direct gesture control for selection, camera and actions, with the
-     tutorial linked from the main menu.
-  4. Density-independent game HUD scaling and a modern translucent design
-     (the persistent HUD remains separate from the menu glass layer).
 - **On-device stabilization**: verify GL context creation on real Adreno/Mali
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
   asset extraction, and the conservative GLES code paths (software transform,
@@ -255,12 +214,12 @@ as output from the native crash handlers; entries persist across restarts.
   testing. Multiplayer sessions must disconnect or resync on backgrounding.
 - **Text input**: SDL text input drives the Android soft keyboard; verify
   `UpdateTextInput()` behavior with the on-screen keyboard.
-- **Game data**: the asset zip currently packs the same groups as the Web
-  port; scenarios/maps packaging and downloadable content need a strategy
-  (APK size limits — the debug APK is ~88 MB).
-- **Touch controls UX**: implement the confirmed direct-manipulation mapping
-  for Clonk selection, command issuance and camera instead of relying only on
-  mouse emulation; evaluate it with real playtests and the built-in tutorial.
+- **Game data**: the asset zip has the groups of the Web port and the scenario
+  folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
+  `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option
+  `--include-music`). The debug APK is about 107 MB; downloadable content needs
+  a strategy.
+- **Touch controls UX**: evaluate the gestures with playtests on real devices.
 - **Store packaging**: signing, versioning, Play Store requirements.
 
 ## iOS/iPadOS and SailfishOS

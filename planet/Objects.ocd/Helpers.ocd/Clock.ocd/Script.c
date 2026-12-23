@@ -7,8 +7,8 @@
 
 
 // HUD margin and size in tenths of em.
-static const GUI_Controller_Clock_IconSize = 25;
-static const GUI_Controller_Clock_IconMargin = 5;
+static const GUI_Controller_Clock_IconSize = 30;
+static const GUI_Controller_Clock_IconMargin = 4;
 
 local clock_gui_menu;
 local clock_gui_id;
@@ -21,21 +21,27 @@ public func Construction()
 	// Place the clock next to the goal and wealth HUD element.
 	var y_begin = GUI_Controller_Clock_IconMargin;
 	var y_end = y_begin + GUI_Controller_Clock_IconSize;
-	var x_begin = y_end + GUI_Controller_Goal_IconSize + GUI_Controller_Goal_IconMargin + GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
-	var x_end = y_begin + GUI_Controller_Goal_IconSize + GUI_Controller_Goal_IconMargin + GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
+	var x_begin = y_end + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin + GUI_Controller_Goal_IconSize + GUI_Controller_Goal_IconMargin + GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
+	var x_end = y_begin + GUI_Controller_Menu_IconSize + GUI_Controller_Menu_IconMargin + GUI_Controller_Goal_IconSize + GUI_Controller_Goal_IconMargin + GUI_Controller_Wealth_IconSize + GUI_Controller_Wealth_IconMargin;
 	clock_gui_menu = 
 	{
 		Target = this,
-		Style = GUI_Multiple | GUI_IgnoreMouse,
+		Style = GUI_Multiple | GUI_IgnoreMouse | GUI_Glass,
+		BackgroundColor = GUI_Glass_Tint,
 		Left = Format("100%%%s", ToEmString(-x_begin)),
 		Right = Format("100%%%s", ToEmString(-x_end)),
 		Top = ToEmString(y_begin),
 		Bottom = ToEmString(y_end),
 		Priority = 1,
-		Symbol = GUI_Clock,
 		Tooltip = nil,
+		icon =
+		{
+			Left = "0.5em", Right = "100%-0.5em", Top = "0.2em", Bottom = "100%-0.8em",
+			Symbol = GUI_Clock,
+		},
 		text = 
 		{
+			Scale = 80,
 			Style = GUI_TextHCenter | GUI_TextBottom | GUI_NoCrop,
 			Text = nil,
 			Priority = 3,

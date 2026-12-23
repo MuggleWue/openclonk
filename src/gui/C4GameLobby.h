@@ -127,6 +127,10 @@ namespace C4GameLobby
 
 		class C4GUI::Control *GetDefaultControl() override { return pEdt; } // def focus chat input
 
+		// touch: title at the left in a low row, like the main menu
+		bool IsTitleLeft() override { return C4GUI::MenuDesign::IsCompact(); }
+		int32_t GetMarginTop() override { return C4GUI::MenuDesign::IsCompact() ? 48 : C4GUI::FullscreenDialog::GetMarginTop(); }
+
 	private:
 		void SetCountdownState(CountdownState eToState, int32_t iTimer);
 		int32_t ValidatedCountdownTime(int32_t iTimeout); // correct invalid timeout settings

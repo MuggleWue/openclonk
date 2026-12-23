@@ -49,6 +49,8 @@
 #define MenuDebugLogF(...) ((void)0)
 
 // This in in EM! Also, golden ratio
+// size of menus on touch devices relative to the HUD
+static constexpr float touchMenuScale = 1.5f;
 const float C4ScriptGuiWindow::standardWidth = 50.0f;
 const float C4ScriptGuiWindow::standardHeight = 31.0f;
 
@@ -59,7 +61,12 @@ float C4ScriptGuiWindow::GetTotalScale()
 {
 	float total = 1.0f;
 	for (C4ScriptGuiWindow *window = this; window; window = static_cast<C4ScriptGuiWindow*>(window->GetParent()))
+	{
 		total *= window->scale / 100.0f;
+		// Menus in the center of the screen are operated by fingers on touch devices. The HUD (multiple windows) is made for that already.
+		if (window->isMainWindow && C4GUI::MenuDesign::IsTouch() && !(window->props[C4ScriptGuiWindowPropertyName::style].GetInt() & C4ScriptGuiWindowStyleFlag::Multiple))
+			total *= touchMenuScale;
+	}
 	return total;
 }
 
@@ -1757,8 +1764,17 @@ bool C4ScriptGuiWindow::UpdateLayout(C4TargetFacet &cgo)
 	
 	// adjust by viewport size
 	const float minMarginPx = 50.0f * uiZoom;
-	const float targetWidthPx = std::min(Em2Pix(targetWidthEm), fullWidth - 2.0f * minMarginPx);
-	const float targetHeightPx = std::min(Em2Pix(targetHeightEm), fullHeight - 2.0f * minMarginPx);
+	float targetWidthPx = std::min(Em2Pix(targetWidthEm), fullWidth - 2.0f * minMarginPx);
+	float targetHeightPx = std::min(Em2Pix(targetHeightEm), fullHeight - 2.0f * minMarginPx);
+	float topOffset = 0.0f;
+	if (C4GUI::MenuDesign::IsTouch())
+	{
+		// Touch devices: larger menus use all the space below the bar at the top
+		const float hudHeight = Em2Pix(4.4f), border = Em2Pix(0.8f);
+		targetWidthPx = std::min(Em2Pix(targetWidthEm) * touchMenuScale, fullWidth - 2.0f * border);
+		targetHeightPx = std::min(Em2Pix(targetHeightEm) * touchMenuScale, fullHeight - hudHeight - border);
+		topOffset = (hudHeight - border) / 2.0f;
+	}
 
 	// calculate margins to center the window
 	const float marginLeftRight = (fullWidth - targetWidthPx) / 2.0f;
@@ -1767,8 +1783,8 @@ bool C4ScriptGuiWindow::UpdateLayout(C4TargetFacet &cgo)
 	// we can only position the window by adjusting left/right/top/bottom
 	const float &left = marginLeftRight;
 	const float right = -marginLeftRight;
-	const float &top = marginTopBottom;
-	const float bottom = -marginTopBottom;
+	const float top = marginTopBottom + topOffset;
+	const float bottom = -marginTopBottom + topOffset;
 
 	// actual size, calculated from borders
 	const float wdt = fullWidth - left + right;
@@ -1946,6 +1962,7 @@ bool C4ScriptGuiWindow::DrawAll(C4TargetFacet &cgo, int32_t player)
 	UpdateLayout(cgo);
 	// step one: draw all multiple-tagged windows
 	DrawChildren(cgo, player, 1);
+	C4Application::Instance().pDraw->BeginGlassLayer();
 	// TODO: adjust rectangle for main menu if multiple windows exist
 	// step two: draw one "main" menu
 	DrawChildren(cgo, player, 0);
@@ -1996,7 +2013,32 @@ bool C4ScriptGuiWindow::Draw(C4TargetFacet &cgo, int32_t player, C4Rect *current
 	const bool interactive = props[C4ScriptGuiWindowPropertyName::onClickAction].GetAction()
 		|| props[C4ScriptGuiWindowPropertyName::onMouseInAction].GetAction()
 		|| props[C4ScriptGuiWindowPropertyName::onMouseOutAction].GetAction();
-	const bool glass = modern && outDrawWdt > 8 && outDrawHgt > 8
+	const bool styledGlass = style & (C4ScriptGuiWindowStyleFlag::Glass | C4ScriptGuiWindowStyleFlag::GlassRound | C4ScriptGuiWindowStyleFlag::GlassInset);
+	if (styledGlass && outDrawWdt > 0 && outDrawHgt > 0)
+	{
+		const float radius = (style & C4ScriptGuiWindowStyleFlag::GlassRound) ? std::min(outDrawWdt, outDrawHgt) / 2.0f
+			: std::min(12.0f * uiZoom, std::min(outDrawWdt, outDrawHgt) / 3.0f);
+		// Scripts tint the glass with the background color.
+		const uint32_t tint = backgroundColor ? static_cast<uint32_t>(backgroundColor) : C4GUI::MenuDesign::Panel;
+		const uint32_t rim = highlighted ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke;
+		if (style & C4ScriptGuiWindowStyleFlag::GlassInset)
+			C4GUI::MenuDesign::DrawInset(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, tint, rim, radius);
+		else
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, tint, rim, radius);
+	}
+	// Decorated windows are menus and message boxes: a pane of glass takes the place of the frame.
+	// The background color belongs to the frame, so it is not used either.
+	const bool decorated = frameDecoration && !styledGlass && outDrawWdt > 0 && outDrawHgt > 0;
+	if (decorated)
+	{
+		const float border = 6.0f * uiZoom, radius = 16.0f * uiZoom;
+		const bool nested = GetParent() && !static_cast<C4ScriptGuiWindow *>(GetParent())->IsRoot();
+		if (nested)
+			C4GUI::MenuDesign::DrawInset(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, C4GUI::MenuDesign::ButtonSecondary, C4GUI::MenuDesign::Stroke, 12.0f * uiZoom);
+		else
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, outDrawX - border, outDrawY - border, outDrawWdt + 2 * border, outDrawHgt + 2 * border, C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, radius);
+	}
+	const bool glass = !styledGlass && !decorated && modern && outDrawWdt > 8 && outDrawHgt > 8
 		&& (isMainWindow || backgroundColor || frameDecoration || interactive);
 	if (glass)
 	{
@@ -2005,10 +2047,10 @@ bool C4ScriptGuiWindow::Draw(C4TargetFacet &cgo, int32_t player, C4Rect *current
 		C4GUI::MenuDesign::DrawPanel(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, background,
 			highlighted ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke, std::min(12.0f * uiZoom, outDrawHgt / 3.0f));
 	}
-	else if (backgroundColor)
+	else if (backgroundColor && !styledGlass && !decorated)
 		C4Application::Instance().pDraw->DrawBoxDw(cgo.Surface, outDrawX, outDrawY, outDrawRight - 1.0f, outDrawBottom - 1.0f, backgroundColor);
 
-	if (frameDecoration && !glass)
+	if (frameDecoration && !glass && !styledGlass && !decorated)
 	{
 		// draw the decoration graphics scaled with the GUI zoom: in zoomed coordinates without target offset
 		ZoomDataStackItem zoom(0.0f, 0.0f, uiZoom);
@@ -2097,7 +2139,7 @@ bool C4ScriptGuiWindow::Draw(C4TargetFacet &cgo, int32_t player, C4Rect *current
 	{
 		if (modern)
 		{
-			if (!glass)
+			if (!glass && !styledGlass)
 				C4GUI::MenuDesign::DrawPanel(cgo.Surface, outDrawX, outDrawY, outDrawWdt, outDrawHgt, 0x00000000, C4GUI::MenuDesign::Accent, std::min(12.0f * uiZoom, outDrawHgt / 3.0f));
 		}
 		else
@@ -2218,6 +2260,40 @@ void C4ScriptGuiWindow::OnMouseOut(int32_t player)
 	action->Execute(this, player, actionType);
 }
 
+bool C4ScriptGuiWindow::HasMenu(int32_t player)
+{
+	for (Element *element : *this)
+	{
+		auto *child = static_cast<C4ScriptGuiWindow*>(element);
+		if (!(child->props[C4ScriptGuiWindowPropertyName::style].GetInt() & C4ScriptGuiWindowStyleFlag::Multiple) && child->IsVisibleTo(player)) return true;
+	}
+	return false;
+}
+
+bool C4ScriptGuiWindow::IsTouchTarget(int32_t player, int32_t x, int32_t y)
+{
+	// x and y are relative to the area the children are placed in
+	for (auto iter = rbegin(); iter != rend(); ++iter)
+	{
+		C4ScriptGuiWindow *child = static_cast<C4ScriptGuiWindow*>(*iter);
+		if (!child->IsVisibleTo(player)) continue;
+		const int32_t child_style = child->props[C4ScriptGuiWindowPropertyName::style].GetInt();
+		if (child_style & C4ScriptGuiWindowStyleFlag::IgnoreMouse) continue;
+		int32_t child_x = x - child->rcBounds.x, child_y = y - child->rcBounds.y;
+		const bool menu = IsRoot() && !(child_style & C4ScriptGuiWindowStyleFlag::Multiple);
+		if (menu)
+		{
+			// "main" windows are centered
+			child_x -= rcBounds.x;
+			child_y -= rcBounds.y;
+		}
+		if (child_x < 0 || child_y < 0 || child_x > child->rcBounds.Wdt || child_y > child->rcBounds.Hgt) continue;
+		if (menu || child->props[C4ScriptGuiWindowPropertyName::onClickAction].GetAction() || child->pScrollBar->IsVisible()) return true;
+		if (child->IsTouchTarget(player, child_x, child_y + child->iScrollY)) return true;
+	}
+	return false;
+}
+
 bool C4ScriptGuiWindow::MouseInput(int32_t player, int32_t button, int32_t mouseX, int32_t mouseY, uint32_t dwKeyParam)
 {
 	// only called on root
@@ -2311,6 +2387,8 @@ bool C4ScriptGuiWindow::ProcessMouseInput(int32_t player, int32_t button, int32_
 	// completely ignore mouse if the appropriate flag is set
 	const int32_t &style = props[C4ScriptGuiWindowPropertyName::style].GetInt();
 	if (style & C4ScriptGuiWindowStyleFlag::IgnoreMouse)
+		return false;
+	if ((style & C4ScriptGuiWindowStyleFlag::TouchOnly) && !C4Application::Instance().TouchGestures.IsActive())
 		return false;
 	
 	// we have mouse focus! Is this new?
@@ -2569,7 +2647,7 @@ void C4ScriptGuiWindow::CollectFocusableSubwindows(int32_t player, int32_t offse
 		C4ScriptGuiWindow *child = static_cast<C4ScriptGuiWindow*>(element);
 		if (!child->IsVisibleTo(player)) continue;
 		const int32_t style = child->props[C4ScriptGuiWindowPropertyName::style].GetInt();
-		if (style & C4ScriptGuiWindowStyleFlag::IgnoreMouse) continue;
+		if (style & (C4ScriptGuiWindowStyleFlag::IgnoreMouse | C4ScriptGuiWindowStyleFlag::TouchOnly)) continue;
 
 		const int32_t childX = offsetX + child->rcBounds.x;
 		const int32_t childY = offsetY + child->rcBounds.y - scrollY;

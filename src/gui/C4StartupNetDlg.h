@@ -171,7 +171,6 @@ protected:
 
 	void OnShown() override;             // callback when shown: Start searching for games
 	void OnClosed(bool fOK) override;    // callback when dlg got closed: Return to main screen
-	void OnBackBtn(C4GUI::Control *btn) { DoBack(); }
 	void OnRefreshBtn(C4GUI::Control *btn) { DoRefresh(); }
 	void OnCreateGameBtn(C4GUI::Control *btn) { CreateGame(); }
 	void OnJoinGameBtn(C4GUI::Control *btn) { DoOK(); }

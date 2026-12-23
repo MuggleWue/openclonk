@@ -185,7 +185,7 @@ protected func InitializePlayer(int plr)
 	
 	// Create tutorial guide, add messages, show first.
 	guide = CreateObjectAbove(TutorialGuide, 0, 0, plr);
-	guide->AddGuideMessage(Format("$MsgTutorialTalkToPilot$", interact_prev, interact_next, interact_cycle, interact_cancel));
+	guide->AddGuideMessage(Format("$MsgTutorialTalkToPilot$", interact_prev, interact_next, interact_cycle, interact_cancel), "$MsgTutorialTalkToPilotTouch$");
 	guide->ShowGuideMessage();
 	var effect = AddEffect("TutorialTalkedToPilot", nil, 100, 2);
 	effect.plr = plr;
@@ -261,7 +261,7 @@ global func FxTutorialTalkedToPilotStop(object target, proplist effect, int reas
 	var interact = GetPlayerControlAssignment(effect.plr, CON_Interact, true, true);
 	var control_keys = Format("[%s] [%s] [%s] [%s]", up, left, down, right);
 	
-	guide->AddGuideMessage(Format("$MsgTutorialFindRubies$", interact, control_keys));
+	guide->AddGuideMessage(Format("$MsgTutorialFindRubies$", interact, control_keys), "$MsgTutorialFindRubiesTouch$");
 	guide->ShowGuideMessage();
 	var new_effect = AddEffect("TutorialFoundStalactite", nil, 100, 2);
 	new_effect.plr = effect.plr;
@@ -290,7 +290,7 @@ global func FxTutorialAirshipParkedTimer(object target, proplist effect, int tim
 		var plr = clonk->GetOwner();
 		var left = GetPlayerControlAssignment(plr, CON_Left, true, true);
 		var right = GetPlayerControlAssignment(plr, CON_Right, true, true);
-		guide->AddGuideMessage(Format("$MsgTutorialLadderJump$", left, right));
+		guide->AddGuideMessage(Format("$MsgTutorialLadderJump$", left, right), "$MsgTutorialLadderJumpTouch$");
 		guide->ShowGuideMessage();
 		AddEffect("TutorialOnStalactite", nil, 100, 2);
 		return FX_Execute_Kill;

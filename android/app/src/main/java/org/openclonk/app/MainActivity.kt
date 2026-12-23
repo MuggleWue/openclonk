@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.util.Log
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import org.libsdl.app.SDLActivity
 import java.io.File
@@ -26,6 +27,9 @@ class MainActivity : SDLActivity() {
 
     companion object {
         private const val REQUEST_EXPORT_LOG = 7341
+
+        // Sent by C4AbstractApp::UpdateTextInput
+        private const val COMMAND_SHOW_KEYBOARD = 0x8000
         private val LOG_FILENAME = Regex("OpenClonk(?:[0-9]+)?\\.log")
     }
 
@@ -35,6 +39,16 @@ class MainActivity : SDLActivity() {
         "--user-data-path=${filesDir.absolutePath}/user/",
         "--system-data-path=${filesDir.absolutePath}/game/"
     )
+
+    // A text field has been tapped. SDL does not open the keyboard again if the player has closed it with the
+    // keyboard's own button or a gesture, because it is not told about that. Does nothing if the keyboard is open.
+    override fun onUnhandledMessage(command: Int, param: Any?): Boolean {
+        if (command != COMMAND_SHOW_KEYBOARD) return super.onUnhandledMessage(command, param)
+        val field = mTextEdit ?: return true
+        field.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showSoftInput(field, 0)
+        return true
+    }
 
     fun setActiveLogPath(path: String) {
         try {

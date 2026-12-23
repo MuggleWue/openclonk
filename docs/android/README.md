@@ -79,6 +79,13 @@ On desktop builds touch handling can be forced for testing with
 `OPENCLONK_TOUCH=1` (requires a touchscreen or an SDL setup that delivers
 finger events).
 
+## On-screen keyboard
+
+`C4AbstractApp::UpdateTextInput` opens the keyboard for the text field with the focus.
+SDL only notices that the player closes it with the back button, not with the
+keyboard's own button or a gesture. Every tap on a text field therefore also sends
+`COMMAND_SHOW_KEYBOARD` to `MainActivity`, which shows the keyboard again.
+
 ## Data paths
 
 Android has no `$HOME` and no writable `/tmp`. The Kotlin shell passes:

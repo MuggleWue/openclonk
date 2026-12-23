@@ -341,11 +341,27 @@ namespace C4GUI
 		const bool fModern = MenuDesign::IsEnabled(this);
 		const bool fHighlighted = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)));
 		if (fModern)
-			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
-			                      fDown ? MenuDesign::PanelStrong : MenuDesign::ButtonSecondary,
+		{
+			MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, fDown ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
 			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
+			// a chevron that points in the direction
+			const float size = std::min(rcBounds.Wdt, rcBounds.Hgt) * 0.18f, thickness = std::max(1.5f, size * 0.3f);
+			const float cx = x0 + rcBounds.Wdt / 2.0f, cy = y0 + rcBounds.Hgt / 2.0f;
+			const uint32_t clr = fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary;
+			const auto stroke = [&](float along, float across, float along2, float across2)
+			{
+				const float dir = eDir == Left ? -1.0f : 1.0f;
+				if (eDir == Down)
+					DrawFormStroke(cgo.Surface, cx + across * size, cy + along * size, cx + across2 * size, cy + along2 * size, thickness, clr);
+				else
+					DrawFormStroke(cgo.Surface, cx + dir * along * size, cy + across * size, cx + dir * along2 * size, cy + across2 * size, thickness, clr);
+			};
+			stroke(-0.5f, -1.0f, 0.5f, 0.0f);
+			stroke(0.5f, 0.0f, -0.5f, 1.0f);
+			return;
+		}
 		// draw selection highlight
-		if (!fModern && fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+		if (fHighlighted)
 			{
 				C4Application::Instance().pDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
 				C4Application::Instance().GraphicsResource.fctButtonHighlightRound.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);

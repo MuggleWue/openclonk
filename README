@@ -123,5 +123,6 @@ system moves the app to the background. Unless a language is chosen in Settings 
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
 left-handed players and turns the jump button off; the resolution and window mode are only offered on desktop
-systems. On Android, the configuration is the file "config" in the user data
+systems. Name, color, Clonk style and picture of a player are changed in Players >
+Properties; the key assignment of a player is only offered there on desktop systems. On Android, the configuration is the file "config" in the user data
 directory of the app.

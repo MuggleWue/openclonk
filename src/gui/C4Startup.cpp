@@ -53,7 +53,6 @@ bool C4StartupGraphics::Init()
 	// load startup specific graphics from gfxsys groupset
 	C4Game::Active().SetInitProgress(38.0f);
 	if (!LoadFile(fctDlgPaper, "StartupDlgPaper")) return false;
-	if (!LoadFile(fctPlrPropBG, "StartupPlrPropBG")) return false;
 	if (!LoadFile(fctStartupLogo, "StartupLogo")) return false;
 	C4Application::Instance().GraphicsResource.ProgressStart = 92;
 	C4Application::Instance().GraphicsResource.ProgressIncrement = 0.5;

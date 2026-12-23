@@ -169,6 +169,11 @@ void C4AbstractApp::Quit()
 	fQuitMsgReceived = true;
 }
 
+#ifdef OC_PLATFORM_ANDROID
+// Handled by MainActivity.onUnhandledMessage
+constexpr Uint32 ANDROID_COMMAND_SHOW_KEYBOARD = 0x8000;
+#endif
+
 void C4AbstractApp::UpdateTextInput()
 {
 	// Only enable SDL text input when a GUI control actually accepts text.
@@ -216,6 +221,16 @@ void C4AbstractApp::UpdateTextInput()
 	};
 	sync(main_window);
 	if (main_window && want && SDL_TextInputActive(main_window)) text_input_open = true;
+	if (text_input_requested && TouchGestures.IsEnabled() && main_window && want && SDL_TextInputActive(main_window))
+	{
+		// The system can hide the keyboard without telling SDL, which then takes it for open.
+#ifdef OC_PLATFORM_ANDROID
+		SDL_SendAndroidMessage(ANDROID_COMMAND_SHOW_KEYBOARD, 0);
+#else
+		SDL_StartTextInput(main_window);
+#endif
+	}
+	text_input_requested = false;
 	SDL_Window *focused = SDL_GetKeyboardFocus();
 	if (focused && focused != main_window)
 		sync(focused);

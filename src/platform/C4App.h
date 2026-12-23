@@ -117,8 +117,11 @@ public:
 
 public:
 	void HandleSDLEvent(SDL_Event& event);
+	// A text field has been tapped: open the on-screen keyboard, also if the field has had the focus before
+	void RequestTextInput() { text_input_requested = true; }
 private:
 	void UpdateTextInput();
+	bool text_input_requested{false};
 	const void *text_input_control{nullptr}; // GUI control the text input is meant for; only for comparison
 	bool text_input_open{false}; // the text input has been opened for that control
 public:

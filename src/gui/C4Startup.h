@@ -51,7 +51,6 @@ private:
 
 public:
 	// backgrounds
-	C4FacetID fctPlrPropBG;   // for player property subpage
 	C4FacetID fctDlgPaper;
 
 	C4FacetID fctStartupLogo; // logo

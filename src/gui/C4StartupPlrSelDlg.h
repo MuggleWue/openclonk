@@ -237,26 +237,23 @@ protected:
 	C4StartupPlrSelDlg *pMainDlg; // may be nullptr if shown as creation dialog in main menu!
 	C4StartupPlrSelDlg::PlayerListItem * pForPlayer;
 	C4GUI::Edit *pNameEdit; // player name edit box
-	C4GUI::CheckBox *pAutoStopControl; // wether the player uses AutoStopControl
 	C4GUI::IconButton *pClrPreview;
-	C4GUI::Picture *pCtrlImg;
+	C4GUI::Picture *pCtrlImg{nullptr}; // only if there is a choice of controls
 	C4GUI::Picture *pSkinImg;
-	C4GUI::IconButton *pMouseBtn, *pJumpNRunBtn, *pClassicBtn, *pPictureBtn;
-	C4GUI::Label *ctrl_name_lbl;
+	C4GUI::IconButton *pPictureBtn;
+	C4GUI::Label *ctrl_name_lbl{nullptr};
 	C4PlayerInfoCore C4P; // player info core copy currently being edited
 	C4FacetSurface fctOldBigIcon;
 	C4FacetSurface fctNewBigIcon; // if assigned, save new picture/bigicon
 	bool fClearBigIcon; // if true, delete current picture/bigicon
 	const char *GetID() override { return "PlrPropertiesDlg"; }
 
-	void DrawElement(C4TargetFacet &cgo) override;
 	int32_t GetMarginTop() override { return 16; }
-	int32_t GetMarginLeft() override { return 45; }
-	int32_t GetMarginRight() override { return 55; }
-	int32_t GetMarginBottom() override { return 30; }
+	int32_t GetMarginLeft() override { return 16; }
+	int32_t GetMarginRight() override { return 16; }
+	int32_t GetMarginBottom() override { return 16; }
 
 	void UserClose(bool fOK) override; // OK only with a valid name
-	bool IsComponentOutsideClientArea() override { return true; } // OK and close btn
 
 	void OnClrChangeLeft(C4GUI::Control *pBtn);
 	void OnClrChangeRight(C4GUI::Control *pBtn);

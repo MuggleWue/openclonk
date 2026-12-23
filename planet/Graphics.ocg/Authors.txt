@@ -8,7 +8,6 @@ Clouds1.jpg				- Patrick Hoesly
 Parchment Texture		- ~Teeth-Man (http://teeth-man.deviantart.com/art/old-crackly-parchment-texture-62016461)
 (Used in:                 License: CC Attribution-Share Alike 3.0
 StartupDlgPaper.png
-StartupPlrPropBG.png
 StartupPlrSelBG.jpg
 StartupScenSelBG.jpg)
 

@@ -91,7 +91,7 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 - **Buttons always have a caption or a symbol.** Do not rely on a background picture for it, as glass surfaces replace those pictures. Arrow buttons show a chevron.
 - **Context menus and drop-downs:** use a floating Strong panel, rounded selection and a visible focus state. Keep submenu arrows and icons legible.
 - **Release notes:** `IDS_MSG_RELEASENOTES` holds all versions, the newest first, separated by `||`; the first line of each is its title. Write them in plain words for people without technical knowledge: what changes for the player, not how it was done.
-- **Credits:** headings are bold in Accent, never red, which has too little contrast on glass.
+- **Credits:** headings are bold in Accent, never red, which has too little contrast on glass. The mobile versions come first, with the person and the state of each system (`IDS_ABOUT_MOBILE*`); keep that state true when a system is added.
 - **Lists and scrolling:** keep row separators subtle and use a thin rounded thumb without arrows for menu scrollbars.
 - **Ingame player/object menus:** use the same panel, selection and text tokens as startup menus without changing menu commands, synchronization or multiplayer behavior.
 - **Messages, input, progress and release notes:** use a Strong dialog surface, light text and glass buttons. Progress fills use Accent with a transparent track.

@@ -1,3 +1,10 @@
+About this version
+==================
+This repository is a fork of OpenClonk (https://github.com/openclonk/openclonk,
+http://www.openclonk.org). It continues the original game with apps for mobile
+devices, a redesigned menu and further changes. All credits and licenses of
+OpenClonk still apply; see COPYING, TRADEMARK and Credits.txt.
+
 Requirements
 ============
 You should be able to build OpenClonk with any C++ compiler that supports
@@ -162,6 +169,15 @@ text; native Android screens also use Inter Bold. Endeavour and custom font
 choices remain available. Release notes are available on the home screen and
 appear once on the first start of each new version. Settings > Versions shows the
 installed version and what has changed in each version.
+
+Credits
+-------
+The About page in the side bar names everyone who has contributed to OpenClonk.
+The mobile versions are at the top: MuggleWue started and leads the app for
+Android and develops it further; versions for iOS/iPadOS and SailfishOS are in
+preparation. The Homepage button opens https://github.com/MuggleWue/openclonk
+in the browser. The names are in src/gui/C4StartupAboutDlg.cpp and
+Credits.txt.
 
 Settings
 --------

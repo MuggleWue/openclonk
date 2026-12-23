@@ -84,9 +84,7 @@ bool OpenURL(char const* url)
 {
 	return QDesktopServices::openUrl(QUrl::fromUserInput(url));
 }
-#else
-bool OpenURL(char const*) {return 0;}
-#endif
+#endif // otherwise see C4AppSDL.cpp
 
 #endif
 

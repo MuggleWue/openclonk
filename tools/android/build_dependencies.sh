@@ -335,7 +335,9 @@ build_openal() # abi
 	src=$(fetch "openal-$OPENAL_VERSION" "$OPENAL_SHA256" "$OPENAL_URL")
 	# OpenSL ES is part of every Android version the app supports and follows
 	# the output device (speaker, headphones, Bluetooth) by itself.
-	cmake_android "$abi" "$src" "$build" \
+	# Without the scan for C++ modules, new versions of CMake would try to
+	# compile the standard library module of the host compiler for Android.
+	cmake_android "$abi" "$src" "$build" -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
 		-DLIBTYPE=SHARED -DALSOFT_REQUIRE_OPENSL=ON -DALSOFT_BACKEND_WAVE=OFF \
 		-DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_ENABLE_MODULES=OFF \
 		-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF \

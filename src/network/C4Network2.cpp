@@ -169,7 +169,7 @@ bool C4Network2::InitHost(bool fLobby)
 		return false;
 	// initialize net i/o
 	if (!InitNetIO(false, true))
-		{ Clear(); return false; }
+		{ NetLog.SetEndReason("the network could not be started", true); Clear(); return false; }
 	// init network control
 	pControl = &C4Application::Instance().Control.Network;
 	pControl->Init(C4ClientIDHost, true, C4Application::Instance().Control.getNextControlTick(), true, this);
@@ -417,7 +417,7 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 		{ LogFatal(LoadResStr("IDS_NET_ERR_INITRESLIST")); Clear(); return IR_Fatal; }
 	// initialize net i/o
 	if (!InitNetIO(true, false))
-		{ Clear(); return IR_Fatal; }
+		{ NetLog.SetEndReason("the network could not be started", true); Clear(); return IR_Fatal; }
 	// set network control
 	pControl = &C4Application::Instance().Control.Network;
 	// set exclusive connection mode

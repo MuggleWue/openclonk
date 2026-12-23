@@ -319,7 +319,7 @@ bool LogFatal(const char *szMessage)
 		sFatalError += szMessage;
 	}
 	if (C4Application::Instance().Network.NetLog.IsActive())
-		C4Application::Instance().Network.NetLog.Problem("%s", szMessage);
+		C4Application::Instance().Network.NetLog.Problem("Fatal error: %s", szMessage);
 	// write to log - note that Log might overwrite a static buffer also used in szMessage
 	return !!Log(FormatString(LoadResStr("IDS_ERR_FATAL"), szMessage).c_str());
 }

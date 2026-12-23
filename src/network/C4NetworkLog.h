@@ -95,6 +95,7 @@ private:
 	std::map<int32_t, Peer> peers; // by client ID
 	std::set<int32_t> leaving_clients;
 	std::set<std::string> noted;
+	std::string last_recovery;
 
 	Clock::time_point wait_start{};
 	std::set<int32_t> wait_clients;

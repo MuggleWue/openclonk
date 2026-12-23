@@ -368,12 +368,13 @@ namespace
 					truncated = true;
 				}
 			}
-			if (network) add_line(LoadResStr("IDS_MSG_NETLOGINFO"), C4GUI::MenuDesign::TextSecondary);
 			if (truncated) add_line(LoadResStr("IDS_MSG_LOGTRUNCATED"), C4GUI::MenuDesign::TextSecondary);
 			if (lines.empty()) add_line(LoadResStr(network ? "IDS_MSG_NETLOGEMPTY" : log.empty() ? "IDS_MSG_LOGEMPTY" : "IDS_MSG_LOGNOENTRIES"), C4GUI::MenuDesign::TextSecondary);
 			for (const auto &line : lines)
 				add_line(line.text, line.kind == Kind::Crash ? 0xffff8a80 : line.kind == Kind::Error ? 0xffffb4a8 : line.kind == Kind::Drop ? 0xffffd479 :
 				         line.kind == Kind::Performance || line.kind == Kind::NetworkGame ? 0xff9fd0ff : 0xffe0e6ee);
+			// at the end, as this is what is seen first
+			if (network) add_line(LoadResStr("IDS_MSG_NETLOGINFO"), C4GUI::MenuDesign::TextSecondary);
 			pLogText->UpdateHeight();
 			pLogText->ScrollToBottom();
 			const int size = int((log.size() + 1023) / 1024);

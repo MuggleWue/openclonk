@@ -175,6 +175,7 @@ void C4NetworkLog::BeginGame(bool host, const char *title)
 {
 	EndGame();
 	end_reason.clear();
+	last_recovery.clear();
 	end_problem = long_wait_noted = false;
 	problems = overview_seconds = behind_seconds = 0;
 	last_second = status_change = wait_start = {};
@@ -246,8 +247,15 @@ void C4NetworkLog::OnLogMessage(std::string_view message)
 	// one line for every few kilobytes of a download
 	if (message.starts_with("Network: Res: added chunk") || message.starts_with("Network: Res: requesting chunk")) return;
 	const std::string text(message.starts_with("Network: ") ? message.substr(9) : message);
+	// repeated twice a second until the input arrives
+	if (text.starts_with("Recovering: "))
+	{
+		if (text != last_recovery) Write(text);
+		last_recovery = text;
+		return;
+	}
 	// Attempts to connect that fail are normal: all addresses of the other device are tried.
-	if (Contains(text, {"ping timeout", "closed (connection timeout", "Fatal", "fatal", " error", "damaged", "Recovering: "}) ||
+	if (Contains(text, {"ping timeout", "closed (connection timeout", "Fatal", "fatal", " error", "damaged"}) ||
 	    (Contains(text, {"could not"}) && !Contains(text, {"could not connect to"})))
 		Problem("%s", text.c_str());
 	else
@@ -454,6 +462,12 @@ void C4NetworkLog::OnClientReady(const char *name)
 bool C4NetworkLog::OnClientDisconnect(int32_t client_id, const char *name)
 {
 	if (!active) return false;
+	if (!C4Application::Instance().Network.isHost() && client_id != C4ClientIDHost)
+	{
+		// The host decides whether this one stays in the game.
+		Note("No direct connection to %s (the host passes everything on)", name);
+		return false;
+	}
 	const bool game_over = C4Game::HasActive() && C4Game::Active().GameOver;
 	const bool lost = !leaving_clients.erase(client_id) && !game_over;
 	if (lost) Problem("Connection to %s lost", name);

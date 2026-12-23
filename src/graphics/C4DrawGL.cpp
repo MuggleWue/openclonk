@@ -31,6 +31,10 @@
 #include "lib/StdColors.h"
 #include "platform/C4Window.h"
 
+#include <algorithm>
+#include <cfloat>
+#include <cstddef>
+
 #ifndef USE_CONSOLE
 
 #ifndef OC_PLATFORM_GLES

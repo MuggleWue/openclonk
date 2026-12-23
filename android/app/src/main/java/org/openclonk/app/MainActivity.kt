@@ -2,6 +2,7 @@ package org.openclonk.app
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.util.Log
@@ -124,6 +125,8 @@ class MainActivity : SDLActivity() {
         // It has to be finished before super.onCreate(), which starts the native thread.
         GameData.extract(this)
         super.onCreate(savedInstanceState)
+        // The volume keys change the volume of the game even while nothing is playing
+        volumeControlStream = AudioManager.STREAM_MUSIC
         multicastLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
             ?.createMulticastLock("OpenClonk")
             ?.apply { setReferenceCounted(false) }

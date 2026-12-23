@@ -5,6 +5,7 @@
 #   <prefix>/<abi>/include, <prefix>/<abi>/lib, <prefix>/<abi>/lib/cmake
 #
 # Library strategy: everything static (folded into libmain.so) except SDL3,
+# OpenAL Soft (its license, the LGPL, wants it to be replaceable),
 # OpenSSL and curl (shared, packaged into the APK by Gradle's syncNativeLibs
 # task). libc++_shared.so is copied into the prefix as well.
 #
@@ -57,6 +58,12 @@ CURL_SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
 # (keep in sync with android/app/build.gradle.kts and .github/workflows/ci.yml)
 SDL3_VERSION=3.4.22
 SDL3_SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+OGG_VERSION=1.3.6
+OGG_SHA256=5c8253428e181840cd20d41f3ca16557a9cc04bad4a3d04cce84808677fa1061
+VORBIS_VERSION=1.3.7
+VORBIS_SHA256=b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b
+OPENAL_VERSION=1.25.2
+OPENAL_SHA256=fb27e5839aa11f0e5b9d33756965291fad5d6909ab928ea1f796f4a1a6877894
 
 ZLIB_URL="https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"
 ZLIB_URL_FALLBACK="https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz"
@@ -73,6 +80,11 @@ OPENSSL_URL="https://github.com/openssl/openssl/releases/download/openssl-$OPENS
 CURL_URL="https://curl.se/download/curl-$CURL_VERSION.tar.xz"
 CURL_URL_FALLBACK="https://github.com/curl/curl/releases/download/curl-${CURL_VERSION//./_}/curl-$CURL_VERSION.tar.xz"
 SDL3_URL="https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz"
+OGG_URL="https://github.com/xiph/ogg/releases/download/v$OGG_VERSION/libogg-$OGG_VERSION.tar.xz"
+OGG_URL_FALLBACK="https://downloads.xiph.org/releases/ogg/libogg-$OGG_VERSION.tar.xz"
+VORBIS_URL="https://github.com/xiph/vorbis/releases/download/v$VORBIS_VERSION/libvorbis-$VORBIS_VERSION.tar.xz"
+VORBIS_URL_FALLBACK="https://downloads.xiph.org/releases/vorbis/libvorbis-$VORBIS_VERSION.tar.xz"
+OPENAL_URL="https://github.com/kcat/openal-soft/archive/refs/tags/$OPENAL_VERSION.tar.gz"
 
 # Everything is rebuilt when the NDK changes
 NDK_REVISION="$(sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_ROOT/source.properties" 2>/dev/null || true)"
@@ -295,6 +307,42 @@ build_sdl3() # abi -> also echoes the SDL3 source dir for syncSdlJava
 	touch "$STAMPS/sdl3-$SDL3_VERSION-$abi"
 }
 
+build_ogg() # abi
+{
+	local abi="$1" src
+	local build="$BUILD/ogg-$OGG_VERSION-$abi"
+	[ -f "$STAMPS/ogg-$OGG_VERSION-$abi" ] && return 0
+	src=$(fetch "ogg-$OGG_VERSION" "$OGG_SHA256" "$OGG_URL" "$OGG_URL_FALLBACK")
+	cmake_android "$abi" "$src" "$build" -DBUILD_SHARED_LIBS=OFF -DINSTALL_DOCS=OFF
+	touch "$STAMPS/ogg-$OGG_VERSION-$abi"
+}
+
+build_vorbis() # abi
+{
+	local abi="$1" src
+	local build="$BUILD/vorbis-$VORBIS_VERSION-$abi"
+	[ -f "$STAMPS/vorbis-$VORBIS_VERSION-$abi" ] && return 0
+	src=$(fetch "vorbis-$VORBIS_VERSION" "$VORBIS_SHA256" "$VORBIS_URL" "$VORBIS_URL_FALLBACK")
+	cmake_android "$abi" "$src" "$build" -DBUILD_SHARED_LIBS=OFF
+	touch "$STAMPS/vorbis-$VORBIS_VERSION-$abi"
+}
+
+build_openal() # abi
+{
+	local abi="$1" src
+	local build="$BUILD/openal-$OPENAL_VERSION-$abi"
+	[ -f "$STAMPS/openal-$OPENAL_VERSION-$abi" ] && return 0
+	src=$(fetch "openal-$OPENAL_VERSION" "$OPENAL_SHA256" "$OPENAL_URL")
+	# OpenSL ES is part of every Android version the app supports and follows
+	# the output device (speaker, headphones, Bluetooth) by itself.
+	cmake_android "$abi" "$src" "$build" \
+		-DLIBTYPE=SHARED -DALSOFT_REQUIRE_OPENSL=ON -DALSOFT_BACKEND_WAVE=OFF \
+		-DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_ENABLE_MODULES=OFF \
+		-DALSOFT_INSTALL_CONFIG=OFF -DALSOFT_INSTALL_HRTF_DATA=OFF \
+		-DALSOFT_INSTALL_AMBDEC_PRESETS=OFF
+	touch "$STAMPS/openal-$OPENAL_VERSION-$abi"
+}
+
 copy_cxx_shared() # abi
 {
 	local abi="$1"
@@ -337,6 +385,9 @@ for abi in $ABIS; do
 	build_openssl "$abi"
 	build_curl "$abi"
 	build_sdl3 "$abi"
+	build_ogg "$abi"
+	build_vorbis "$abi"
+	build_openal "$abi"
 	copy_cxx_shared "$abi"
 done
 

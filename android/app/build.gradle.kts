@@ -74,8 +74,9 @@ fun findNdk(): String =
 // Sentinel files that must exist for every ABI; a partially completed
 // dependency build (e.g. aborted) does not count as built and is resumed.
 val depSentinels = listOf(
-    "lib/libSDL3.so", "lib/libcurl.so", "lib/libssl.so", "lib/libcrypto.so",
+    "lib/libSDL3.so", "lib/libopenal.so", "lib/libcurl.so", "lib/libssl.so", "lib/libcrypto.so",
     "lib/libc++_shared.so", "lib/libfreetype.a", "lib/libharfbuzz.a", "lib/libpng.a", "lib/libjpeg.a",
+    "lib/libogg.a", "lib/libvorbis.a", "lib/libvorbisfile.a",
     "include/freetype2", "include/harfbuzz/hb.h"
 )
 
@@ -152,16 +153,15 @@ android {
         applicationId = "org.openclonk.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 23
-        versionName = "9.0.22"
+        versionCode = 26
+        versionName = "9.0.25"
 
         externalNativeBuild {
             cmake {
                 arguments += listOf(
                     "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
-                    // First bring-up without audio; OpenAL Soft for Android
-                    // is a later step (see docs/android/README.md).
-                    "-DAudio_TK=none",
+                    // Fail instead of building an app without sound
+                    "-DAudio_TK=OpenAL",
                     "-DIMPORT_NATIVE_TOOLS=$nativeTools",
                     "-DOC_ANDROID_DEPS_PREFIX=$depsPrefix"
                 )

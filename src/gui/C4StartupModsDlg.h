@@ -366,13 +366,16 @@ private:
 		C4GUI::Icon *icon{ nullptr };
 		C4GUI::Label *title{ nullptr }, *author{ nullptr };
 		C4GUI::TextWindow *text{ nullptr };
+		std::string textID; // mod whose text is shown
 		C4GUI::Label *hint{ nullptr };
 		C4Rect rcButtons, rcTextOnline, rcTextInstalled;
+		bool fButtonsInBar{ false }; // rcButtons is in the bar at the bottom, shared with "update all"
 		std::array<C4GUI::Icon *, 10> rowIcons{};
 		std::array<C4GUI::Label *, 10> rowLabels{};
 	} details;
-	C4GUI::Button *btnInstall, *btnRemove;
+	C4GUI::Button *btnInstall{ nullptr }, *btnRemove{ nullptr }, *btnUpdateAll{ nullptr };
 	void UpdateDetails();
+	void LayoutButtonBar(bool hasSelection, bool installed);
 
 	// Upload times of all mods in the database, to find installed mods that have a newer version.
 	std::map<std::string, std::string> onlineUpdatedAt;

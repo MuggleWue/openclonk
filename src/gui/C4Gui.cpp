@@ -1316,17 +1316,13 @@ namespace C4GUI
 		return IsActive() && GetTouchDialog(iX / fZoom, iY / fZoom, dlg_x, dlg_y);
 	}
 
-	bool Screen::IsTouchScrollable(int32_t iX, int32_t iY)
+	template <typename Function> void Screen::ForEachTouchElement(int32_t iX, int32_t iY, Function function)
 	{
-		if (pContext) return false;
+		if (pContext) return;
 		int32_t x, y;
 		Element *element = GetTouchDialog(iX / fZoom, iY / fZoom, x, y);
-		bool scrollable = false;
-		while (element)
+		while (element && function(element))
 		{
-			// These react to dragging themselves.
-			if (dynamic_cast<ScrollBar *>(element) || dynamic_cast<Edit *>(element)) return false;
-			if (auto *scroll = dynamic_cast<ScrollWindow *>(element)) scrollable |= scroll->IsScrollingNecessary();
 			auto *container = dynamic_cast<Container *>(element);
 			if (!container) break;
 			x -= container->GetClientRect().x - container->GetBounds().x;
@@ -1341,7 +1337,26 @@ namespace C4GUI
 					break;
 				}
 		}
+	}
+
+	bool Screen::IsTouchScrollable(int32_t iX, int32_t iY)
+	{
+		bool scrollable = false;
+		ForEachTouchElement(iX, iY, [&](Element *element)
+		{
+			// These react to dragging themselves.
+			if (dynamic_cast<ScrollBar *>(element) || dynamic_cast<Edit *>(element)) return scrollable = false;
+			if (auto *scroll = dynamic_cast<ScrollWindow *>(element)) scrollable |= scroll->IsScrollingNecessary();
+			return true;
+		});
 		return scrollable;
+	}
+
+	bool Screen::TouchZoom(int32_t iX, int32_t iY, float factor)
+	{
+		bool zoomed = false;
+		ForEachTouchElement(iX, iY, [&](Element *element) { return !(zoomed = element->OnTouchZoom(factor)); });
+		return zoomed;
 	}
 
 	void Screen::TouchInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)

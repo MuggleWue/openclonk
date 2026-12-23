@@ -21,6 +21,7 @@ import java.io.IOException
  */
 class MainActivity : SDLActivity() {
     private var pendingLogExport: File? = null
+    private val picturePicker = PicturePicker(this)
 
     // Lets the search for games in the same Wi-Fi through. Held only while the game is visible.
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -50,6 +51,10 @@ class MainActivity : SDLActivity() {
         (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.showSoftInput(field, 0)
         return true
     }
+
+    // Called by C4ImagePicker.cpp
+    fun pickPicture() = picturePicker.start()
+    fun pickedPicture(): String? = picturePicker.takeResult()
 
     fun setActiveLogPath(path: String) {
         try {
@@ -95,6 +100,7 @@ class MainActivity : SDLActivity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PicturePicker.REQUEST_PICTURE) picturePicker.onActivityResult(resultCode, data)
         if (requestCode != REQUEST_EXPORT_LOG) return
         val source = pendingLogExport
         pendingLogExport = null

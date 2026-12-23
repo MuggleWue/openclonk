@@ -57,6 +57,7 @@ private:
 		Action,     // anywhere else: use, throw, build
 		Pair,       // one of two fingers that move or zoom the view
 		Menu,       // operates a dialog or menu
+		MenuZoom,   // second finger on a picture in a menu that can be zoomed
 		Jump,       // on the jump button
 		Object,     // drags or selects an object that wants to be touched
 		Finished    // gesture is over, waits for the finger to lift
@@ -117,6 +118,7 @@ private:
 	bool StartMenu(Finger &finger);
 	void MoveMenu(Finger &finger);
 	void EndMenu(Finger &finger, bool cancel);
+	void ZoomMenu(); // after one of the two fingers has moved
 	void MenuPointer(const Finger &finger, int32_t button, uint32_t flags = 0) const;
 
 	bool Send(std::initializer_list<const char *> controls, bool down) const;

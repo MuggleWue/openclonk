@@ -67,16 +67,16 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 	const int32_t cards_y = top + std::max(logo_hgt, chip_hgt) + gap;
 	const int32_t cards_hgt = std::min<int32_t>(rcClient.Hgt - chip_hgt - gap - cards_y, 360);
 	const int32_t cards_offset = (rcClient.Hgt - chip_hgt - gap - cards_y - cards_hgt) / 2;
-	const int32_t play_wdt = (rcClient.Wdt - 3 * gap) * 3 / 10, card_wdt = (rcClient.Wdt - 3 * gap - play_wdt) / 3;
+	const int32_t card_wdt = (rcClient.Wdt - 3 * gap) / 4;
 	const int32_t y = cards_y + cards_offset;
 	AddElement(pStartButton = new C4StartupCard(StartupSymbol::Play, LoadResStr("IDS_BTN_LOCALGAME"), LoadResStr("IDS_NAV_PLAY_DESC"),
-		C4Rect(0, y, play_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true));
+		C4Rect(0, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true));
 	AddElement(new C4StartupCard(StartupSymbol::SandCastle, LoadResStr("IDS_NAV_SANDBOX"), LoadResStr("IDS_NAV_SANDBOX_DESC"),
-		C4Rect(play_wdt + gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_Sandbox); }));
+		C4Rect(card_wdt + gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_Sandbox); }));
 	AddElement(new C4StartupCard(StartupSymbol::Learn, LoadResStr("IDS_NAV_LEARN"), LoadResStr("IDS_NAV_LEARN_DESC"),
-		C4Rect(play_wdt + card_wdt + 2 * gap, y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); }));
+		C4Rect(2 * (card_wdt + gap), y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); }));
 	AddElement(new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_NAV_NETWORK_DESC"),
-		C4Rect(play_wdt + 2 * card_wdt + 3 * gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }));
+		C4Rect(3 * (card_wdt + gap), y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }));
 
 	// Less important actions at the bottom
 	int32_t chip_x = rcClient.Wdt;

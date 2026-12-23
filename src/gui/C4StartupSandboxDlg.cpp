@@ -22,7 +22,7 @@
 namespace
 {
 constexpr const char *SandboxScenario = "Tutorials.ocf" DirSep "Sandbox.ocs";
-constexpr float DescriptionZoom = 0.8f;
+constexpr float DescriptionZoom = 0.9f;
 
 // Glass surface that holds the options
 class OptionPanel : public C4GUI::Window
@@ -138,7 +138,8 @@ C4StartupSandboxDlg::C4StartupSandboxDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_N
 	// Spread the rows over the panel if there is room
 	const int32_t min_row_hgt = C4GUI::MenuDesign::TouchTargetHeight(44);
 	const int32_t count = std::max<int32_t>(1, defs.size());
-	const int32_t row_hgt = std::clamp<int32_t>((list_hgt - (count - 1) * gap) / count, min_row_hgt, 72);
+	const int32_t row_gap = C4GUI::MenuDesign::IsCompact() ? 5 : gap;
+	const int32_t row_hgt = std::clamp<int32_t>((list_hgt - (count - 1) * row_gap) / count, min_row_hgt, 72);
 	int32_t y = 0;
 	for (const auto *def : defs)
 	{
@@ -150,9 +151,9 @@ C4StartupSandboxDlg::C4StartupSandboxDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_N
 			const int32_t x1 = (choices_wdt + gap) * i / choices, x2 = (choices_wdt + gap) * (i + 1) / choices - gap;
 			list->AddElement(new ChoiceButton(*this, *def, *def->GetOptionByIndex(i), C4Rect(choices_x + x1, y, x2 - x1, row_hgt)));
 		}
-		y += row_hgt + gap;
+		y += row_hgt + row_gap;
 	}
-	list->SetClientHeight(std::max(list->GetBounds().Hgt, y - gap));
+	list->SetClientHeight(std::max(list->GetBounds().Hgt, y - row_gap));
 
 	SetFocus(start, false);
 }

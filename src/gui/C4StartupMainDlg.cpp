@@ -44,6 +44,7 @@
 C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 {
 	fFirstShown = true;
+	if (const auto notes = C4Startup::GetReleaseNotes(); !notes.empty()) sVersion = notes.front().title;
 	const C4Rect rcClient = GetClientRect();
 	const bool fCompact = C4GUI::MenuDesign::IsCompact();
 	const int32_t gap = fCompact ? 10 : 16;
@@ -120,7 +121,8 @@ void C4StartupMainDlg::DrawElement(C4TargetFacet &cgo)
 	Base::DrawElement(cgo);
 	auto &logo = C4Startup::Get()->Graphics.fctStartupLogo;
 	logo.DrawX(cgo.Surface, cgo.TargetX + rcLogo.x, cgo.TargetY + rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
-	const std::string version = FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION);
+	// The version as in the version history; the log has the exact one of the engine.
+	const std::string version = sVersion.empty() ? FormatString(LoadResStr("IDS_DLG_VERSION"), C4VERSION) : sVersion;
 	auto &font = C4Application::Instance().GraphicsResource.TextFont;
 	C4Application::Instance().pDraw->TextOut(version.c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
 	                                         cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - font.GetFontHeight() - 4, 0xd0ffffff, ALeft, true);

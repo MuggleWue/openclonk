@@ -49,6 +49,7 @@ public:
 	void DoBack(); // back to main menu
 	
 	bool SetSubscreen(const char *szToScreen) override; // go to specified property sheet
+	void OnEnterBackground() override; // store the fields that are otherwise saved on closing
 	void OnKeyboardLayoutChanged() override; // keyboard layout changed: update keys from scan codes
 
 public:
@@ -244,7 +245,7 @@ private:
 		void OnGUIGamepadCheckChange(C4GUI::Element *pCheckBox);
 	};
 
-	ControlConfigArea *pControlConfigArea;
+	ControlConfigArea *pControlConfigArea{nullptr}; // not on touch devices
 
 	class C4GamePadControl *GamePadCon;
 

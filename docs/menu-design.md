@@ -12,7 +12,7 @@ The shared C++ renderer (`src/graphics/C4Glass.cpp`) blurs and refracts a copy o
 
 - All menus are made for landscape. A **navigation rail** at the left (`C4StartupRail`) leads to Home, Play, Network, Players, Mods, Settings and About from everywhere; the screen in use is marked. Screens lay out their contents in the client area right of it.
 - **Home** shows what most players come for as three large cards (play, learn, network), the selected players at the top right and the less important actions as small chips at the bottom.
-- **Settings** list their categories at the left, including **Touch** (on touch devices) and **Log**.
+- **Settings** list their categories at the left, including **Log**. On touch devices, **Controls** describes the gestures instead of the key assignments, and resolution and window mode are left out, as the game always fills the screen. **Versions** marks the installed version; the notes of each version fold out.
 - **In the game**, the menu button at the top right opens the player menu below it. Long menus use several columns before they scroll. On touch devices, it also contains what is on the keyboard otherwise: scoreboard, chat, connections and pause. A touch anywhere continues a paused game.
 - On compact screens, the few options of a screen (record, search on the internet, filters) sit in the title row, and the list below uses the full height. The search bar of the scenario selection is between Back and Open.
 - The **lobby** has no rail. Chat is on the left; tabs with names (teams, players, files, options, scenario) are above the list on the right.
@@ -79,6 +79,8 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 - **Network state:** a turning globe with a light running around it means searching or connecting, a globe with a small cross means no connection.
 - **Text input on touch devices:** no text field has the focus when a screen opens. The on-screen keyboard opens only when a field is tapped, and the field must stay visible above it (`C4AbstractApp::UpdateTextInput`). When the player closes the keyboard, the field loses the focus.
 - **Context menus and drop-downs:** use a floating Strong panel, rounded selection and a visible focus state. Keep submenu arrows and icons legible.
+- **Release notes:** `IDS_MSG_RELEASENOTES` holds all versions, the newest first, separated by `||`; the first line of each is its title. Write them in plain words for people without technical knowledge: what changes for the player, not how it was done.
+- **Credits:** headings are bold in Accent, never red, which has too little contrast on glass.
 - **Lists and scrolling:** keep row separators subtle and use a thin rounded thumb without arrows for menu scrollbars.
 - **Ingame player/object menus:** use the same panel, selection and text tokens as startup menus without changing menu commands, synchronization or multiplayer behavior.
 - **Messages, input, progress and release notes:** use a Strong dialog surface, light text and glass buttons. Progress fills use Accent with a transparent track.

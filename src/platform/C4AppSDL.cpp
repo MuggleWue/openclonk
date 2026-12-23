@@ -27,6 +27,7 @@
 #include "graphics/C4DrawGL.h"
 #include "gui/C4Gui.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4Startup.h"
 #include "platform/C4GamePadCon.h"
 #include "platform/C4Window.h"
 
@@ -450,6 +451,9 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		break;
 	case SDL_EVENT_DID_ENTER_BACKGROUND:
 		TouchGestures.CancelAll();
+		// Mobile systems end apps in the background without further notice
+		C4Startup::OnEnterBackground();
+		if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
 		LogSilent(LogAppPaused);
 		break;
 	case SDL_EVENT_DID_ENTER_FOREGROUND:

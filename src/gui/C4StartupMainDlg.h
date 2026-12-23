@@ -27,6 +27,7 @@ private:
 	C4GUI::Button *pPlayersChip;
 	C4GUI::Button *pStartButton;
 	bool fFirstShown;
+	std::string sVersion; // shown at the bottom
 	C4Rect rcLogo, rcPlayers;
 
 protected:

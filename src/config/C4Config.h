@@ -67,6 +67,7 @@ public:
 	std::string TempUpdatePath;
 	bool GamepadEnabled;
 	bool FirstStart;
+	bool LanguageFromSystem{false}; // Not serialized: no language was chosen, so Language and LanguageEx follow the system language
 	int32_t DebugRec{0};      // if defined, the external file is used for debugrec writing. Otherwise read/check
 	int32_t DebugRecWrite{0}; // if defined, an external file is used for debugrec writing (replays only)
 	std::string DebugRecExternalFile;

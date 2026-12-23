@@ -50,8 +50,18 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *compiler)
 	// its mkNamingAdapt(field, name, default, fPrefillDefault, fStoreDefault)
 	// where fStoreDefault writes out the value to the config even if it's the same as the default.
 	compiler->Value(mkNamingAdapt(Name,             "Name",               ""             ));
-	compiler->Value(mkNamingAdapt(Language,         "Language",           "", false, true));
-	compiler->Value(mkNamingAdapt(LanguageEx,       "LanguageEx",         "", false, true));
+	if (compiler->isSerializer() && LanguageFromSystem)
+	{
+		// Do not write the system language as if it had been chosen, so it is determined again at every start
+		std::string automatic;
+		compiler->Value(mkNamingAdapt(automatic,    "Language",           "", false, true));
+		compiler->Value(mkNamingAdapt(automatic,    "LanguageEx",         "", false, true));
+	}
+	else
+	{
+		compiler->Value(mkNamingAdapt(Language,     "Language",           "", false, true));
+		compiler->Value(mkNamingAdapt(LanguageEx,   "LanguageEx",         "", false, true));
+	}
 	compiler->Value(mkNamingAdapt(Participants,     "Participants",       ""             ));
 
 	// deliberately not grandfathering UserPath setting, since it was written to config by default
@@ -316,6 +326,15 @@ std::string C4Config::GetConfigFileName(const char *config_file)
 	}
 	else
 	{
+#ifdef OC_PLATFORM_ANDROID
+		// Android has no $HOME, and the working directory is not writable: keep the
+		// configuration with the other user data (see DeterminePaths()).
+		std::string filename = General.CmdLineUserDataPath;
+		if (filename.empty()) filename = "user";
+		AppendBackslash(filename);
+		filename += "config";
+		return filename;
+#else
 		// Config filename from home
 		std::string filename;
 		if (const char *home = getenv("HOME"))
@@ -329,6 +348,7 @@ std::string C4Config::GetConfigFileName(const char *config_file)
 		filename += ".clonk/" C4ENGINENICK "/config";
 #endif
 		return filename;
+#endif
 	}
 }
 
@@ -355,7 +375,7 @@ bool C4Config::Load(const char *config_file)
 			if (!buf)
 			{
 				// Config file not present?
-#ifdef __linux__
+#if defined(__linux__) && !defined(OC_PLATFORM_ANDROID)
 				if (!config_file)
 				{
 					std::string filename;
@@ -457,7 +477,11 @@ bool C4Config::Save()
 			std::string filename = GetConfigFileName(!ConfigFilename.empty() ? ConfigFilename.c_str() : nullptr);
 			StdCompilerINIWrite IniWrite;
 			IniWrite.Decompile(*this);
-			SaveStringToFile(filename.c_str(), IniWrite.getOutput());
+			if (!SaveStringToFile(filename.c_str(), IniWrite.getOutput()))
+			{
+				LogF("Error saving configuration to %s", filename.c_str());
+				return false;
+			}
 		}
 	}
 	catch (const StdCompiler::Exception &exception)
@@ -816,7 +840,8 @@ void C4Config::ForceRelativePath(std::string *filename)
 void C4ConfigGeneral::DefaultLanguage()
 {
 	// No language defined: default to German or English by system language
-	if (Language.empty())
+	LanguageFromSystem = Language.empty();
+	if (LanguageFromSystem)
 	{
 		if (IsGermanSystem())
 		{

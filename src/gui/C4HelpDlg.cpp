@@ -156,11 +156,11 @@ public:
 	Panel(const C4Rect &bounds)
 	{
 		SetBounds(bounds);
-		scroll = new ScrollWindow(this);
+		scroll = new C4GUI::ScrollWindow(this);
 		scroll->SetDecoration(nullptr, true);
 	}
 
-	ScrollWindow *GetScroll() const { return scroll; }
+	C4GUI::ScrollWindow *GetScroll() const { return scroll; }
 	int32_t GetInnerWidth() const { return scroll->GetBounds().Wdt; }
 	void SetHeight(int32_t hgt) { scroll->SetClientHeight(std::max(hgt, scroll->GetBounds().Hgt)); }
 
@@ -176,7 +176,7 @@ protected:
 	}
 
 private:
-	ScrollWindow *scroll;
+	C4GUI::ScrollWindow *scroll;
 };
 
 /* Dialog */

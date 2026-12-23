@@ -325,6 +325,7 @@ public:
 	// device objects
 	bool RestoreDeviceObjects() override;    // restore device dependent objects
 	bool InvalidateDeviceObjects() override; // free device dependent objects
+	void DeleteDeviceObjects(); // only those that RestoreDeviceObjects creates
 	bool DeviceReady() override { return !!pMainCtx; }
 	bool InitShaders(C4GroupSet* pGroups); // load shaders from given group
 	C4Shader* GetSpriteShader(int ssc);

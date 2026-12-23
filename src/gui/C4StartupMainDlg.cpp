@@ -69,14 +69,27 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 	const int32_t cards_offset = (rcClient.Hgt - chip_hgt - gap - cards_y - cards_hgt) / 2;
 	const int32_t card_wdt = (rcClient.Wdt - 3 * gap) / 4;
 	const int32_t y = cards_y + cards_offset;
-	AddElement(pStartButton = new C4StartupCard(StartupSymbol::Play, LoadResStr("IDS_BTN_LOCALGAME"), LoadResStr("IDS_NAV_PLAY_DESC"),
-		C4Rect(0, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true));
-	AddElement(new C4StartupCard(StartupSymbol::SandCastle, LoadResStr("IDS_NAV_SANDBOX"), LoadResStr("IDS_NAV_SANDBOX_DESC"),
-		C4Rect(card_wdt + gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_Sandbox); }));
-	AddElement(new C4StartupCard(StartupSymbol::Learn, LoadResStr("IDS_NAV_LEARN"), LoadResStr("IDS_NAV_LEARN_DESC"),
-		C4Rect(2 * (card_wdt + gap), y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); }));
-	AddElement(new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_NAV_NETWORK_DESC"),
-		C4Rect(3 * (card_wdt + gap), y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }));
+	auto *play_card = new C4StartupCard(StartupSymbol::Play, LoadResStr("IDS_BTN_LOCALGAME"), LoadResStr("IDS_NAV_PLAY_DESC"),
+		C4Rect(0, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true);
+	auto *sandbox_card = new C4StartupCard(StartupSymbol::SandCastle, LoadResStr("IDS_NAV_SANDBOX"), LoadResStr("IDS_NAV_SANDBOX_DESC"),
+		C4Rect(card_wdt + gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_Sandbox); });
+	auto *learn_card = new C4StartupCard(StartupSymbol::Learn, LoadResStr("IDS_NAV_LEARN"), LoadResStr("IDS_NAV_LEARN_DESC"),
+		C4Rect(2 * (card_wdt + gap), y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); });
+	auto *network_card = new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_NAV_NETWORK_DESC"),
+		C4Rect(3 * (card_wdt + gap), y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); });
+	pStartButton = play_card;
+	std::string widest_title;
+	int32_t widest_title_wdt = 0;
+	for (C4StartupCard *card : {play_card, sandbox_card, learn_card, network_card})
+	{
+		AddElement(card);
+		const int32_t title_wdt = C4Application::Instance().GraphicsResource.CaptionFont.GetTextWidth(card->GetText(), true);
+		if (title_wdt <= widest_title_wdt) continue;
+		widest_title_wdt = title_wdt;
+		widest_title = card->GetText();
+	}
+	for (C4StartupCard *card : {play_card, sandbox_card, learn_card, network_card})
+		card->SetWidestTitle(widest_title);
 
 	// Less important actions at the bottom
 	int32_t chip_x = rcClient.Wdt;

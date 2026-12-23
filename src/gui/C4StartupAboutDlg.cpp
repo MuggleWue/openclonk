@@ -110,6 +110,7 @@ static struct MobileVersionsList : public PersonList
 
 	void WriteTo(const LineFn &add_line) override
 	{
+		add_line(LoadResStr("IDS_ABOUT_FORK"), false);
 		add_line(FormatString("<c f7f76f>%s</c>", developer).c_str(), false);
 		add_line(LoadResStr("IDS_ABOUT_MOBILE_ANDROID"), false);
 		add_line(FormatString("Homepage: %s", HomepageURL).c_str(), false);
@@ -118,6 +119,7 @@ static struct MobileVersionsList : public PersonList
 	std::string ToString() override
 	{
 		std::stringstream out;
+		out << LoadResStr("IDS_ABOUT_FORK") << "\n";
 		out << developer << "\n";
 		out << LoadResStr("IDS_ABOUT_MOBILE_ANDROID") << "\n";
 		out << "Homepage: " << HomepageURL << "\n";
@@ -354,7 +356,7 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.",
 		caButtons.GetFromBottom(rUseFont.GetLineHeight()));
 
-	// four lines with the space that the text box leaves between and around them
+	// five lines with the space that the text box leaves between and around them
 	const int32_t iMobileHgt = C4Startup::Get()->Graphics.HeadingFont.GetLineHeight() + 4 + 7*rUseFont.GetLineHeight();
 	C4Rect rcMobile = caMain.GetFromTop(iMobileHgt);
 	DrawPersonList(C4StartupAboutMobileVersions, mobileVersions, rcMobile);

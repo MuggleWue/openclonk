@@ -190,6 +190,16 @@ void C4TouchGestures::HandleFinger(Phase phase, uint64_t id, float x, float y, i
 		return;
 	}
 	if (!finger) return;
+	if (finger->role == Role::Menu && phase != Phase::Move)
+	{
+		if (phase == Phase::Up) FingerMove(*finger, x, y);
+		// A button may open a dialog that runs until it is closed. The finger must be free for it.
+		Finger ended = *finger;
+		*finger = Finger();
+		if (Finger *second = FindRole(Role::MenuZoom)) second->role = Role::Finished;
+		EndMenu(ended, phase == Phase::Cancel);
+		return;
+	}
 	if (phase == Phase::Cancel)
 		FingerCancel(*finger);
 	else
@@ -298,7 +308,11 @@ void C4TouchGestures::FingerMove(Finger &finger, float x, float y)
 	{
 	case Role::Movement: MoveMovement(finger); break;
 	case Role::Pair: MovePair(); break;
-	case Role::Menu: MoveMenu(finger); break;
+	case Role::Menu:
+		MoveMenu(finger);
+		ZoomMenu();
+		break;
+	case Role::MenuZoom: ZoomMenu(); break;
 	case Role::Object:
 	{
 		C4Viewport *viewport = nullptr;
@@ -318,7 +332,6 @@ void C4TouchGestures::FingerUp(Finger &finger)
 	case Role::Movement: EndMovement(finger, false); break;
 	case Role::Action: EndAction(finger, false); break;
 	case Role::Pair: EndPair(false); break;
-	case Role::Menu: EndMenu(finger, false); break;
 	case Role::Object:
 	{
 		C4Viewport *viewport = nullptr;
@@ -620,8 +633,21 @@ bool C4TouchGestures::StartMenu(Finger &finger)
 		if (!root->IsTouchTarget(player->Number, int32_t(finger.x) - out.x, int32_t(finger.y) - out.y)) return false;
 		finger.script_menu = true;
 	}
-	// One finger per menu.
-	if (FindRole(Role::Menu)) return true;
+	// One finger per menu, except for zooming.
+	if (Finger *first = FindRole(Role::Menu))
+	{
+		if (!finger.script_menu && !first->script_menu && !FindRole(Role::MenuZoom)
+		    && (first->menu == MenuState::Pressed || first->menu == MenuState::Dragging)
+		    && screen->TouchZoom(int32_t(first->start_x), int32_t(first->start_y), 1.0f))
+		{
+			finger.role = Role::MenuZoom;
+			pair_distance_ = std::max(Distance(first->x, first->y, finger.x, finger.y), 1.0f);
+			// Lifting the first finger is no tap any more.
+			first->moved = true;
+			MoveMenu(*first);
+		}
+		return true;
+	}
 	finger.role = Role::Menu;
 	finger.scrolled_y = finger.y;
 	// Show what is being touched.
@@ -675,6 +701,15 @@ void C4TouchGestures::MoveMenu(Finger &finger)
 	case MenuState::ContextClick:
 		return;
 	}
+}
+
+void C4TouchGestures::ZoomMenu()
+{
+	const Finger *first = FindRole(Role::Menu), *second = FindRole(Role::MenuZoom);
+	if (!first || !second) return;
+	const float distance = std::max(Distance(first->x, first->y, second->x, second->y), 1.0f);
+	C4GUI::Screen::GetScreenS()->TouchZoom(int32_t(first->start_x), int32_t(first->start_y), distance / pair_distance_);
+	pair_distance_ = distance;
 }
 
 void C4TouchGestures::EndMenu(Finger &finger, bool cancel)

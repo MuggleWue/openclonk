@@ -72,7 +72,7 @@ so all tutorials describe the right input.
 SDL's synthetic touch→mouse events are disabled
 (`SDL_HINT_TOUCH_MOUSE_EVENTS=0`) when touch handling is active, so input is
 never handled twice. Extra fingers during an active drag are ignored until
-all fingers lift, and cancellations release held buttons, so no input state
+all fingers lift, except for enlarging the player picture with two fingers, and cancellations release held buttons, so no input state
 can get stuck.
 
 On desktop builds touch handling can be forced for testing with
@@ -85,6 +85,16 @@ finger events).
 SDL only notices that the player closes it with the back button, not with the
 keyboard's own button or a gesture. Every tap on a text field therefore also sends
 `COMMAND_SHOW_KEYBOARD` to `MainActivity`, which shows the keyboard again.
+
+## Player picture from the photo library
+
+`C4ImagePicker::Start` calls `MainActivity.pickPicture`, and `PicturePicker` opens the
+photo picker of the system (Android 13 and newer) or a file chooser for pictures.
+The app gets only the chosen picture and needs no permission. It is turned
+upright, scaled down to at most 1024 pixels and stored as a PNG file in the cache,
+so every format that Android can read works. `C4StartupPortraitDlg` polls for the
+file, deletes it after loading and lets the player choose the part to show.
+Other systems use the file dialog of SDL.
 
 ## Data paths
 
@@ -300,7 +310,10 @@ the engine, too, but the app shells need permission for it: iOS/iPadOS the entit
 `com.apple.developer.networking.multicast` (Apple has to approve it) and
 `NSLocalNetworkUsageDescription`
 ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
-SailfishOS the Sailjail permission `Internet`. The shared engine menu design is already
+SailfishOS the Sailjail permission `Internet`. For the player picture, `C4ImagePicker`
+needs one more implementation each: `PHPickerViewController` on iOS/iPadOS (no
+permission needed) and `ImagePickerPage` of `Sailfish.Pickers` on SailfishOS (Sailjail
+permission `Pictures`); moving and cropping the picture is part of the engine. The shared engine menu design is already
 platform-independent; future native shells must follow `docs/menu-design.md`
 and use native Liquid Glass materials where available instead of creating a
 separate visual language.

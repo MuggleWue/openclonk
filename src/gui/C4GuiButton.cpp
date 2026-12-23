@@ -249,7 +249,7 @@ namespace C4GUI
 			}
 		// draw the icon
 		if (fHasClr && fctIcon.Surface) fctIcon.Surface->SetClr(dwClr);
-		if (fModern && !fctIcon.Surface)
+		if (fModern && !fSymbol && !fctIcon.Surface)
 		{
 			// caption only
 			CStdFont &font = pCustomFont ? *pCustomFont : C4Application::Instance().GraphicsResource.TextFont;

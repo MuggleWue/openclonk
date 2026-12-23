@@ -444,9 +444,13 @@ set(OC_GUI_SOURCES
 	src/gui/C4StartupOptionsDlg.h
 	src/gui/C4StartupPlrSelDlg.cpp
 	src/gui/C4StartupPlrSelDlg.h
+	src/gui/C4StartupPortraitDlg.cpp
+	src/gui/C4StartupPortraitDlg.h
 	src/gui/C4StartupScenSelDlg.cpp
 	src/gui/C4StartupScenSelDlg.h
 	src/platform/C4AppSDL.cpp
+	src/platform/C4ImagePicker.cpp
+	src/platform/C4ImagePicker.h
 	src/platform/C4TouchGestures.cpp
 	src/platform/C4TouchGestures.h
 	src/platform/C4WindowSDL.cpp

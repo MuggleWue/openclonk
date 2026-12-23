@@ -82,6 +82,13 @@ file. Desktop exports are written to OpenClonk-export.log in the user data
 directory. On Android, the system save dialog lets the user choose the download
 location.
 
+App icon
+--------
+The mobile app icon shows a Clonk with a pickaxe and is rendered from the
+game's own models by tools/icon/render_app_icon.py. The Android icon is in
+android/app/src/main/res; icons in the sizes for iOS/iPadOS and SailfishOS are
+in packaging/icons for use by those app packages.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid

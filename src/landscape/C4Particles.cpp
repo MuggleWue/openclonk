@@ -1115,7 +1115,7 @@ void C4ParticleChunk::Draw(C4TargetFacet cgo, C4Object *obj, C4ShaderCall& call,
 	// We need to always bind the ibo, because it might change its size.
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, C4Game::Active().Particles.GetIBO(particleCount));
 
-	glDrawElements(GL_TRIANGLE_STRIP, static_cast<GLsizei> (5 * particleCount), GL_UNSIGNED_INT, 0);
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei> (C4ParticleSystem::IndicesPerParticle * particleCount), GL_UNSIGNED_INT, 0);
 
 	// reset buffer data
 	glBindVertexArray(0);
@@ -1207,18 +1207,6 @@ void C4ParticleList::Draw(C4TargetFacet cgo, C4Object *obj)
 	C4Application::Instance().pDraw->ResetBlitMode();
 	C4Application::Instance().pGL->FlushSprites();
 	
-#ifndef OC_PLATFORM_GLES
-	if (C4Application::Instance().pGL->IsGLES)
-	{
-		glEnable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
-	}
-	else
-	{
-		glPrimitiveRestartIndex(0xffffffff);
-		glEnable(GL_PRIMITIVE_RESTART);
-	}
-#endif
-
 	// enable shader
 	C4ShaderCall call(C4Application::Instance().pGL->GetSpriteShader(true, false, false));
 	// apply zoom and upload shader uniforms
@@ -1249,13 +1237,6 @@ void C4ParticleList::Draw(C4TargetFacet cgo, C4Object *obj)
 	}
 
 	accessMutex.Leave();
-
-#ifndef OC_PLATFORM_GLES
-	if (C4Application::Instance().pGL->IsGLES)
-		glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
-	else
-		glDisable(GL_PRIMITIVE_RESTART);
-#endif
 }
 
 void C4ParticleList::Clear()
@@ -1520,38 +1501,34 @@ void C4ParticleSystem::Create(C4ParticleDef *of_def, C4ParticleValueProvider &x,
 
 GLuint C4ParticleSystem::GetIBO(size_t forParticleAmount)
 {
-	PreparePrimitiveRestartIndices(forParticleAmount);
+	PrepareIndices(forParticleAmount);
 	return ibo;
 }
 
-void C4ParticleSystem::PreparePrimitiveRestartIndices(uint32_t forAmount)
+void C4ParticleSystem::PrepareIndices(size_t forAmount)
 {
 	if (ibo == 0) glGenBuffers(1, &ibo);
-	// Each particle has 4 vertices and one PRI.
-	const size_t neededEntryAmount = 5 * forAmount;
+	const size_t neededEntryAmount = IndicesPerParticle * forAmount;
 	const size_t neededIboSize = neededEntryAmount * sizeof(GLuint);
 	// Nothing to do?
 	if (ibo_size >= neededIboSize) return;
 
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
-
-	// prepare array with indices, separated by special primitive restart index
-	const uint32_t PRI = 0xffffffff;
-
+	// Two separate triangles per particle. A triangle strip with a primitive
+	// restart index would need GL state that differs between desktop GL,
+	// GLES 3 and WebGL 2; where it is not set, the strips of all particles
+	// are connected by long triangles to a vertex far outside the buffer.
 	std::vector<GLuint> ibo_data;
 	ibo_data.reserve(neededEntryAmount);
-
-	unsigned int index = 0;
-	for (unsigned int i = 0; i < neededEntryAmount; ++i)
+	for (size_t i = 0; i < forAmount; ++i)
 	{
-		if ((i+1) % 5 == 0)
-			ibo_data.push_back(PRI);
-		else
-			ibo_data.push_back(index++);
+		const GLuint first = static_cast<GLuint>(i * C4Particle::DrawingData::vertexCountPerParticle);
+		for (GLuint corner : { 0u, 1u, 2u, 2u, 1u, 3u })
+			ibo_data.push_back(first + corner);
 	}
 
-	ibo_size = neededEntryAmount * sizeof(GLuint);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, ibo_size, &ibo_data[0], GL_STATIC_DRAW);
+	ibo_size = neededIboSize;
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, ibo_size, ibo_data.data(), GL_STATIC_DRAW);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 #else

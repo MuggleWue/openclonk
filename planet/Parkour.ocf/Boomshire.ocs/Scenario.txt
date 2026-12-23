@@ -1,5 +1,5 @@
 [Head]
-Icon=17
+Icon=15
 Title=Boomshire
 Version=8,0
 Difficulty=50

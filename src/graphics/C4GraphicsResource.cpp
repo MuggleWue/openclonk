@@ -266,7 +266,7 @@ bool C4GraphicsResource::Init()
 	if (!LoadFile(fctCrew,        "Crew",         Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false; // (new format)
 	if (!LoadFile(fctWealth,      "Wealth",       Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false; // (new)
 	if (!LoadFile(fctPlayer,      "Player",       Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false; // (new format)
-	if (!LoadFile(fctRank,        "Rank",         Files, C4FCT_Height, C4FCT_Full, false, 0))             return false;
+	if (!LoadFile(fctRank,        "Rank",         Files, C4FCT_Height, C4FCT_Full, false, C4SF_MipMap, 3.0f)) return false; // (crew list)
 	if (!LoadFile(fctCaptain,     "Captain",      Files, C4FCT_Full,   C4FCT_Full, false, 0))             return false;
 	if (!LoadCursorGfx())                                                                                 return false;
 	if (!LoadFile(fctSelectMark,  "SelectMark",   Files, C4FCT_Height, C4FCT_Full, false, 0))             return false;
@@ -399,18 +399,18 @@ namespace
 	struct GUIScaleChoice
 	{
 		int iPrev;
-		GUIScaleChoice() : iPrev(C4Surface::PreferredScale)
+		explicit GUIScaleChoice(float fEnlarged = 1.0f) : iPrev(C4Surface::PreferredScale)
 		{
-			const float fScale = std::max(C4Application::Instance().GetUIScale(), C4Application::Instance().GetHUDScale());
+			const float fScale = fEnlarged * std::max(C4Application::Instance().GetUIScale(), C4Application::Instance().GetHUDScale());
 			C4Surface::PreferredScale = std::max(1, static_cast<int>(std::ceil(fScale - 0.01f)));
 		}
 		~GUIScaleChoice() { C4Surface::PreferredScale = iPrev; }
 	};
 }
 
-bool C4GraphicsResource::LoadFile(C4FacetID &fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt, int32_t iHgt, bool fNoWarnIfNotFound, int iFlags)
+bool C4GraphicsResource::LoadFile(C4FacetID &fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt, int32_t iHgt, bool fNoWarnIfNotFound, int iFlags, float fEnlarged)
 {
-	GUIScaleChoice scale_choice;
+	GUIScaleChoice scale_choice(fEnlarged);
 	std::string FileName; int32_t ID = 0;
 	C4Group *pGrp = FindSuitableFile(szName, rGfxSet, &FileName, &ID);
 	if (!pGrp)

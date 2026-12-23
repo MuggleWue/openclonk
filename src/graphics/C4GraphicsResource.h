@@ -121,7 +121,7 @@ public:
 	bool ReloadResolutionDependantFiles(); // reload any files that depend on the current resolution
 
 protected:
-	bool LoadFile(C4FacetID& fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt, int32_t iHgt, bool fNoWarnIfNotFound, int iFlags);
+	bool LoadFile(C4FacetID& fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt, int32_t iHgt, bool fNoWarnIfNotFound, int iFlags, float fEnlarged = 1.0f); // fEnlarged: how much larger than its own size the menus draw it
 	bool LoadFile(C4Surface& sfc, const char *szName, C4GroupSet &rGfxSet, int32_t &ridCurrSfc, int iFlags);
 	bool FindLoadRes(C4Group *pSecondFile, const char *szName);
 	bool LoadCursorGfx();

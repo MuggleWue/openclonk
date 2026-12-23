@@ -696,7 +696,7 @@ bool C4ScenarioListLoader::Scenario::LoadCustomPre(C4Group &rGrp)
 						std::string sAchievementFilename(C4CFN_Achievements);
 						ReplaceAll(sAchievementFilename, "*", achievement_gfx);
 						// look in scenario
-						if (!fctAchievements[nAchievements].Load(rGrp, sAchievementFilename.c_str(), C4FCT_Height, C4FCT_Full, false, true))
+						if (!fctAchievements[nAchievements].Load(rGrp, sAchievementFilename.c_str(), C4FCT_Height, C4FCT_Full, true, C4SF_MipMap))
 						{
 							// look in parent folder
 							const C4FacetSurface *fct = nullptr;

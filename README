@@ -166,7 +166,9 @@ installed version and what has changed in each version.
 Settings
 --------
 All settings are stored when the settings screen is closed and when a mobile
-system moves the app to the background. Unless a language is chosen in Settings >
+system moves the app to the background. Settings > Sound switches music and sounds on
+or off and sets their volume. On mobile systems, both pause while the app is in the
+background. Unless a language is chosen in Settings >
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
 left-handed players and turns the jump button off (while digging, the movement side

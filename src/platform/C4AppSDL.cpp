@@ -94,6 +94,18 @@ C4AbstractApp::C4AbstractApp():
 
 C4AbstractApp::~C4AbstractApp() = default;
 
+// Called while SDL adds the event. The regular event handling may be too late:
+// Android stops the main thread as soon as the app is in the background, but
+// OpenAL would keep playing in its own thread.
+static bool SDLCALL PauseSoundInBackground(void *, SDL_Event *event)
+{
+	if (event->type == SDL_EVENT_DID_ENTER_BACKGROUND)
+		C4Application::Instance().MusicSystem.SetDevicePaused(true);
+	else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
+		C4Application::Instance().MusicSystem.SetDevicePaused(false);
+	return true;
+}
+
 bool C4AbstractApp::Init(int argc, char * argv[])
 {
 	// Set locale
@@ -130,6 +142,8 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 		return false;
 	}
 
+	SDL_AddEventWatch(PauseSoundInBackground, nullptr);
+
 	//SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
 
 #ifdef __APPLE__
@@ -161,6 +175,7 @@ bool C4AbstractApp::Init(int argc, char * argv[])
 
 void C4AbstractApp::Clear()
 {
+	SDL_RemoveEventWatch(PauseSoundInBackground, nullptr);
 	SDL_Quit();
 }
 

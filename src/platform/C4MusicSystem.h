@@ -85,10 +85,14 @@ protected:
 private:
 	void *alcDevice{nullptr};
 	void *alcContext{nullptr};
+	bool device_paused{false};
+	void ApplyDevicePaused();
 	std::future<std::pair<void*, void*>> asyncMODInit;
 public:
 	void StartAsyncInitMOD();
 	void SelectContext();
+	// Silences music and sounds while a mobile app is in the background and lets them go on where they were
+	void SetDevicePaused(bool paused);
 #if AUDIO_TK == AUDIO_TK_OPENAL && !defined(COMPILED_AS_C4LIBRARY)
 	ALCcontext *GetContext() const { return static_cast<ALCcontext *>(alcContext); }
 	ALCdevice *GetDevice() const { return static_cast<ALCdevice *>(alcDevice); }

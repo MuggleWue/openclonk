@@ -118,6 +118,18 @@ The engine parses these in `C4Application::DoInit` into
 `<user-data-path>/tmp/`, and the configuration is `<user-data-path>/config`. Without these arguments the engine falls back to
 relative `user/` and `game/` directories (useful for command line tests).
 
+## Music and sounds
+
+OpenAL Soft (`libopenal.so`) plays music and sounds with OpenSL ES, which is part of
+all supported Android versions. It is a shared library because of its license, the LGPL.
+
+- `Music.ocg` is a folder in the game data, not a packed group: the engine keeps all
+  music of a packed group in memory, but reads files of a folder while it plays them.
+- In the background, SDL stops the main thread, but not the threads of OpenAL.
+  `PauseSoundInBackground` (`C4AppSDL.cpp`) therefore pauses the OpenAL device as soon as SDL reports
+  the change. It listens to SDL events that iOS sends, too, so future apps can share it.
+- The volume keys always change the media volume (`MainActivity`).
+
 ## Games in the same Wi-Fi
 
 `C4Network2Discover.cpp` finds games in the local network with IPv6 multicast and
@@ -191,7 +203,7 @@ hand-drawn `drawable/ic_launcher_monochrome.xml`.
 That is all. The first build takes roughly 30–60 minutes and automatically:
 
 - cross-builds all native dependencies (zlib, libpng, libjpeg-turbo,
-  freetype, harfbuzz, OpenSSL, curl, SDL3) for `arm64-v8a` and `x86_64`
+  freetype, harfbuzz, OpenSSL, curl, SDL3, ogg, vorbis, OpenAL Soft) for `arm64-v8a` and `x86_64`
   into `android/build/android-deps` (`checkOpenClonkConfig` triggers
   `tools/android/build_dependencies.sh`; validated with NDK r28,
   incremental via stamps),
@@ -288,9 +300,9 @@ tools/android/build_dependencies.sh
   GPUs, shader compilation, multisampling fallbacks in `C4WindowSDL.cpp`,
   asset extraction, and the conservative GLES code paths (GPU skinning
   without base-vertex drawing) during real playtests.
-- **Audio**: first builds use `Audio_TK=none`. OpenAL Soft supports Android
-  (AAudio/OpenSL ES); wiring it up includes `C4MusicSystem.cpp` lifecycle on
-  pause/resume.
+- **Audio**: check on real devices that music and sounds do not stutter, and that they
+  follow headphones and Bluetooth devices. The game does not ask for the audio focus, so
+  music of other apps keeps playing next to it.
 - **Lifecycle**: pause/resume on app backgrounding
   (SDL sends `SDL_EVENT_WILL_ENTER_BACKGROUND` / `SDL_EVENT_DID_ENTER_FOREGROUND`),
   GL context loss on backgrounding, and clean shutdown need handling and
@@ -304,8 +316,8 @@ tools/android/build_dependencies.sh
   open.
 - **Game data**: the asset zip has the groups of the Web port and the scenario
   folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
-  `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option
-  `--include-music`). The debug APK is about 107 MB; downloadable content needs
+  `tools/android/pack_game_data.py`). Music takes about 33 MB of it (option
+  `--no-music` leaves it out). The debug APK is about 145 MB; downloadable content needs
   a strategy.
 - **Touch controls UX**: evaluate the gestures with playtests on real devices.
 - **Store packaging**: signing, versioning, Play Store requirements.
@@ -321,7 +333,8 @@ the engine, too, but the app shells need permission for it: iOS/iPadOS the entit
 `com.apple.developer.networking.multicast` (Apple has to approve it) and
 `NSLocalNetworkUsageDescription`
 ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
-SailfishOS the Sailjail permission `Internet`. For the player picture, `C4ImagePicker`
+SailfishOS the Sailjail permission `Internet`. Sound needs OpenAL Soft on both
+(on SailfishOS with the Sailjail permission `Audio`). For the player picture, `C4ImagePicker`
 needs one more implementation each: `PHPickerViewController` on iOS/iPadOS (no
 permission needed) and `ImagePickerPage` of `Sailfish.Pickers` on SailfishOS (Sailjail
 permission `Pictures`); moving and cropping the picture is part of the engine. The shared engine menu design is already

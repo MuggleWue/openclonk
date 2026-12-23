@@ -212,8 +212,13 @@ tools/android/build_dependencies.sh
   (SDL sends `SDL_EVENT_WILL_ENTER_BACKGROUND` / `SDL_EVENT_DID_ENTER_FOREGROUND`),
   GL context loss on backgrounding, and clean shutdown need handling and
   testing. Multiplayer sessions must disconnect or resync on backgrounding.
-- **Text input**: SDL text input drives the Android soft keyboard; verify
-  `UpdateTextInput()` behavior with the on-screen keyboard.
+- **Text input**: the engine passes the position of the focused text field to
+  SDL, and `windowSoftInputMode="adjustPan"` lets Android move the picture up
+  until the field is above the soft keyboard. Verify on a device that the
+  keyboard opens only after a tap on a field, that the field stays visible and
+  that the back button closes the keyboard for good. On a desktop, the `gui`
+  command of `tools/oc_ctl.py` reports `text_input` while a keyboard would be
+  open.
 - **Game data**: the asset zip has the groups of the Web port and the scenario
   folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
   `tools/android/pack_game_data.py`). Music is left out (about 33 MB more, option

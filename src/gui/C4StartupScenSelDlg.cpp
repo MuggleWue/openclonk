@@ -33,6 +33,7 @@
 #include "gui/C4MouseControl.h"
 #include "gui/C4StartupMainDlg.h"
 #include "gui/C4StartupNetDlg.h"
+#include "gui/C4StartupRail.h"
 #include "network/C4Network2Dialogs.h"
 
 // singleton
@@ -1090,7 +1091,10 @@ bool C4ScenarioListLoader::RegularFolder::LoadCustom(C4Group &rGrp, bool fNameLo
 {
 	// default icon fallback
 	if (!fIconLoaded)
-		fctIcon.Set(C4Startup::Get()->Graphics.fctScenSelIcons.GetSection(C4StartupScenSel_DefaultIcon_WinFolder));
+	{
+		iIconIndex = C4StartupScenSel_DefaultIcon_WinFolder;
+		fctIcon.Set(C4Startup::Get()->Graphics.fctScenSelIcons.GetSection(iIconIndex));
+	}
 	// folder index
 	iFolderIndex = C4F.Head.Index;
 	return true;
@@ -1309,6 +1313,49 @@ const uint32_t ClrScenarioItem   = 0xff000000,
                                                          ClrScenarioItemDisabled = 0x7f000000;
 
 // ------------------------------------------------
+// --- C4StartupScenarioIcon
+
+void C4StartupScenarioIcon::DrawElement(C4TargetFacet &cgo)
+{
+	using namespace C4GUI;
+	if (!fScenario || !MenuDesign::IsEnabled(this))
+	{
+		Icon::DrawElement(cgo);
+		return;
+	}
+	const float size = std::min(rcBounds.Wdt, rcBounds.Hgt), margin = size * 0.06f, tile = size - 2 * margin;
+	const float x = cgo.TargetX + rcBounds.x + (rcBounds.Wdt - tile) / 2, y = cgo.TargetY + rcBounds.y + (rcBounds.Hgt - tile) / 2;
+	MenuDesign::DrawInset(cgo.Surface, x, y, tile, tile, MenuDesign::ButtonSecondary, MenuDesign::SpecularSoft, tile * 0.26f);
+	const auto symbol = [&](StartupSymbol::Type type)
+	{
+		StartupSymbol::Draw(cgo.Surface, type, x + tile * 0.22f, y + tile * 0.22f, tile * 0.56f, MenuDesign::Accent);
+	};
+	switch (iScenarioIndex)
+	{
+	case C4StartupScenSel_DefaultIcon_Folder:
+	case C4StartupScenSel_DefaultIcon_WinFolder:
+		symbol(StartupSymbol::Folder);
+		return;
+	case C4StartupScenSel_DefaultIcon_Book:
+		symbol(StartupSymbol::Book);
+		return;
+	case C4StartupScenSel_DefaultIcon_SavegamesFolder:
+		symbol(StartupSymbol::Save);
+		return;
+	}
+	if (Inside<int32_t>(iScenarioIndex, C4StartupScenSel_DefaultIcon_FirstNumber, C4StartupScenSel_DefaultIcon_LastNumber))
+	{
+		const std::string number = std::to_string(iScenarioIndex - C4StartupScenSel_DefaultIcon_FirstNumber + 1);
+		CStdFont &font = C4Application::Instance().GraphicsResource.CaptionFont;
+		const float zoom = tile * 0.62f / font.GetFontHeight();
+		C4Application::Instance().pDraw->TextOut(number.c_str(), font, zoom, cgo.Surface, x + tile / 2, y + (tile - font.GetFontHeight() * zoom) / 2, MenuDesign::Accent, ACenter);
+		return;
+	}
+	C4Facet area(cgo.Surface, x + tile * 0.12f, y + tile * 0.12f, tile * 0.76f, tile * 0.76f);
+	Facet.Draw(area, true);
+}
+
+// ------------------------------------------------
 // --- C4StartupScenSelDlg::ScenListItem
 C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4ScenarioListLoader::Entry *pForEntry, C4GUI::Element *pInsertBeforeElement)
 		: pIcon(nullptr), pNameLabel(nullptr), pScenListEntry(pForEntry)
@@ -1321,8 +1368,9 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	int32_t iHeight = rUseFont.GetLineHeight() + 2 * IconLabelSpacing;
 	if (C4GUI::MenuDesign::IsCompact()) iHeight = std::max<int32_t>(iHeight, C4GUI::MenuDesign::TouchTargetHeight());
 	// create subcomponents
-	pIcon = new C4GUI::Picture(C4Rect(0, 0, iHeight, iHeight), true);
-	pIcon->SetFacet(pScenListEntry->GetIconFacet());
+	auto *pScenarioIcon = new C4StartupScenarioIcon(C4Rect(0, 0, iHeight, iHeight), C4GUI::Ico_None);
+	pScenarioIcon->SetScenario(pScenListEntry->GetIconFacet(), pScenListEntry->GetIconIndex());
+	pIcon = pScenarioIcon;
 	pNameLabel = new C4GUI::Label(pScenListEntry->GetName().c_str(), iHeight + 4 * IconLabelSpacing, (iHeight - rUseFont.GetFontHeight()) / 2, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
 	// achievement components
 	for (int32_t i=0; i<C4StartupScenSel_MaxAchievements; ++i)

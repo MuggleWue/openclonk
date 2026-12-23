@@ -1217,12 +1217,17 @@ namespace C4GUI
 		return pActiveDlg->CharIn(c) || fResult;
 	}
 
-	bool Screen::WantsTextInput()
+	Control *Screen::GetTextInputControl()
 	{
-		if (!HasKeyboardFocus()) return false;
-		if (pContext) return false;
-		if (!pActiveDlg || !pActiveDlg->IsVisible()) return false;
-		return pActiveDlg->WantsTextInput();
+		if (!HasKeyboardFocus()) return nullptr;
+		if (pContext) return nullptr;
+		if (!pActiveDlg || !pActiveDlg->IsVisible()) return nullptr;
+		return pActiveDlg->GetTextInputControl();
+	}
+
+	void Screen::LeaveTextInput()
+	{
+		if (GetTextInputControl()) pActiveDlg->SetFocus(nullptr, false);
 	}
 
 	void Screen::MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP)

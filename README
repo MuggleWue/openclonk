@@ -90,7 +90,9 @@ floating shapes, specular edges and clear focus states. The persistent HUD
 remains a separate content layer. See docs/menu-design.md for the cross-platform
 rules, accessibility requirements and Apple research sources; Android-specific
 integration is documented in docs/android/menu-design.md. Compact phone layouts
-use orientation-aware grouping, scrolling and large touch targets. New
+use orientation-aware grouping, scrolling and large touch targets. The on-screen
+keyboard opens only when a text field is tapped, and the field stays visible
+above it. New
 configurations use the bundled, SIL OFL-licensed Inter font for clear small-screen
 text; native Android screens also use Inter Bold. Endeavour and custom font
 choices remain available. Release notes are available through Settings > News

@@ -23,6 +23,7 @@
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4StartupRail.h"
 
 namespace C4GUI
 {
@@ -448,6 +449,18 @@ namespace C4GUI
 	{
 		// load icon
 		SetFacet(GetIconFacet(icoNewIconIndex));
+		iIcon = icoNewIconIndex;
+	}
+
+	void Icon::DrawElement(C4TargetFacet &cgo)
+	{
+		if (iIcon >= 0 && StartupSymbol::HasSymbol(iIcon) && MenuDesign::IsEnabled(this))
+		{
+			const float size = std::min(rcBounds.Wdt, rcBounds.Hgt) * 0.86f;
+			StartupSymbol::DrawIcon(cgo.Surface, iIcon, cgo.TargetX + rcBounds.x + (rcBounds.Wdt - size) / 2, cgo.TargetY + rcBounds.y + (rcBounds.Hgt - size) / 2, size);
+			return;
+		}
+		Picture::DrawElement(cgo);
 	}
 
 	C4Facet Icon::GetIconFacet(Icons icoIconIndex)

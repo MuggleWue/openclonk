@@ -24,6 +24,7 @@
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4StartupRail.h"
 
 namespace C4GUI
 {
@@ -234,9 +235,10 @@ namespace C4GUI
 			DrawFormCross(cgo.Surface, x0, y0, rcBounds.Hgt, MenuDesign::TextPrimary);
 			return;
 		}
+		const bool fSymbol = fModern && StartupSymbol::HasSymbol(iIcon);
 		if (fModern)
 			MenuDesign::DrawPanel(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt,
-			                      fDown || fHighlight ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+			                      fDown || fHighlight || StartupSymbol::IsSwitchedOn(iIcon) ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
 			                      fHighlighted ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
 		// draw selection highlight
 		if (!fModern && fEnabled) if (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
@@ -260,20 +262,29 @@ namespace C4GUI
 		if (fModern && rcBounds.Wdt >= 2 * rcBounds.Hgt)
 		{
 			// wide button: icon and caption side by side
-			const int32_t icon_hgt = rcBounds.Hgt - 8;
-			const int32_t icon_size = fctIcon.Wdt > fctIcon.Hgt && fctIcon.Hgt ? std::min<int32_t>(icon_hgt * fctIcon.Wdt / fctIcon.Hgt, rcBounds.Wdt / 2) : icon_hgt;
+			const int32_t icon_hgt = fSymbol ? rcBounds.Hgt * 11 / 20 : rcBounds.Hgt - 8;
+			const int32_t icon_size = fSymbol ? icon_hgt : fctIcon.Wdt > fctIcon.Hgt && fctIcon.Hgt ? std::min<int32_t>(icon_hgt * fctIcon.Wdt / fctIcon.Hgt, rcBounds.Wdt / 2) : icon_hgt;
 			CStdFont &font = pCustomFont ? *pCustomFont : C4Application::Instance().GraphicsResource.TextFont;
 			const int32_t text_wdt = sText.empty() ? 0 : font.GetTextWidth(sText.c_str(), true), room = rcBounds.Wdt - icon_size - 18;
 			const float zoom = text_wdt > room ? std::max(0.65f, float(room) / text_wdt) : 1.0f;
 			const float shown_wdt = text_wdt ? text_wdt * zoom + 6 : 0;
 			const float x = x0 + (rcBounds.Wdt - icon_size - shown_wdt) / 2;
-			fctIcon.DrawX(cgo.Surface, x, y0 + 4, icon_size, icon_hgt);
+			if (fSymbol)
+				StartupSymbol::DrawIcon(cgo.Surface, iIcon, x, y0 + (rcBounds.Hgt - icon_hgt) / 2.0f, icon_size, fEnabled);
+			else
+				fctIcon.DrawX(cgo.Surface, x, y0 + 4, icon_size, icon_hgt);
 			if (text_wdt)
 				C4Application::Instance().pDraw->TextOut(sText.c_str(), font, zoom, cgo.Surface, x + icon_size + 6, y0 + (rcBounds.Hgt - font.GetFontHeight() * zoom) / 2,
 				                                         fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary, ALeft, true);
 			return;
 		}
-		fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
+		if (fSymbol)
+		{
+			const float size = std::min(rcBounds.Wdt, rcBounds.Hgt) * 0.5f;
+			StartupSymbol::DrawIcon(cgo.Surface, iIcon, x0 + (rcBounds.Wdt - size) / 2, y0 + (rcBounds.Hgt - size) / 2, size, fEnabled);
+		}
+		else
+			fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
 		// "button" down?
 		if (!fModern && fEnabled) if (fDown || fHighlight)
 			{

@@ -319,7 +319,7 @@ namespace C4GameLobby
 			checkReady->SetToolTip(LoadResStr("IDS_DLGTIP_READY"));
 		}
 		// set initial focus
-		SetFocus(pEdt, false);
+		if (!C4GUI::MenuDesign::IsTouch()) SetFocus(pEdt, false); // would open the on-screen keyboard
 
 		// stuff
 		eCountdownState = CDS_None;

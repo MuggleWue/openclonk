@@ -73,6 +73,10 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 
 - **Main and startup menus:** keep the OpenClonk background and logo. Navigation belongs to the rail; dialogs do not add their own row of navigation buttons.
 - **Scenario, network, player, mods and settings:** use Regular/Strong surfaces for lists and forms, clear selected rows, readable descriptions and large open/join/save actions. No parchment pages or high-contrast white pages inside the menu layer.
+- **Symbols:** menus use the line symbols of `StartupSymbol` (`src/gui/C4StartupRail.cpp`) instead of painted icons. Icons and icon buttons with a standard icon that has a symbol show it automatically inside menus. An option that is switched on has the Selection background; one that is switched off is dimmed and crossed out, so the state does not depend on color alone.
+- **Scenario lists:** every entry has a tile. Folders, books, saved games and numbers are symbols in Accent; the artwork of a scenario is shown unchanged on the tile.
+- **Network state:** a turning globe with a light running around it means searching or connecting, a globe with a small cross means no connection.
+- **Text input on touch devices:** no text field has the focus when a screen opens. The on-screen keyboard opens only when a field is tapped, and the field must stay visible above it (`C4AbstractApp::UpdateTextInput`). When the player closes the keyboard, the field loses the focus.
 - **Context menus and drop-downs:** use a floating Strong panel, rounded selection and a visible focus state. Keep submenu arrows and icons legible.
 - **Lists and scrolling:** keep row separators subtle and use a thin rounded thumb without arrows for menu scrollbars.
 - **Ingame player/object menus:** use the same panel, selection and text tokens as startup menus without changing menu commands, synchronization or multiplayer behavior.

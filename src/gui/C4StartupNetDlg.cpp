@@ -39,7 +39,7 @@ C4StartupNetListEntry::C4StartupNetListEntry(C4GUI::ListBox *pForListBox, C4GUI:
 	// add icons - normal icons use small size, only animated netgetref uses full size
 	rctIconLarge.Set(0, 0, iHeight, iHeight);
 	int32_t iSmallIcon = iHeight * 2 / 3; rctIconSmall.Set((iHeight - iSmallIcon)/2, (iHeight - iSmallIcon)/2, iSmallIcon, iSmallIcon);
-	pIcon = new C4GUI::Icon(rctIconSmall, C4GUI::Ico_Host);
+	pIcon = new C4StartupScenarioIcon(rctIconSmall, C4GUI::Ico_Host);
 	AddElement(pIcon);
 	SetBounds(pIcon->GetBounds());
 	// add to listbox (will get resized horizontally and moved)
@@ -132,9 +132,7 @@ void C4StartupNetListEntry::SetRefQuery(const char *szAddress, enum QueryType eQ
 	// safety: clear previous
 	ClearRef();
 	// setup layout
-	const_cast<C4Facet &>(reinterpret_cast<const C4Facet &>(pIcon->GetFacet()))
-	  = (const C4Facet &) C4Startup::Get()->Graphics.fctNetGetRef;
-	pIcon->SetAnimated(true, 1);
+	pIcon->SetIcon(C4GUI::Ico_NetWait);
 	pIcon->SetBounds(rctIconLarge);
 	// init a new ref client to query
 	sRefClientAddress = szAddress ? szAddress : "";
@@ -188,8 +186,7 @@ bool C4StartupNetListEntry::Execute()
 			{
 				fError = false;
 				sError.clear();
-				pIcon->SetFacet(C4Startup::Get()->Graphics.fctNetGetRef);
-				pIcon->SetAnimated(true, 1);
+				pIcon->SetIcon(C4GUI::Ico_NetWait);
 				pIcon->SetBounds(rctIconLarge);
 				sInfoText[1] = LoadResStr("IDS_NET_INFOQUERY");
 				iTimeout = 0;
@@ -228,7 +225,8 @@ bool C4StartupNetListEntry::OnReference()
 		return true;
 	}
 	// Ref getting done!
-	pIcon->SetAnimated(false, 1);
+	pIcon->SetIcon(C4GUI::Ico_Ex_InternetOn);
+	pIcon->SetBounds(rctIconSmall);
 	// Get reference information from client
 	std::vector<std::unique_ptr<C4Network2Reference>> NewRefs;
 	if (!pRefClient->GetReferences(NewRefs))
@@ -318,6 +316,8 @@ void C4StartupNetListEntry::UpdateEntrySize()
 	if(fVisible) {
 		// restack all labels by their size
 		int32_t iLblCnt = (fIsSmall ? 2 : InfoLabelCount), iY=1;
+		// a small entry is as high as its icon, with the text in the middle
+		if (fIsSmall) iY = std::max(1, (rctIconLarge.Hgt - pInfoLbl[0]->GetBounds().Hgt - pInfoLbl[1]->GetBounds().Hgt - 2) / 2);
 		for (int i=0; i<iLblCnt; ++i)
 		{
 			C4Rect rcBounds = pInfoLbl[i]->GetBounds();
@@ -326,7 +326,7 @@ void C4StartupNetListEntry::UpdateEntrySize()
 		pInfoLbl[i]->SetBounds(rcBounds);
 		}
 		// resize this control
-		GetBounds().Hgt = iY-1;
+		GetBounds().Hgt = std::max(iY-1, rctIconLarge.Hgt);
 	} else GetBounds().Hgt = 0;
 	UpdateSize();
 }
@@ -391,8 +391,7 @@ void C4StartupNetListEntry::SetReference(std::unique_ptr<C4Network2Reference> pN
 	pRef = std::move(pNewRef);
 	int32_t iIcon = pRef->getIcon();
 	if (!Inside<int32_t>(iIcon, 0, C4StartupScenSel_IconCount-1)) iIcon = C4StartupScenSel_DefaultIcon_Scenario;
-	pIcon->SetFacet(C4Startup::Get()->Graphics.fctScenSelIcons.GetPhase(iIcon));
-	pIcon->SetAnimated(false, 0);
+	pIcon->SetScenario(C4Startup::Get()->Graphics.fctScenSelIcons.GetPhase(iIcon), iIcon);
 	pIcon->SetBounds(rctIconSmall);
 	int32_t iPlrCnt = pRef->isEditor() ? pRef->Parameters.PlayerInfos.GetActivePlayerCount(false) : pRef->Parameters.Clients.getClientCnt();
 	C4Client *pHost = pRef->Parameters.Clients.getHost();
@@ -478,8 +477,7 @@ void C4StartupNetListEntry::SetError(const char *szErrorText, TimeoutType eTimeo
 	for (int i=2; i<InfoLabelCount; ++i) sInfoText[i].clear();
 	InvalidateStatusIcons();
 	UpdateSmallState(); UpdateText();
-	pIcon->SetIcon(C4GUI::Ico_Close);
-	pIcon->SetAnimated(false, 0);
+	pIcon->SetIcon(C4GUI::Ico_Disconnect);
 	pIcon->SetBounds(rctIconSmall);
 	SetTimeout(eTimeout);
 }
@@ -1051,6 +1049,12 @@ void C4StartupNetDlg::UpdateDlgMode()
 	btnRecord->SetVisibility(eMode == SNDM_GameList);
 	btnJoin->SetVisibility(eMode == SNDM_GameList);
 	btnRefresh->SetVisibility(eMode == SNDM_GameList);
+	// mark the page that is shown
+	if (btnChat)
+	{
+		btnGameList->SetHighlight(eMode == SNDM_GameList);
+		btnChat->SetHighlight(eMode == SNDM_Chat);
+	}
 	// focus update
 	if (!GetFocus()) SetFocus(GetDlgModeFocusControl(), false);
 }

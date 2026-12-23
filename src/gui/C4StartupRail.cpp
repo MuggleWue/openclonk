@@ -170,7 +170,222 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.14f, 0.86f, 0.24f, 0.62f); line(0.24f, 0.62f, 0.74f, 0.12f); line(0.74f, 0.12f, 0.88f, 0.26f);
 		line(0.88f, 0.26f, 0.38f, 0.76f); line(0.38f, 0.76f, 0.14f, 0.86f);
 		break;
+	case Record:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
+		dot(0.5f, 0.5f, 0.22f);
+		break;
+	case Games:
+		// gamepad
+		line(0.28f, 0.24f, 0.72f, 0.24f);
+		arc(0.28f, 0.48f, 0.24f, pi * 0.75f, pi * 1.5f); arc(0.72f, 0.48f, 0.24f, -pi * 0.5f, pi * 0.25f);
+		line(0.11f, 0.65f, 0.08f, 0.72f); line(0.89f, 0.65f, 0.92f, 0.72f);
+		arc(0.17f, 0.74f, 0.09f, pi * 0.25f, pi * 1.1f); arc(0.83f, 0.74f, 0.09f, -pi * 0.1f, pi * 0.75f);
+		line(0.235f, 0.8f, 0.37f, 0.66f); line(0.765f, 0.8f, 0.63f, 0.66f); line(0.37f, 0.66f, 0.63f, 0.66f);
+		line(0.2f, 0.45f, 0.4f, 0.45f); line(0.3f, 0.35f, 0.3f, 0.55f);
+		dot(0.64f, 0.51f, 0.05f); dot(0.76f, 0.39f, 0.05f);
+		break;
+	case Chat:
+	case Comment:
+		// speech bubble
+		line(0.24f, 0.14f, 0.76f, 0.14f); line(0.92f, 0.3f, 0.92f, 0.54f); line(0.76f, 0.7f, 0.46f, 0.7f); line(0.08f, 0.54f, 0.08f, 0.3f);
+		arc(0.24f, 0.3f, 0.16f, pi, pi * 1.5f); arc(0.76f, 0.3f, 0.16f, -pi * 0.5f, 0);
+		arc(0.76f, 0.54f, 0.16f, 0, pi * 0.5f); arc(0.24f, 0.54f, 0.16f, pi * 0.5f, pi);
+		line(0.46f, 0.7f, 0.26f, 0.88f); line(0.26f, 0.88f, 0.26f, 0.7f);
+		if (type == Chat)
+			for (int i = -1; i <= 1; ++i) dot(0.5f + 0.19f * i, 0.42f, 0.055f);
+		else
+		{
+			line(0.28f, 0.34f, 0.72f, 0.34f); line(0.28f, 0.5f, 0.56f, 0.5f);
+		}
+		break;
+	case League:
+		// cup
+		line(0.28f, 0.1f, 0.72f, 0.1f); line(0.28f, 0.1f, 0.28f, 0.36f); line(0.72f, 0.1f, 0.72f, 0.36f);
+		arc(0.5f, 0.36f, 0.22f, 0, pi);
+		line(0.28f, 0.2f, 0.1f, 0.2f); arc(0.28f, 0.2f, 0.18f, pi * 0.5f, pi);
+		line(0.72f, 0.2f, 0.9f, 0.2f); arc(0.72f, 0.2f, 0.18f, 0, pi * 0.5f);
+		line(0.5f, 0.58f, 0.5f, 0.88f); line(0.3f, 0.88f, 0.7f, 0.88f);
+		break;
+	case Lock:
+	case Unlock:
+		line(0.18f, 0.46f, 0.82f, 0.46f); line(0.82f, 0.46f, 0.82f, 0.9f); line(0.82f, 0.9f, 0.18f, 0.9f); line(0.18f, 0.9f, 0.18f, 0.46f);
+		line(0.3f, 0.46f, 0.3f, 0.3f); arc(0.5f, 0.3f, 0.2f, pi, 2 * pi);
+		if (type == Lock) line(0.7f, 0.3f, 0.7f, 0.46f);
+		dot(0.5f, 0.68f, 0.07f);
+		break;
+	case Update:
+		line(0.5f, 0.08f, 0.5f, 0.62f); line(0.28f, 0.42f, 0.5f, 0.64f); line(0.72f, 0.42f, 0.5f, 0.64f);
+		line(0.12f, 0.66f, 0.12f, 0.88f); line(0.12f, 0.88f, 0.88f, 0.88f); line(0.88f, 0.88f, 0.88f, 0.66f);
+		break;
+	case Clock:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi);
+		line(0.5f, 0.24f, 0.5f, 0.52f); line(0.5f, 0.52f, 0.68f, 0.62f);
+		break;
+	case Join:
+		// arrow into a door
+		line(0.5f, 0.1f, 0.88f, 0.1f); line(0.88f, 0.1f, 0.88f, 0.9f); line(0.88f, 0.9f, 0.5f, 0.9f);
+		line(0.08f, 0.5f, 0.62f, 0.5f); line(0.42f, 0.3f, 0.62f, 0.5f); line(0.42f, 0.7f, 0.62f, 0.5f);
+		break;
+	case Star:
+		for (int i = 0; i < 10; ++i)
+		{
+			const float a = -pi / 2 + pi * i / 5, b = a + pi / 5;
+			const float ra = i % 2 ? 0.2f : 0.45f, rb = i % 2 ? 0.45f : 0.2f;
+			line(0.5f + ra * std::cos(a), 0.53f + ra * std::sin(a), 0.5f + rb * std::cos(b), 0.53f + rb * std::sin(b));
+		}
+		break;
+	case Folder:
+		line(0.08f, 0.24f, 0.08f, 0.76f); line(0.92f, 0.38f, 0.92f, 0.76f);
+		arc(0.16f, 0.76f, 0.08f, pi * 0.5f, pi); arc(0.84f, 0.76f, 0.08f, 0, pi * 0.5f); line(0.16f, 0.84f, 0.84f, 0.84f);
+		arc(0.16f, 0.24f, 0.08f, pi, pi * 1.5f); line(0.16f, 0.16f, 0.38f, 0.16f); line(0.38f, 0.16f, 0.48f, 0.3f);
+		line(0.48f, 0.3f, 0.84f, 0.3f); arc(0.84f, 0.38f, 0.08f, -pi * 0.5f, 0);
+		line(0.08f, 0.46f, 0.92f, 0.46f);
+		break;
+	case Book:
+		line(0.5f, 0.24f, 0.5f, 0.86f);
+		for (int side = -1; side <= 1; side += 2)
+		{
+			line(0.5f, 0.24f, 0.5f + side * 0.14f, 0.16f); line(0.5f + side * 0.14f, 0.16f, 0.5f + side * 0.42f, 0.16f);
+			line(0.5f + side * 0.42f, 0.16f, 0.5f + side * 0.42f, 0.78f);
+			line(0.5f + side * 0.42f, 0.78f, 0.5f + side * 0.14f, 0.78f); line(0.5f + side * 0.14f, 0.78f, 0.5f, 0.86f);
+		}
+		break;
+	case Save:
+		line(0.12f, 0.12f, 0.7f, 0.12f); line(0.7f, 0.12f, 0.88f, 0.3f); line(0.88f, 0.3f, 0.88f, 0.88f); line(0.88f, 0.88f, 0.12f, 0.88f); line(0.12f, 0.88f, 0.12f, 0.12f);
+		line(0.32f, 0.12f, 0.32f, 0.34f); line(0.32f, 0.34f, 0.62f, 0.34f); line(0.62f, 0.34f, 0.62f, 0.12f);
+		line(0.28f, 0.88f, 0.28f, 0.58f); line(0.28f, 0.58f, 0.72f, 0.58f); line(0.72f, 0.58f, 0.72f, 0.88f);
+		break;
+	case Warning:
+		line(0.5f, 0.1f, 0.94f, 0.86f); line(0.94f, 0.86f, 0.06f, 0.86f); line(0.06f, 0.86f, 0.5f, 0.1f);
+		line(0.5f, 0.38f, 0.5f, 0.6f);
+		dot(0.5f, 0.73f, 0.05f);
+		break;
 	}
+}
+
+namespace
+{
+const uint32_t ErrorColor = 0xffff8a80;
+
+// Globe seen from the side; turn moves the meridians, 0 to 1 is the way from one to the next
+void DrawGlobe(C4Surface *sfc, float cx, float cy, float r, float turn, float w, uint32_t clr)
+{
+	const float pi = float(M_PI);
+	const int segments = 28, meridians = 3;
+	for (int i = 0; i < segments; ++i)
+	{
+		const float a = 2 * pi * i / segments, b = 2 * pi * (i + 1) / segments;
+		C4GUI::DrawFormStroke(sfc, cx + r * std::cos(a), cy + r * std::sin(a), cx + r * std::cos(b), cy + r * std::sin(b), w, clr);
+	}
+	C4GUI::DrawFormStroke(sfc, cx - r, cy, cx + r, cy, w, clr);
+	for (int m = 0; m < meridians; ++m)
+	{
+		const float side = std::sin(((m + turn) / meridians - 0.5f) * pi);
+		for (int i = 0; i < segments / 2; ++i)
+		{
+			const float a = -pi / 2 + 2 * pi * i / segments, b = -pi / 2 + 2 * pi * (i + 1) / segments;
+			C4GUI::DrawFormStroke(sfc, cx + side * r * std::cos(a), cy + r * std::sin(a), cx + side * r * std::cos(b), cy + r * std::sin(b), w, clr);
+		}
+	}
+}
+}
+
+void StartupSymbol::DrawSearching(C4Surface *sfc, float x, float y, float size)
+{
+	const float pi = float(M_PI), cx = x + size / 2, cy = y + size / 2, w = std::max(1.5f, size * 0.06f);
+	// by time, so the speed does not depend on the frame rate
+	const uint32_t now = C4TimeMilliseconds::Now().AsInt();
+	DrawGlobe(sfc, cx, cy, size * 0.3f, (now % 1200) / 1200.0f, std::max(1.0f, w * 0.7f), C4GUI::MenuDesign::TextSecondary);
+	const float head = 2 * pi * (now % 1400) / 1400.0f, r = size * 0.45f, r1 = r - w / 2, r2 = r + w / 2;
+	const int segments = 28;
+	for (int i = 0; i < segments; ++i)
+	{
+		// the tail fades out
+		const float a = head - pi * 1.4f * (segments - i) / segments, b = head - pi * 1.4f * (segments - i - 1) / segments;
+		const uint32_t rgb = C4GUI::MenuDesign::TextPrimary & 0xffffff;
+		const uint32_t clr_a = (uint32_t(255 * i / segments) << 24) | rgb, clr_b = (uint32_t(255 * (i + 1) / segments) << 24) | rgb;
+		float vtx[8] = { cx + r1 * std::cos(a), cy + r1 * std::sin(a), cx + r2 * std::cos(a), cy + r2 * std::sin(a),
+		                 cx + r2 * std::cos(b), cy + r2 * std::sin(b), cx + r1 * std::cos(b), cy + r1 * std::sin(b) };
+		C4Application::Instance().pDraw->DrawQuadDw(sfc, vtx, clr_a, clr_a, clr_b, clr_b, nullptr);
+	}
+	C4GUI::DrawFormDot(sfc, cx + r * std::cos(head), cy + r * std::sin(head), w, 0xffffffff);
+}
+
+void StartupSymbol::DrawNoConnection(C4Surface *sfc, float x, float y, float size)
+{
+	DrawGlobe(sfc, x + size * 0.46f, y + size * 0.46f, size * 0.38f, 0.5f, std::max(1.0f, size * 0.05f), C4GUI::MenuDesign::TextSecondary);
+	const float r = size * 0.22f, cx = x + size - r, cy = y + size - r, a = r * 0.4f, w = std::max(1.5f, size * 0.07f);
+	C4GUI::DrawFormDot(sfc, cx, cy, r, ErrorColor);
+	C4GUI::DrawFormStroke(sfc, cx - a, cy - a, cx + a, cy + a, w, 0xff2a1518);
+	C4GUI::DrawFormStroke(sfc, cx + a, cy - a, cx - a, cy + a, w, 0xff2a1518);
+}
+
+namespace
+{
+struct IconSymbol
+{
+	int32_t icon;
+	StartupSymbol::Type symbol;
+	enum State { Plain, On, Off } state;
+};
+
+const IconSymbol icon_symbols[] =
+{
+	{ C4GUI::Ico_Ex_RecordOn,      StartupSymbol::Record,   IconSymbol::On },
+	{ C4GUI::Ico_Ex_RecordOff,     StartupSymbol::Record,   IconSymbol::Off },
+	{ C4GUI::Ico_Ex_InternetOn,    StartupSymbol::Network,  IconSymbol::On },
+	{ C4GUI::Ico_Ex_InternetOff,   StartupSymbol::Network,  IconSymbol::Off },
+	{ C4GUI::Ico_Ex_LeagueOn,      StartupSymbol::League,   IconSymbol::On },
+	{ C4GUI::Ico_Ex_LeagueOff,     StartupSymbol::League,   IconSymbol::Off },
+	{ C4GUI::Ico_Ex_Locked,        StartupSymbol::Lock,     IconSymbol::On },
+	{ C4GUI::Ico_Ex_Unlocked,      StartupSymbol::Unlock,   IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_League,        StartupSymbol::League,   IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_LockedFrontal, StartupSymbol::Lock,     IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_Update,        StartupSymbol::Update,   IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_Chat,          StartupSymbol::Chat,     IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_Comment,       StartupSymbol::Comment,  IconSymbol::Plain },
+	{ C4GUI::Ico_Ex_GameList,      StartupSymbol::Games,    IconSymbol::Plain },
+	{ C4GUI::Ico_Lobby,            StartupSymbol::Clock,    IconSymbol::Plain },
+	{ C4GUI::Ico_GameRunning,      StartupSymbol::Play,     IconSymbol::Plain },
+	{ C4GUI::Ico_RuntimeJoin,      StartupSymbol::Join,     IconSymbol::Plain },
+	{ C4GUI::Ico_OfficialServer,   StartupSymbol::Star,     IconSymbol::Plain },
+};
+
+const IconSymbol *FindIconSymbol(int32_t icon)
+{
+	for (const auto &entry : icon_symbols)
+		if (entry.icon == icon) return &entry;
+	return nullptr;
+}
+}
+
+bool StartupSymbol::HasSymbol(int32_t icon)
+{
+	return icon == C4GUI::Ico_NetWait || icon == C4GUI::Ico_Disconnect || icon == C4GUI::Ico_Error || FindIconSymbol(icon);
+}
+
+bool StartupSymbol::IsSwitchedOn(int32_t icon)
+{
+	const auto *entry = FindIconSymbol(icon);
+	return entry && entry->state == IconSymbol::On;
+}
+
+bool StartupSymbol::DrawIcon(C4Surface *sfc, int32_t icon, float x, float y, float size, bool enabled)
+{
+	switch (icon)
+	{
+	case C4GUI::Ico_NetWait: DrawSearching(sfc, x, y, size); return true;
+	case C4GUI::Ico_Disconnect: DrawNoConnection(sfc, x, y, size); return true;
+	case C4GUI::Ico_Error: Draw(sfc, Warning, x, y, size, ErrorColor); return true;
+	}
+	const auto *entry = FindIconSymbol(icon);
+	if (!entry) return false;
+	const bool off = entry->state == IconSymbol::Off;
+	const uint32_t clr = off || !enabled ? C4GUI::MenuDesign::TextSecondary : C4GUI::MenuDesign::TextPrimary;
+	Draw(sfc, entry->symbol, x, y, size, clr);
+	// switched off: crossed out, so the state does not depend on the color alone
+	if (off) C4GUI::DrawFormStroke(sfc, x + size * 0.06f, y + size * 0.94f, x + size * 0.94f, y + size * 0.06f, std::max(1.5f, size * 0.085f), clr);
+	return true;
 }
 
 /* Rail */

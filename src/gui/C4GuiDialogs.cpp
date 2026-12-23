@@ -526,11 +526,13 @@ namespace C4GUI
 		return false;
 	}
 
-	bool Dialog::WantsTextInput()
+	Control *Dialog::GetTextInputControl()
 	{
-		if (pActiveCtrl && pActiveCtrl->WantsTextInput()) return true;
+		if (pActiveCtrl && pActiveCtrl->WantsTextInput()) return pActiveCtrl;
+		// The on-screen keyboard opens only for a control that has been chosen.
+		if (MenuDesign::IsTouch()) return nullptr;
 		Control *pDefCtrl = GetDefaultControl();
-		return pDefCtrl && pDefCtrl->WantsTextInput();
+		return pDefCtrl && pDefCtrl->WantsTextInput() ? pDefCtrl : nullptr;
 	}
 
 	bool Dialog::KeyHotkey(const C4KeyCodeEx &key)

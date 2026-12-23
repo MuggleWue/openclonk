@@ -69,7 +69,7 @@ private:
 	time_t iTimeout;             // lifetime: If set, marks time when the item is removed or should re-query
 	time_t iRequestTimeout;      // if this times out while the request remains busy, the ref client assumes that the tcp socket blocked upon request and aborts it
 
-	C4GUI::Icon *pIcon;       // scenario icon
+	class C4StartupScenarioIcon *pIcon; // scenario icon or state of the query
 	C4GUI::Label *pInfoLbl[InfoLabelCount]; // info labels for reference or query
 	C4GUI::Icon *pInfoIcons[MaxInfoIconCount]; // right-aligned status icons at topright position
 	int32_t iInfoIconCount;

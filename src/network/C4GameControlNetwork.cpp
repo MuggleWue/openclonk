@@ -44,7 +44,7 @@ C4GameControlNetwork::~C4GameControlNetwork()
 	Clear();
 }
 
-bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartTick, bool fnActivated, C4Network2 *pnNetwork) // by main thread
+bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartTick, bool fnActivated, int32_t iCtrlMode, C4Network2 *pnNetwork) // by main thread
 {
 	if (IsEnabled()) Clear();
 	// init
@@ -55,6 +55,11 @@ bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartT
 	iControlReady = prev_tick;
 	fActivated = fnActivated;
 	pNetwork = pnNetwork;
+	// The mode has to be known from the start: a client that joins the running
+	// game has to catch up before the next change of the game status tells it
+	// the mode. With a wrong mode it waits for control nobody sends, and
+	// everybody else waits for the client.
+	eMode = GetValidCtrlMode(iCtrlMode);
 	// check
 	CheckCompleteCtrl(false);
 	// make sure no control has been lost
@@ -386,8 +391,9 @@ void C4GameControlNetwork::SetActivated(bool fnActivated) // by main thread
 		iControlSent = C4Application::Instance().Control.getNextControlTick() - 1;
 }
 
-void C4GameControlNetwork::SetCtrlMode(C4GameControlNetworkMode enMode) // by main thread
+void C4GameControlNetwork::SetCtrlMode(int32_t iCtrlMode) // by main thread
 {
+	const C4GameControlNetworkMode enMode = GetValidCtrlMode(iCtrlMode);
 	assert(fEnabled);
 	// no change?
 	if (eMode == enMode) return;

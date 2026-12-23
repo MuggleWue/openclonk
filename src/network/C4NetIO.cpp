@@ -3165,8 +3165,18 @@ void C4NetIOUDP::OnPacket(const C4NetIOPacket &Packet, C4NetIO *pNetIO)
 		// conn? create connection (du only!)
 		else if (Packet.getStatus() == IPID_Conn)
 		{
-			pPeer = ConnectPeer(Packet.getAddr(), false, LocalAddr);
+			bool fNewPeer = false;
+			pPeer = ConnectPeer(Packet.getAddr(), false, LocalAddr, &fNewPeer);
 			if (!pPeer) return;
+			// Another thread just connected to the same address, and the
+			// answer came in before it had added the peer to the list. Handle
+			// the Conn now: the other side waits for our ConnOK, and otherwise
+			// both would only try again after the connection timeout.
+			if (!fNewPeer)
+			{
+				pPeer->OnRecv(Packet, LocalAddr);
+				return;
+			}
 			// Remember which of our addresses the peer used: we answer from
 			// it, and a Conn of the peer to another of our addresses gets an
 			// AddAddr, so the peer does not keep two connections.
@@ -4423,8 +4433,9 @@ C4NetIOUDP::Peer *C4NetIOUDP::GetPeer(const addr_t &addr)
 	return nullptr;
 }
 
-C4NetIOUDP::Peer *C4NetIOUDP::ConnectPeer(const addr_t &PeerAddr, bool fFailCallback, const addr_t &LocalAddr) // (mt-safe)
+C4NetIOUDP::Peer *C4NetIOUDP::ConnectPeer(const addr_t &PeerAddr, bool fFailCallback, const addr_t &LocalAddr, bool *pfNewPeer) // (mt-safe)
 {
+	if (pfNewPeer) *pfNewPeer = false;
 	CStdShareLock PeerListLock(&PeerListCSec);
 	// lock so no new peer can be added after this point
 	CStdLock PeerListAddLock(&PeerListAddCSec);
@@ -4440,8 +4451,8 @@ C4NetIOUDP::Peer *C4NetIOUDP::ConnectPeer(const addr_t &PeerAddr, bool fFailCall
 	// the connection established while this thread is still building its own
 	// Conn. That Conn then has an outdated packet counter, and the peer
 	// drops the established connection for it ("reconnect"). A Conn of the
-	// peer that comes in meanwhile is ignored (see OnPacket): the peer
-	// answers ours.
+	// peer that comes in meanwhile waits for PeerListAddCSec and is handled
+	// once the peer is in the list (see OnPacket).
 	if (!pnPeer->Connect(fFailCallback))
 	{
 		PeerListAddLock.Clear();
@@ -4451,6 +4462,7 @@ C4NetIOUDP::Peer *C4NetIOUDP::ConnectPeer(const addr_t &PeerAddr, bool fFailCall
 	}
 	// add peer to list
 	AddPeer(pnPeer);
+	if (pfNewPeer) *pfNewPeer = true;
 	// ok (do not wait for peer)
 	return pnPeer;
 }

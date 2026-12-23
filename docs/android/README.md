@@ -1,7 +1,7 @@
 # OpenClonk on Android
 
 Status: **debug APK builds successfully and starts on an Android device**
-(validated end-to-end with Android SDK + NDK r26: dependency cross-build,
+(validated end-to-end with Android SDK 36 + NDK r28: dependency cross-build,
 engine compile and link for `arm64-v8a` and `x86_64`, APK packaging, and an
 on-device launch). Menus and HUD share one glass design made for landscape.
 This document describes the architecture, the validated build workflow, and
@@ -157,7 +157,7 @@ That is all. The first build takes roughly 30–60 minutes and automatically:
 - cross-builds all native dependencies (zlib, libpng, libjpeg-turbo,
   freetype, harfbuzz, OpenSSL, curl, SDL3) for `arm64-v8a` and `x86_64`
   into `android/build/android-deps` (`checkOpenClonkConfig` triggers
-  `tools/android/build_dependencies.sh`; validated with NDK r26,
+  `tools/android/build_dependencies.sh`; validated with NDK r28,
   incremental via stamps),
 - builds the host tools (`buildHostTools`) and packs the game data
   (`packGameData`),
@@ -178,12 +178,22 @@ non-standard locations; all default to the automatic locations above):
 
 ```properties
 openclonkDepsPrefix=/path/to/prefix        # default: android/build/android-deps
-openclonkSdl3Sources=/path/to/SDL3-3.2.16  # default: <deps-prefix>/.build/src/SDL3-3.2.16
+openclonkSdl3Sources=/path/to/SDL3-3.4.22  # default: <deps-prefix>/.build/src/SDL3-3.4.22
 openclonkNativeTools=/path/to/NativeToolsExport.cmake # default: build/host-tools
-ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/26.1.10909125
+ndk.dir=/path/to/ndk                       # default: sdk.dir/ndk/28.2.13676358
 ```
 
 The same keys work as `-P` Gradle properties.
+
+**Updating the libraries:** versions and SHA-256 checksums are pinned at the top of
+`tools/android/build_dependencies.sh`. Change both together. The next Gradle build
+notices the changed script and rebuilds the libraries. `SDL3_VERSION` is also in
+`app/build.gradle.kts` (its Java classes must match). Look for security updates of
+OpenSSL, curl, libpng and freetype before each release. The CI job `android` builds the app.
+
+**Certificates:** curl gets the certificates of the system from
+`/apex/com.android.conscrypt/cacerts` or `/system/etc/security/cacerts`
+(`C4HTTP.cpp`), because OpenSSL does not find them on Android by itself.
 
 **Troubleshooting** – if the dependency build fails with
 `Compatibility with CMake < 3.5 has been removed from CMake`, your system

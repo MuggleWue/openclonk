@@ -9,7 +9,7 @@
 # task). libc++_shared.so is copied into the prefix as well.
 #
 # Usage:
-#   export ANDROID_NDK_ROOT=/path/to/android-ndk-r26
+#   export ANDROID_NDK_ROOT=/path/to/android-ndk-r28c
 #   export OC_ANDROID_PREFIX=/path/to/prefix
 #   tools/android/build_dependencies.sh
 #
@@ -20,8 +20,9 @@
 #   OC_DEPS_WORK       download/build directory (default: ./build/android-deps)
 #   JOBS               parallel jobs   (default: nproc)
 #
-# Status: NOT yet verified against a real NDK. Versions are pinned; checksum
-# verification is a recommended hardening step before productive use.
+# Versions and SHA-256 checksums of all downloads are pinned: after changing a
+# version, change its checksum as well (compare it with the one the project
+# publishes, if it does).
 # Keep the SDL3 source directory: Gradle's syncSdlJava task copies the
 # SDLActivity Java classes from it (pass it as -PopenclonkSdl3Sources=...).
 
@@ -38,14 +39,24 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 TOOLCHAIN="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake"
 
 # Pinned dependency versions.
-ZLIB_VERSION=1.3.1
-LIBPNG_VERSION=1.6.43
-LIBJPEG_TURBO_VERSION=3.0.1
-FREETYPE_VERSION=2.13.2
-HARFBUZZ_VERSION=8.3.0
-OPENSSL_VERSION=3.0.13
-CURL_VERSION=8.7.1
-SDL3_VERSION=3.2.16
+ZLIB_VERSION=1.3.2
+ZLIB_SHA256=bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16
+LIBPNG_VERSION=1.6.59
+LIBPNG_SHA256=d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389
+LIBJPEG_TURBO_VERSION=3.2.2
+LIBJPEG_TURBO_SHA256=6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a
+FREETYPE_VERSION=2.14.3
+FREETYPE_SHA256=36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
+HARFBUZZ_VERSION=15.2.0
+HARFBUZZ_SHA256=e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb
+# (3.5 is the version with long-term support, until 2030)
+OPENSSL_VERSION=3.5.10
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+CURL_VERSION=8.24.0
+CURL_SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
+# (keep in sync with android/app/build.gradle.kts and .github/workflows/ci.yml)
+SDL3_VERSION=3.4.22
+SDL3_SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
 
 ZLIB_URL="https://zlib.net/fossils/zlib-$ZLIB_VERSION.tar.gz"
 ZLIB_URL_FALLBACK="https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz"
@@ -63,12 +74,26 @@ CURL_URL="https://curl.se/download/curl-$CURL_VERSION.tar.xz"
 CURL_URL_FALLBACK="https://github.com/curl/curl/releases/download/curl-${CURL_VERSION//./_}/curl-$CURL_VERSION.tar.xz"
 SDL3_URL="https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz"
 
-mkdir -p "$WORK/src" "$OC_ANDROID_PREFIX"
+# Everything is rebuilt when the NDK changes
+NDK_REVISION="$(sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_ROOT/source.properties" 2>/dev/null || true)"
+STAMPS="$WORK/stamps/ndk-${NDK_REVISION:-unknown}"
+BUILD="$WORK/build/ndk-${NDK_REVISION:-unknown}"
 
-fetch() # name url... -> echoes source directory
+mkdir -p "$WORK/src" "$STAMPS" "$BUILD" "$OC_ANDROID_PREFIX"
+
+sha256_of() # file
 {
-	local name="$1"
-	shift
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum "$1" | cut -d' ' -f1
+	else
+		shasum -a 256 "$1" | cut -d' ' -f1
+	fi
+}
+
+fetch() # name sha256 url... -> echoes source directory
+{
+	local name="$1" checksum="$2"
+	shift 2
 	local url archive dir ok attempt
 	dir="$WORK/src/$name"
 	if [ ! -d "$dir" ] || [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
@@ -90,7 +115,9 @@ fetch() # name url... -> echoes source directory
 					fi
 					mv "$archive.tmp" "$archive"
 				fi
-				if tar -xf "$archive" -C "$dir" --strip-components=1; then
+				if [ "$(sha256_of "$archive")" != "$checksum" ]; then
+					echo "== Checksum of $archive is wrong" >&2
+				elif tar -xf "$archive" -C "$dir" --strip-components=1; then
 					ok=1
 					break 2
 				fi
@@ -143,69 +170,70 @@ cmake_android() # abi srcdir builddir [extra cmake args...]
 build_zlib() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/zlib-$abi"
-	[ -f "$WORK/stamps/zlib-$abi" ] && return 0
-	src=$(fetch "zlib-$ZLIB_VERSION" "$ZLIB_URL" "$ZLIB_URL_FALLBACK")
+	local build="$BUILD/zlib-$ZLIB_VERSION-$abi"
+	[ -f "$STAMPS/zlib-$ZLIB_VERSION-$abi" ] && return 0
+	src=$(fetch "zlib-$ZLIB_VERSION" "$ZLIB_SHA256" "$ZLIB_URL" "$ZLIB_URL_FALLBACK")
 	cmake_android "$abi" "$src" "$build" -DBUILD_SHARED_LIBS=OFF
-	touch "$WORK/stamps/zlib-$abi"
+	touch "$STAMPS/zlib-$ZLIB_VERSION-$abi"
 }
 
 build_libpng() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/libpng-$abi"
-	[ -f "$WORK/stamps/libpng-$abi" ] && return 0
-	src=$(fetch "libpng-$LIBPNG_VERSION" "$LIBPNG_URL")
+	local build="$BUILD/libpng-$LIBPNG_VERSION-$abi"
+	[ -f "$STAMPS/libpng-$LIBPNG_VERSION-$abi" ] && return 0
+	src=$(fetch "libpng-$LIBPNG_VERSION" "$LIBPNG_SHA256" "$LIBPNG_URL")
 	cmake_android "$abi" "$src" "$build" \
 		-DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF -DPNG_TOOLS=OFF
-	touch "$WORK/stamps/libpng-$abi"
+	touch "$STAMPS/libpng-$LIBPNG_VERSION-$abi"
 }
 
 build_libjpeg_turbo() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/libjpeg-turbo-$abi"
-	[ -f "$WORK/stamps/libjpeg-turbo-$abi" ] && return 0
-	src=$(fetch "libjpeg-turbo-$LIBJPEG_TURBO_VERSION" "$LIBJPEG_TURBO_URL")
+	local build="$BUILD/libjpeg-turbo-$LIBJPEG_TURBO_VERSION-$abi"
+	[ -f "$STAMPS/libjpeg-turbo-$LIBJPEG_TURBO_VERSION-$abi" ] && return 0
+	src=$(fetch "libjpeg-turbo-$LIBJPEG_TURBO_VERSION" "$LIBJPEG_TURBO_SHA256" "$LIBJPEG_TURBO_URL")
 	# SIMD is disabled for the bring-up (avoids the nasm dependency on
 	# x86_64); enable -DWITH_SIMD=ON for release builds.
 	cmake_android "$abi" "$src" "$build" \
 		-DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_SIMD=OFF
-	touch "$WORK/stamps/libjpeg-turbo-$abi"
+	touch "$STAMPS/libjpeg-turbo-$LIBJPEG_TURBO_VERSION-$abi"
 }
 
 build_freetype() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/freetype-$abi"
-	[ -f "$WORK/stamps/freetype-$abi" ] && return 0
-	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_URL" "$FREETYPE_URL_FALLBACK" "$FREETYPE_URL_FALLBACK2")
+	local build="$BUILD/freetype-$FREETYPE_VERSION-$abi"
+	[ -f "$STAMPS/freetype-$FREETYPE_VERSION-$abi" ] && return 0
+	src=$(fetch "freetype-$FREETYPE_VERSION" "$FREETYPE_SHA256" "$FREETYPE_URL" "$FREETYPE_URL_FALLBACK" "$FREETYPE_URL_FALLBACK2")
 	# Built without HarfBuzz to break the circular dependency; HarfBuzz
 	# (built next) links against this FreeType. BZip2/Brotli are disabled
 	# explicitly so no host libraries get picked up.
 	cmake_android "$abi" "$src" "$build" \
 		-DBUILD_SHARED_LIBS=OFF -DFT_DISABLE_HARFBUZZ=ON \
 		-DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON
-	touch "$WORK/stamps/freetype-$abi"
+	touch "$STAMPS/freetype-$FREETYPE_VERSION-$abi"
 }
 
 build_harfbuzz() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/harfbuzz-$abi"
-	[ -f "$WORK/stamps/harfbuzz-$abi" ] && return 0
-	src=$(fetch "harfbuzz-$HARFBUZZ_VERSION" "$HARFBUZZ_URL")
+	local build="$BUILD/harfbuzz-$HARFBUZZ_VERSION-$abi"
+	[ -f "$STAMPS/harfbuzz-$HARFBUZZ_VERSION-$abi" ] && return 0
+	src=$(fetch "harfbuzz-$HARFBUZZ_VERSION" "$HARFBUZZ_SHA256" "$HARFBUZZ_URL")
 	cmake_android "$abi" "$src" "$build" \
-		-DBUILD_SHARED_LIBS=OFF -DHB_HAVE_FREETYPE=ON -DHB_BUILD_UTILS=OFF
-	touch "$WORK/stamps/harfbuzz-$abi"
+		-DBUILD_SHARED_LIBS=OFF -DHB_HAVE_FREETYPE=ON -DHB_BUILD_UTILS=OFF \
+		-DHB_BUILD_SUBSET=OFF -DHB_BUILD_RASTER=OFF -DHB_BUILD_VECTOR=OFF -DHB_BUILD_GPU=OFF
+	touch "$STAMPS/harfbuzz-$HARFBUZZ_VERSION-$abi"
 }
 
 build_openssl() # abi
 {
 	local abi="$1" target
-	[ -f "$WORK/stamps/openssl-$abi" ] && return 0
+	[ -f "$STAMPS/openssl-$OPENSSL_VERSION-$abi" ] && return 0
 	local src
-	src=$(fetch "openssl-$OPENSSL_VERSION" "$OPENSSL_URL")
+	src=$(fetch "openssl-$OPENSSL_VERSION" "$OPENSSL_SHA256" "$OPENSSL_URL")
 	case "$abi" in
 		arm64-v8a) target=android-arm64 ;;
 		x86_64)    target=android-x86_64 ;;
@@ -213,7 +241,7 @@ build_openssl() # abi
 	esac
 	# OpenSSL builds in-source; use a per-ABI copy so parallel/sequential
 	# ABI builds do not pollute each other with foreign object files.
-	local build_src="$WORK/build/openssl-$abi-src"
+	local build_src="$BUILD/openssl-$abi-src"
 	rm -rf "$build_src"
 	cp -a "$src" "$build_src"
 	echo "== Building OpenSSL for $abi ($target)"
@@ -237,33 +265,34 @@ build_openssl() # abi
 		make -j"$JOBS"
 		make install_sw
 	)
-	touch "$WORK/stamps/openssl-$abi"
+	touch "$STAMPS/openssl-$OPENSSL_VERSION-$abi"
 }
 
 build_curl() # abi
 {
 	local abi="$1" src
-	local build="$WORK/build/curl-$abi"
-	[ -f "$WORK/stamps/curl-$abi" ] && return 0
-	src=$(fetch "curl-$CURL_VERSION" "$CURL_URL" "$CURL_URL_FALLBACK")
+	local build="$BUILD/curl-$CURL_VERSION-$abi"
+	[ -f "$STAMPS/curl-$CURL_VERSION-$abi" ] && return 0
+	src=$(fetch "curl-$CURL_VERSION" "$CURL_SHA256" "$CURL_URL" "$CURL_URL_FALLBACK")
 	# Shared so the engine links cleanly with its transitive deps
 	# (OpenSSL, zlib) resolved at the .so level.
 	cmake_android "$abi" "$src" "$build" \
 		-DBUILD_SHARED_LIBS=ON -DBUILD_CURL_EXE=OFF \
 		-DCURL_USE_OPENSSL=ON -DOPENSSL_ROOT_DIR="$OC_ANDROID_PREFIX/$abi" \
-		-DCURL_ZLIB=ON -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON
-	touch "$WORK/stamps/curl-$abi"
+		-DCURL_ZLIB=ON -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON \
+		-DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_NGHTTP2=OFF
+	touch "$STAMPS/curl-$CURL_VERSION-$abi"
 }
 
 build_sdl3() # abi -> also echoes the SDL3 source dir for syncSdlJava
 {
 	local abi="$1" src
-	local build="$WORK/build/sdl3-$abi"
-	[ -f "$WORK/stamps/sdl3-$abi" ] && return 0
-	src=$(fetch "SDL3-$SDL3_VERSION" "$SDL3_URL")
+	local build="$BUILD/sdl3-$SDL3_VERSION-$abi"
+	[ -f "$STAMPS/sdl3-$SDL3_VERSION-$abi" ] && return 0
+	src=$(fetch "SDL3-$SDL3_VERSION" "$SDL3_SHA256" "$SDL3_URL")
 	cmake_android "$abi" "$src" "$build" \
 		-DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
-	touch "$WORK/stamps/sdl3-$abi"
+	touch "$STAMPS/sdl3-$SDL3_VERSION-$abi"
 }
 
 copy_cxx_shared() # abi
@@ -298,7 +327,6 @@ copy_cxx_shared() # abi
 	cp "$src" "$OC_ANDROID_PREFIX/$abi/lib/"
 }
 
-mkdir -p "$WORK/stamps" "$WORK/build"
 for abi in $ABIS; do
 	echo "=== Building dependencies for $abi (android-$API, $STL) ==="
 	build_zlib "$abi"
@@ -311,6 +339,9 @@ for abi in $ABIS; do
 	build_sdl3 "$abi"
 	copy_cxx_shared "$abi"
 done
+
+# Tells Gradle that the libraries are those of this version of the script
+sha256_of "${BASH_SOURCE[0]}" > "$OC_ANDROID_PREFIX/dependencies.sha256"
 
 cat <<EOF
 

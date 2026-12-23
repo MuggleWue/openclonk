@@ -140,7 +140,7 @@ constexpr int
 
 //=================================== League (escape those damn circular includes =========
 
-enum C4LeagueDisconnectReason
+enum C4LeagueDisconnectReason : int
 {
 	C4LDR_Unknown,
 	C4LDR_ConnectionFailed,
@@ -149,7 +149,7 @@ enum C4LeagueDisconnectReason
 
 //=================================== Player (included by C4PlayerInfo and C4Player)
 
-enum C4PlayerType
+enum C4PlayerType : int
 {
 	C4PT_None = 0,
 	C4PT_User = 1,     // Normal player

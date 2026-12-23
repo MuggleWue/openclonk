@@ -28,7 +28,7 @@ class C4Network2IODiscover;
 class C4Network2RefServer;
 
 // enums & constants
-enum C4Network2IOProtocol
+enum C4Network2IOProtocol : int
 {
 	P_UDP, P_TCP, P_NONE = -1
 };

@@ -405,6 +405,9 @@ void C4ClientList::CompileFunc(StdCompiler *pComp)
 		{
 			auto pClient = std::make_unique<C4Client>();
 			pComp->Value(mkNamingAdapt(*pClient, "Client"));
+			// (Add relies on unique IDs)
+			if (getClientByID(pClient->getID()))
+				{ pComp->excCorrupt("duplicate client ID"); return; }
 			Add(pClient.release());
 		}
 	else

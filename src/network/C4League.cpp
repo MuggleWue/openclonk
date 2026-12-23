@@ -40,6 +40,7 @@ void C4LeagueRequestHead::CompileFunc(StdCompiler *pComp)
 		{ "Auth",             C4LA_PlrAuth      },
 
 		{ "ReportDisconnect", C4LA_ReportDisconnect },
+		{ nullptr,            C4LA_RefQuery },
 	};
 
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<uint8_t>(eAction, Actions), "Action", C4LA_RefQuery));
@@ -84,6 +85,7 @@ void C4LeagueReportDisconnectHead::CompileFunc(StdCompiler *pComp)
 		{ "",                 C4LDR_Unknown     },
 		{ "ConnectionFailed", C4LDR_ConnectionFailed},
 		{ "Desync",           C4LDR_Desync      },
+		{ nullptr, C4LDR_Unknown },
 	};
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<uint8_t>(eReason, Reasons), "Reason", C4LDR_Unknown));
 }

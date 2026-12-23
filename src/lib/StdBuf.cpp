@@ -79,8 +79,9 @@ void StdBuf::CompileFunc(StdCompiler *pComp, int iType)
 	if (pComp->isDeserializer())
 	{
 		// do not allocate more than there can be
+		// (excEOF: when a record is read in parts, the rest may follow)
 		if (tmp > pComp->getRemainingSize())
-			{ Clear(); pComp->excCorrupt("data size out of range"); return; }
+			{ Clear(); pComp->excEOF("data size is larger than the remaining data"); return; }
 		New(tmp);
 		pComp->Raw(getMData(), iSize, StdCompiler::RawCompileType(iType));
 	}

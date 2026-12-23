@@ -2746,6 +2746,7 @@ void C4Network2::Vote(C4ControlVoteType eType, bool fApprove, int32_t iData)
 		// Too fast?
 		if (time(nullptr) < (time_t) (iLastOwnVoting + C4NetMinVotingInterval))
 		{
+			C4LogOnScreen on_screen;
 			Log(LoadResStr("IDS_TEXT_YOUCANONLYSTARTONEVOTINGE"));
 			if ((eType == VT_Kick && iData == C4Game::Active().Clients.getLocalID()) || eType == VT_Cancel)
 				OpenSurrenderDialog(eType, iData);

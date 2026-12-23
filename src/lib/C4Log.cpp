@@ -274,6 +274,11 @@ bool LogSilent(const char *szMessage)
 
 int iDisableLog = 0;
 
+static int iLogOnScreen = 0;
+
+C4LogOnScreen::C4LogOnScreen(bool active) : active(active) { if (active) ++iLogOnScreen; }
+C4LogOnScreen::~C4LogOnScreen() { if (active) --iLogOnScreen; }
+
 bool Log(const char *szMessage)
 {
 	if (!C4Application::Instance().AssertMainThread()) return false;
@@ -296,8 +301,7 @@ bool Log(const char *szMessage)
 	bool fNotifyMsgBoard = false;
 	if (C4Application::Instance().GraphicsSystem.MessageBoard)
 	{
-		C4Application::Instance().GraphicsSystem.MessageBoard->AddLog(szMessage);
-		fNotifyMsgBoard = true;
+		fNotifyMsgBoard = C4Application::Instance().GraphicsSystem.MessageBoard->AddLog(szMessage, iLogOnScreen > 0);
 	}
 
 	// log

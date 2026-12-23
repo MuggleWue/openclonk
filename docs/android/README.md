@@ -61,6 +61,8 @@ On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
 bottom to interact and the button at the top right for the player menu. In
 menus, tap to press, drag to scroll, and hold for a description or context menu.
+Two quick taps on the same list entry open it like a double click: a folder or
+scenario in the game selection, a network game, a player or a mod.
 A tap beside a menu closes it. The player menu also contains the scoreboard, chat,
 connections and pause; a touch continues a paused game.
 `Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step.
@@ -152,6 +154,10 @@ latest part is displayed; the saved file is complete.
   60 % of the usual rate or a frame takes 250 ms or longer, and a `[PERF]` summary every
   minute: average and lowest FPS, frame time percentiles, processor use, memory
   and number of objects.
+- During the game, log lines are not shown at the left of the screen unless
+  `ShowLog` is set (**Settings > Graphics**, or Options > Display in the player
+  menu). Lines logged while a `C4LogOnScreen` exists are always shown: chat and
+  answers to the player's own input.
 - At start, the log is cut to its latest 1 MiB once it exceeds 2 MiB.
 
 **Settings > Log > Network games** shows `OpenClonk-Network.log`, written by

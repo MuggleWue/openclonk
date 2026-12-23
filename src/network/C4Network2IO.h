@@ -235,7 +235,8 @@ protected:
 	uint32_t iID, iRemoteID;                // connection ID for this and the remote client
 	bool fAutoAccept{false};                       // auto accepted by thread?
 	bool fBroadcastTarget{false};                  // broadcast target?
-	time_t iTimestamp{0};                      // timestamp of last status change
+	std::atomic<time_t> iTimestamp{0};         // timestamp of last status change
+	std::atomic<int> iMainThreadPackets{0};    // packets that wait for the main thread
 	int iPingTime{-1};                          // ping
 	C4TimeMilliseconds tLastPing;          // if > iLastPong, it's the first ping that hasn't been answered yet, nullptr if no ping received yet
 	C4TimeMilliseconds tLastPong;          // last pong received, nullptr if no pong received yet

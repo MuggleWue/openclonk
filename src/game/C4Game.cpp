@@ -2598,6 +2598,7 @@ bool C4Game::CanQuickSave()
 	// Network hosts only
 	if (C4Application::Instance().Network.isEnabled() && !C4Application::Instance().Network.isHost())
 	{
+		C4LogOnScreen on_screen;
 		Log(LoadResStr("IDS_GAME_NOCLIENTSAVE"));
 		return false;
 	}
@@ -2607,6 +2608,7 @@ bool C4Game::CanQuickSave()
 
 bool C4Game::QuickSave(const char *filename, const char *title, bool force_save)
 {
+	C4LogOnScreen on_screen;
 	// Check
 	if (!force_save)
 	{

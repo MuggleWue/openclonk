@@ -1488,7 +1488,15 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		AddElement(details.title);
 		details.author = new C4GUI::Label("", C4Rect(iTextX, iTextY + iTitleHgt, rcHeader.x + rcHeader.Wdt - iTextX, iLineHgt), ALeft, ModsMutedClr, &font, false, false, false);
 		AddElement(details.author);
-		details.rcButtons = caDetail.GetFromBottom(iFieldHgt + 4);
+		if (fCompactLandscape)
+		{
+			// next to the other buttons at the bottom, so the text gets the whole panel
+			const int32_t iBarWdt = (rcContent.Wdt - 8) / 2;
+			details.rcButtons = C4Rect(rcContent.x + rcContent.Wdt - iBarWdt, rcButtonArea.y + (rcButtonArea.Hgt - 52) / 2, iBarWdt, 52);
+			details.fButtonsInBar = true;
+		}
+		else
+			details.rcButtons = caDetail.GetFromBottom(iFieldHgt + 4);
 		// hint on the installed tab, above the buttons
 		const char *szHint = LoadResStr("IDS_MODS_SHOWINSTALLED_HINT");
 		const auto [sHintBroken, iHintHgt] = font.BreakMessage(szHint, caDetail.GetWidth(), true);
@@ -1532,9 +1540,8 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		iButtonWidth = fCompact ? (rcContent.Wdt-8)/2 : std::min<int32_t>(iButtonWidth * 3, rcContent.Wdt / 4);
 		const int32_t iButtonY = rcButtonArea.y + (rcButtonArea.Hgt - iButtonH) / 2;
 		C4Rect rcUpdateAll(rcContent.x + rcContent.Wdt - iButtonWidth, iButtonY, iButtonWidth, iButtonH);
-		C4GUI::CallbackButton<C4StartupModsDlg> *btn;
-		AddElement(btn = new C4GUI::CallbackButton<C4StartupModsDlg>(LoadResStr("IDS_MODS_UPDATEALL"), rcUpdateAll, &C4StartupModsDlg::OnUpdateAllBtn));
-		btn->SetToolTip(LoadResStr("IDS_MODS_UPDATEALL_DESC"));
+		AddElement(btnUpdateAll = new C4GUI::CallbackButton<C4StartupModsDlg>(LoadResStr("IDS_MODS_UPDATEALL"), rcUpdateAll, &C4StartupModsDlg::OnUpdateAllBtn));
+		btnUpdateAll->SetToolTip(LoadResStr("IDS_MODS_UPDATEALL_DESC"));
 	}
 
 	SetTabState(false);
@@ -1565,7 +1572,7 @@ void C4StartupModsDlg::SetTabState(bool installed)
 	rcRule.y = rcList.y - 1;
 	pListRule->SetBounds(rcRule);
 	pGameSelList->SetBounds(rcList);
-	details.hint->SetVisibility(installed);
+	details.hint->SetVisibility(installed && !details.fButtonsInBar);
 	UpdateDetails();
 }
 
@@ -1602,25 +1609,30 @@ void C4StartupModsDlg::UpdateDetails()
 	const int32_t iLineHgt = font.GetLineHeight();
 
 	// Rows below the description: facts first, then the tags with their icons (the same icons as in the list).
-	struct Row { C4GUI::Icons icon; std::string text; const char *tooltip; bool gapBefore; std::string shortText{}; };
+	struct Row { C4GUI::Icons icon; std::string text; const char *tooltip; bool gapBefore; };
 	std::vector<Row> rows;
-	size_t firstTag = 0;
+	// the same as plain lines, for the text window
+	struct Line { std::string text; uint32_t clr; };
+	std::vector<Line> lines;
+	const std::string otherTags = selected ? selected->GetOtherTagsText() : "";
 	if (selected)
 	{
 		const ModXMLData &data = selected->GetModXMLData();
-		auto addFact = [&](const char *szKey, const std::string &value)
+		auto addFact = [&](const char *szKey, const std::string &value, uint32_t clr = 0xffffffff)
 		{
 			if (value.empty()) return;
-			rows.push_back({ C4GUI::Ico_None, ColorText(std::string(LoadResStr(szKey)) + ":", ModsMutedClr) + " " + ColorText(value, 0xffffffff), nullptr, false });
+			rows.push_back({ C4GUI::Ico_None, ColorText(std::string(LoadResStr(szKey)) + ":", ModsMutedClr) + " " + ColorText(value, clr), nullptr, false });
+			lines.push_back({ std::string(LoadResStr(szKey)) + ": " + value, clr });
 		};
-		std::string status;
+		const char *status = "";
+		uint32_t statusClr = 0xffffffff;
 		switch (selected->GetState())
 		{
 		case C4StartupModsListEntry::State::NotInstalled: status = LoadResStr("IDS_MODS_NOTINSTALLED"); break;
-		case C4StartupModsListEntry::State::Installed: status = ColorText(LoadResStr("IDS_MODS_INSTALLED"), ModsInstalledClr); break;
-		case C4StartupModsListEntry::State::UpdateAvailable: status = ColorText(LoadResStr("IDS_MODS_UPDATEAVAILABLE"), ModsUpdateClr); break;
+		case C4StartupModsListEntry::State::Installed: status = LoadResStr("IDS_MODS_INSTALLED"); statusClr = ModsInstalledClr; break;
+		case C4StartupModsListEntry::State::UpdateAvailable: status = LoadResStr("IDS_MODS_UPDATEAVAILABLE"); statusClr = ModsUpdateClr; break;
 		}
-		addFact("IDS_MODS_DETAIL_STATUS", status);
+		addFact("IDS_MODS_DETAIL_STATUS", status, statusClr);
 		// newest upload; and the installed one if it is older
 		const std::string online = GetOnlineUpdatedAt(data.id);
 		addFact("IDS_MODS_DETAIL_UPDATED", GetDate(online.empty() ? data.updatedAt : online));
@@ -1631,7 +1643,7 @@ void C4StartupModsDlg::UpdateDetails()
 		if (size > 0)
 			addFact("IDS_MODS_DETAIL_SIZE", size >= 1000000 ? FormatString("%.1f MB", size / 1000000.0).c_str() : FormatString("%d KB", static_cast<int>((size + 999) / 1000)).c_str());
 
-		firstTag = rows.size();
+		const size_t firstTag = rows.size();
 		if (selected->HasTag(".scenario"))
 			rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Picture), LoadResStr("IDS_MODS_TAG_SCENARIO"), LoadResStr("IDS_MODS_TAGS_SCENARIO"), false });
 		if (selected->HasTag(".objects"))
@@ -1645,19 +1657,21 @@ void C4StartupModsDlg::UpdateDetails()
 			else
 				rows.push_back({ StartupSymbol::AsIcon(StartupSymbol::Check), FormatString(LoadResStr("IDS_MODS_TAG_COMPATIBLE"), static_cast<int>(C4XVER1)).c_str(), LoadResStr("IDS_MODS_TAGS_COMPATIBLE"), false });
 		}
-		// the symbol says whether it works with this version
-		if (!data.metadataMissing) rows.back().shortText = FormatString("OpenClonk %d", static_cast<int>(C4XVER1));
-		const std::string other = selected->GetOtherTagsText();
-		if (!other.empty())
+		if (!otherTags.empty())
 		{
 			const std::string key = std::string(LoadResStr("IDS_MODS_DETAIL_TAGS")) + ": ";
 			int32_t key_wdt = 0, h = 0;
 			font.GetTextExtent(key.c_str(), key_wdt, h, false);
 			const int32_t avail = details.rcTextOnline.Wdt - 10 - key_wdt - 8;
-			rows.push_back({ C4GUI::Ico_None, ColorText(key, ModsMutedClr) + FitText(font, other, avail), nullptr, false });
+			rows.push_back({ C4GUI::Ico_None, ColorText(key, ModsMutedClr) + FitText(font, otherTags, avail), nullptr, false });
 		}
 		if (firstTag > 0 && firstTag < rows.size())
 			rows[firstTag].gapBefore = true;
+		for (size_t i = firstTag; i < rows.size(); ++i)
+			if (rows[i].icon != C4GUI::Ico_None)
+				lines.push_back({ rows[i].text, C4GUI_FormPanelLabelClr });
+		if (!otherTags.empty())
+			lines.push_back({ std::string(LoadResStr("IDS_MODS_DETAIL_TAGS")) + ": " + otherTags, C4GUI_FormPanelLabelClr });
 	}
 	if (rows.size() > details.rowIcons.size()) rows.resize(details.rowIcons.size());
 
@@ -1666,23 +1680,18 @@ void C4StartupModsDlg::UpdateDetails()
 	int32_t iRowsHgt = 0;
 	for (auto &row : rows) iRowsHgt += iRowHgt + (row.gapBefore ? iGap : 0);
 	C4Rect rcText = showingInstalled ? details.rcTextInstalled : details.rcTextOnline;
-	// not enough room below each other, as on phones: facts at the left, tags at the right
-	const bool fTwoColumns = firstTag > 0 && firstTag < rows.size() && iRowsHgt + 12 + 2 * iLineHgt > rcText.Hgt;
-	int32_t iFactsWdt = 0;
-	if (fTwoColumns)
+	// Not enough room below a readable part of the description, as on phones:
+	// everything goes into the text window, where long texts are wrapped and can be scrolled.
+	const bool fAllInText = !rows.empty() && iRowsHgt + 12 + 5 * iLineHgt > rcText.Hgt;
+	if (fAllInText)
 	{
-		iRowsHgt = std::max<int32_t>(firstTag, rows.size() - firstTag) * iRowHgt;
-		for (size_t i = 0; i < firstTag; ++i)
-		{
-			int32_t wdt = 0, hgt = 0;
-			font.GetTextExtent(rows[i].text.c_str(), wdt, hgt, true);
-			iFactsWdt = std::max(iFactsWdt, wdt + 20);
-		}
+		rows.clear();
+		iRowsHgt = 0;
 	}
 	const int32_t iRowsBottom = rcText.y + rcText.Hgt;
-	if (iRowsHgt) rcText.Hgt = std::max<int32_t>(iLineHgt * 2, rcText.Hgt - iRowsHgt - 12);
+	if (iRowsHgt) rcText.Hgt -= iRowsHgt + 12;
 	details.text->SetBounds(rcText);
-	int32_t iRowX = rcText.x + 10, iRowWdt = rcText.Wdt - 10;
+	const int32_t iRowX = rcText.x + 10, iRowWdt = rcText.Wdt - 10;
 	int32_t y = iRowsBottom - iRowsHgt;
 	for (size_t i = 0; i < details.rowIcons.size(); ++i)
 	{
@@ -1695,12 +1704,7 @@ void C4StartupModsDlg::UpdateDetails()
 			continue;
 		}
 		const Row &row = rows[i];
-		if (fTwoColumns && i == firstTag)
-		{
-			y = iRowsBottom - iRowsHgt;
-			iRowX += iFactsWdt; iRowWdt = std::max(1, iRowWdt - iFactsWdt);
-		}
-		else if (row.gapBefore) y += iGap;
+		if (row.gapBefore) y += iGap;
 		int32_t text_x = iRowX;
 		icon->SetVisibility(row.icon != C4GUI::Ico_None);
 		if (row.icon != C4GUI::Ico_None)
@@ -1713,20 +1717,19 @@ void C4StartupModsDlg::UpdateDetails()
 		label->SetVisibility(true);
 		label->SetBounds(C4Rect(text_x, y + (iRowHgt - iLineHgt) / 2, iRowX + iRowWdt - text_x, iLineHgt));
 		// tags without an icon have markup and have been fitted already
-		std::string text = row.text;
-		if (fTwoColumns && row.icon != C4GUI::Ico_None)
-		{
-			text = FitText(font, row.text, iRowX + iRowWdt - text_x);
-			if (text != row.text && !row.shortText.empty()) text = row.shortText;
-		}
-		label->SetText(text.c_str(), false);
+		label->SetText(row.icon == C4GUI::Ico_None ? row.text.c_str() : FitText(font, row.text, iRowX + iRowWdt - text_x).c_str(), false);
 		label->SetToolTip(row.tooltip);
 		y += iRowHgt;
 	}
 
+	// The details are also refreshed while the same mod stays selected: keep the reader's place then.
+	const std::string textID = selected ? selected->GetID() : "";
+	const int32_t iScrollPos = textID == details.textID ? details.text->GetScrollPos() : 0;
+	details.textID = textID;
 	details.text->ClearText(false);
 	btnInstall->SetVisibility(selected != nullptr);
 	btnRemove->SetVisibility(selected != nullptr && selected->IsInstalled());
+	if (details.fButtonsInBar) LayoutButtonBar(selected != nullptr, selected && selected->IsInstalled());
 	details.icon->SetVisibility(selected != nullptr);
 	if (!selected)
 	{
@@ -1754,8 +1757,20 @@ void C4StartupModsDlg::UpdateDetails()
 		if (!description.empty())
 			details.text->AddTextLine(description.c_str(), &font, C4GUI_FormPanelLabelClr, false, false);
 	}
+	if (fAllInText)
+	{
+		details.text->AddTextLine(" ", &font, C4GUI_FormPanelLabelClr, false, false);
+		for (const Line &line : lines)
+			details.text->AddTextLine(line.text.c_str(), &font, line.clr, false, false);
+		if (showingInstalled && details.fButtonsInBar)
+		{
+			// no room for the hint above the buttons
+			details.text->AddTextLine(" ", &font, ModsMutedClr, false, false);
+			details.text->AddTextLine(LoadResStr("IDS_MODS_SHOWINSTALLED_HINT"), &font, ModsMutedClr, false, false);
+		}
+	}
 	details.text->UpdateHeight();
-	details.text->SetScrollPos(0);
+	details.text->SetScrollPos(iScrollPos);
 
 	// buttons: install or update; remove when installed
 	if (selected->IsInstalled())
@@ -1768,6 +1783,7 @@ void C4StartupModsDlg::UpdateDetails()
 		btnInstall->SetText(LoadResStr("IDS_MODS_INSTALL"));
 		btnInstall->SetToolTip(LoadResStr("IDS_MODS_INSTALL_DESC"));
 	}
+	if (details.fButtonsInBar) return;
 	C4Rect rcInstall = details.rcButtons, rcRemove = details.rcButtons;
 	if (selected->IsInstalled())
 	{
@@ -1777,6 +1793,23 @@ void C4StartupModsDlg::UpdateDetails()
 	}
 	btnInstall->SetBounds(rcInstall);
 	btnRemove->SetBounds(rcRemove);
+}
+
+void C4StartupModsDlg::LayoutButtonBar(bool hasSelection, bool installed)
+{
+	// all updates at the left, then the buttons for the selected mod
+	std::vector<C4GUI::Button *> buttons{ btnUpdateAll };
+	if (installed) buttons.push_back(btnRemove);
+	if (hasSelection) buttons.push_back(btnInstall);
+	const int32_t iGap = 8, iCount = buttons.size();
+	const int32_t iWdt = (details.rcButtons.Wdt - iGap * (iCount - 1)) / iCount;
+	C4Rect rc = details.rcButtons;
+	rc.Wdt = iWdt;
+	for (C4GUI::Button *btn : buttons)
+	{
+		btn->SetBounds(rc);
+		rc.x += iWdt + iGap;
+	}
 }
 
 std::string C4StartupModsDlg::GetOnlineUpdatedAt(const std::string &id) const

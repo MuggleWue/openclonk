@@ -75,6 +75,31 @@ void C4ImagePicker::Cancel()
 	is_active = false;
 }
 
+#elif defined(OC_PLATFORM_WEB)
+
+// SDL has no file dialog here. The web client starts scenarios directly and has no player selection.
+namespace
+{
+	bool is_active = false;
+}
+
+void C4ImagePicker::Start()
+{
+	is_active = true;
+}
+
+C4ImagePicker::State C4ImagePicker::Poll(std::string &path, bool &temporary)
+{
+	const State result = is_active ? State::Failed : State::Idle;
+	is_active = false;
+	return result;
+}
+
+void C4ImagePicker::Cancel()
+{
+	is_active = false;
+}
+
 #else
 
 #include "game/C4Application.h"

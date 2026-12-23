@@ -62,6 +62,11 @@ PictureOf=GrappleBow
 See=Ropeladder,GrappleBow,WallKit
 Picture=10
 
+[Basics_Sandbox]
+PictureOf=Hammer
+See=Hammer,Shovel,Dynamite
+Picture=3
+
 [Category_Animals]
 Symbol=Paw
 

@@ -47,6 +47,10 @@ Text=Wood, oil, plants and many structures can burn. The fire spreads to things 
 Name=Climbing
 Text=Clonks climb up steep walls and move hand over hand along ceilings.||Where that is not enough, a rope ladder, grappling hook, rope bridge, wall kit or simply some loam will help.
 
+[Basics_Sandbox]
+Name=Sandbox
+Text=In the sandbox you play freely, without any task. You find it on the home screen. Before the start, you choose the shape and size of the map, the landscape, a goal and the god mode.||With god mode, your Clonk has special tools: it creates items, structures and animals, paints landscape, sets markers and makes a whole new map. The buttons for this are at the edge of the screen.||To play in the sandbox with others, start it under Network. It is among the tutorials there.
+
 [Category_Animals]
 Name=Bestiary
 

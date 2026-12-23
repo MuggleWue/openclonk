@@ -34,6 +34,7 @@
 #include "gui/C4StartupMainDlg.h"
 #include "gui/C4StartupNetDlg.h"
 #include "gui/C4StartupRail.h"
+#include "gui/C4StartupSandboxDlg.h"
 #include "network/C4Network2Dialogs.h"
 
 // singleton
@@ -1812,6 +1813,7 @@ void C4StartupScenSelDlg::UpdateList(C4ScenarioListLoader::Entry *pSelectEntry)
 		for (C4ScenarioListLoader::Entry *pEnt = pScenLoader->GetFirstEntry(); pEnt; pEnt = pEnt->GetNext())
 		{
 			if (pEnt->IsHidden()) continue; // no UI entry at all for hidden items
+			if (!fStartNetworkGame && C4StartupSandboxDlg::IsSandbox(pEnt->GetEntryFilename())) continue; // has a screen of its own
 			if (!SLen(searchBar->GetText()) || SSearchNoCase(pEnt->GetName().c_str(), searchBar->GetText()))
 			{
 				ScenListItem *pEntItem = new ScenListItem(pScenSelList, pEnt);

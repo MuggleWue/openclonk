@@ -434,6 +434,8 @@ set(OC_GUI_SOURCES
 	src/gui/C4StartupAboutDlg.h
 	src/gui/C4StartupLegalDlg.cpp
 	src/gui/C4StartupLegalDlg.h
+	src/gui/C4StartupSandboxDlg.cpp
+	src/gui/C4StartupSandboxDlg.h
 	src/gui/C4StartupMainDlg.cpp
 	src/gui/C4StartupMainDlg.h
 	src/gui/C4StartupNetDlg.cpp

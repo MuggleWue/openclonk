@@ -99,11 +99,11 @@ OptSkin4=Farmer
 
 # Goal
 MsgGoalName=Sandkasten
-MsgGoalDescription=You did not select any goal, so you can just experiment and have fun! The host can enable and disable god mode by the message board command /godmode off/host/all.
+MsgGoalDescription=Es gibt kein Ziel: Probiere einfach aus, was dir Spaß macht! Der Gastgeber kann den Gottmodus mit dem Befehl /godmode off/host/all im Chat aus- und einschalten.
 
 # Message board
-MessageBoardOnlyHost=Only the host can change god mode settings.
-MessageBoardModeOff=God mode is now off.
-MessageBoardModeHost=The host has now god mode.
-MessageBoardModeAll=All players now have god mode.
-MessageBoardInvalidPar=Wrong parameter, valid is /godmode off/host/all.
+MessageBoardOnlyHost=Nur der Gastgeber kann den Gottmodus ändern.
+MessageBoardModeOff=Der Gottmodus ist jetzt aus.
+MessageBoardModeHost=Der Gastgeber hat jetzt den Gottmodus.
+MessageBoardModeAll=Alle Spieler haben jetzt den Gottmodus.
+MessageBoardInvalidPar=Falsche Angabe, möglich ist /godmode off/host/all.

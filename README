@@ -134,6 +134,14 @@ and run tools/help/update_help.py, which reads costs, values and makers from the
 object definitions and renders the pictures. With --check it only checks that no
 text is missing; CI does this as well.
 
+Sandbox
+-------
+The home screen leads to the sandbox, a free game without a task. Its own
+screen shows all options at a glance: shape and size of the map, landscape,
+goal and god mode. The options come from ParameterDefs.txt in
+planet/Tutorials.ocf/Sandbox.ocs. To play it with others, choose it under
+Network when starting a new game.
+
 Menu design
 -----------
 All startup, dialog, context and ingame menus use a shared Liquid

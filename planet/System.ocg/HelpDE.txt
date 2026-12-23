@@ -47,6 +47,10 @@ Text=Holz, Öl, Pflanzen und viele Gebäude können brennen. Das Feuer greift au
 Name=Klettern und Überwinden
 Text=Clonks klettern an steilen Wänden hoch und hangeln sich unter Decken entlang.||Wo das nicht reicht, helfen Strickleiter, Enterhaken, Hängebrücke, Wandbausatz oder einfach etwas Lehm.
 
+[Basics_Sandbox]
+Name=Sandkasten
+Text=Im Sandkasten spielst du frei, ganz ohne Aufgabe. Du findest ihn auf der Startseite. Vor dem Start wählst du Form und Größe der Karte, die Landschaft, ein Spielziel und den Gottmodus.||Mit dem Gottmodus hat dein Clonk besondere Werkzeuge: Er erschafft Gegenstände, Gebäude und Tiere, malt Landschaft, setzt Markierungen und erzeugt eine ganz neue Karte. Die Knöpfe dafür sind am Rand des Bildschirms.||Möchtest du mit anderen im Sandkasten spielen, starte ihn unter Netzwerk. Er liegt dort bei den Lernrunden.
+
 [Category_Animals]
 Name=Bestiarium
 

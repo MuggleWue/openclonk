@@ -118,7 +118,7 @@ public:
 public:
 	C4StartupGraphics Graphics;
 
-	enum DialogID { SDID_Main=0, SDID_ScenSel, SDID_ScenSelNetwork, SDID_NetJoin, SDID_Options, SDID_About, SDID_Legal, SDID_PlrSel, SDID_Mods, SDID_Back };
+	enum DialogID { SDID_Main=0, SDID_ScenSel, SDID_ScenSelNetwork, SDID_NetJoin, SDID_Options, SDID_About, SDID_Legal, SDID_PlrSel, SDID_Mods, SDID_Sandbox, SDID_Back };
 
 private:
 	bool fInStartup{false}, fLastDlgWasBack, fBackToMain{false};

@@ -5,17 +5,21 @@
   tools/ios/simulator_test.py --screenshots /tmp/screenshots
 
 For each device: the home screen appears, the app survives a visit to another
-app, and a tutorial runs. The engine is asked over its control socket (see
+app, a tutorial runs, and a test game gives the same result as on all other
+platforms (see tools/ci_checksum.py), which network games depend on. The engine is asked over its control socket (see
 tools/oc_ctl.py), because the simulator shares the network of the Mac.
 """
 import argparse
 import json
+import re
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+DEFAULT_APP = REPO / "build/ios/simulator/RelWithDebInfo-iphonesimulator/OpenClonk.app"
 sys.path.insert(0, str(REPO / "tools"))
 from oc_ctl import pick_free_tcp_port, send_command  # noqa: E402
 from oc_run import make_dummy_player  # noqa: E402
@@ -37,6 +41,13 @@ def list_devices():
     return [(device["name"], device["udid"])
             for runtime in sorted((r for r in runtimes if "iOS-" in r), key=version, reverse=True)
             for device in runtimes[runtime]]
+
+
+def choose_devices(kinds):
+    """The newest device of each kind, given as the start of its name."""
+    devices = list_devices()
+    chosen = [next((d for d in devices if d[0].startswith(kind)), None) for kind in kinds]
+    return [device for device in chosen if device] or sys.exit("No simulator of an iPhone or iPad")
 
 
 class App:
@@ -81,7 +92,7 @@ class App:
         return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "(no log)"
 
 
-def test_device(name, device, app_path, language, screenshots):
+def test_device(name, device, app_path, language, screenshots, checksum):
     print(f"=== {name}", flush=True)
     app = App(device, app_path, language)
 
@@ -113,11 +124,26 @@ def test_device(name, device, app_path, language, screenshots):
         print("Home screen and background: ok", flush=True)
 
         game = Path(simctl("get_app_container", device, app.bundle_id, "app").strip()) / "game"
-        app.start("--nonetwork", game / "Tutorials.ocf/Tutorial01.ocs", player)
+        app.start("--fullscreen", "--nonetwork", game / "Tutorials.ocf/Tutorial01.ocs", player)
         frame = app.wait("the tutorial", lambda s: s.get("is_running"), 240).get("frame", 0)
         app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 60, 60)
         screenshot("game")
         print("Game: ok", flush=True)
+
+        if checksum:
+            seed, length, expected = checksum.split(":")
+            scenario = user_data / "ProfileSlice.ocs"
+            shutil.copytree(REPO / "planet/Tests.ocf/ProfileSlice.ocs", scenario, dirs_exist_ok=True)
+            app.start("--nonetwork", "--unthrottled", f"--seed={seed}", f"--scenpar=Length={length}", scenario)
+            app.wait("the test game", lambda s: s.get("is_running"), 120)
+            app.ask("resume")  # (without a player, games start paused)
+            deadline = time.monotonic() + 300
+            while "ProfileSlice: done" not in app.log() and time.monotonic() < deadline:
+                time.sleep(1)
+            result = re.findall(r"ProfileSlice: checksum=(\d+)", app.log())
+            if result != [expected]:
+                raise RuntimeError(f"The test game gave {result}, not {expected}: network games with other platforms would fail")
+            print("Same result as other platforms: ok", flush=True)
 
         errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line or "  gl: " in line]
         if errors:
@@ -133,10 +159,11 @@ def test_device(name, device, app_path, language, screenshots):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--app", type=Path, default=REPO / "build/ios/simulator/RelWithDebInfo-iphonesimulator/OpenClonk.app")
+    parser.add_argument("--app", type=Path, default=DEFAULT_APP)
     parser.add_argument("--device", action="append", help="name of a simulator, e.g. 'iPad mini (A17 Pro)'; default: an iPhone, the iPhone Duo (if installed) and an iPad")
     parser.add_argument("--language", default="de")
     parser.add_argument("--screenshots", type=Path, help="folder for screenshots")
+    parser.add_argument("--checksum", metavar="SEED:LENGTH:CHECKSUM", help="expected result of the test game")
     parser.add_argument("--list", action="store_true", help="only list the simulators")
     args = parser.parse_args()
     devices = list_devices()
@@ -148,12 +175,11 @@ def main():
     if args.device:
         chosen = [next((d for d in devices if d[0] == name), None) or sys.exit(f"No simulator named {name}") for name in args.device]
     else:
-        chosen = [next((d for d in devices if d[0].startswith(kind)), None) for kind in ("iPhone 1", "iPhone Duo", "iPad")]
-        chosen = [device for device in chosen if device] or sys.exit("No simulator of an iPhone or iPad")
+        chosen = choose_devices(["iPhone 1", "iPhone Duo", "iPad"])
     failed = []
     for name, device in chosen:
         try:
-            test_device(name, device, args.app.resolve(), args.language, args.screenshots)
+            test_device(name, device, args.app.resolve(), args.language, args.screenshots, args.checksum)
         except Exception as error:
             print(f"FAILED on {name}: {error}", flush=True)
             failed.append(name)

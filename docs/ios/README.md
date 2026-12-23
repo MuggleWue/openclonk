@@ -46,7 +46,8 @@ tools/ios/simulator_test.py --device "iPad mini (A17 Pro)"
 ```
 
 This starts the app on an iPhone, the iPhone Duo and an iPad, visits another app and returns, and plays
-the first tutorial. GitHub does the same for every change. The simulator does not show
+the first tutorial. `tools/ios/network_test.py` plays a network game between the Mac, an
+iPhone and an iPad and compares the results. GitHub does both for every change. The simulator does not show
 how fast the game is on a device, and it has neither silent mode nor the question about
 the local network.
 

@@ -4,6 +4,8 @@ name: iOS
 # cached), then the app for the simulator and for devices.
 on:
   push:
+    # Other branches are built for their pull request (runners with a Mac are scarce)
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -35,7 +37,7 @@ jobs:
           xcodebuild -showsdks | grep -i ios
           echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
       - name: Install dependencies
-        run: brew install ninja
+        run: brew install ninja libpng jpeg-turbo
       - name: Restore libraries
         id: deps
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -57,7 +59,16 @@ jobs:
       - name: Test in the simulator
         if: matrix.platform == 'simulator'
         timeout-minutes: 40
-        run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots
+        run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots --checksum 7:1:625545
+      - name: Build the server for the network game
+        if: matrix.platform == 'simulator'
+        run: |
+          cmake -G Ninja -S . -B build/server -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF
+          cmake --build build/server --target openclonk-server c4group
+      - name: Network game between Mac, iPhone and iPad
+        if: matrix.platform == 'simulator'
+        timeout-minutes: 20
+        run: python3 tools/ios/network_test.py build/server
       - name: TEMPORARY show screenshots in the log
         if: ${{ !cancelled() && matrix.platform == 'simulator' }}
         run: |

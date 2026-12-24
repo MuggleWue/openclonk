@@ -55,18 +55,20 @@ jobs:
           path: build/ios/prefix-${{ matrix.platform }}-arm64
           key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Build the app
+        id: app
         run: tools/ios/build.sh ${{ matrix.platform }}
       - name: Test in the simulator
         if: matrix.platform == 'simulator'
         timeout-minutes: 40
         run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots --checksum 7:1:625545
       - name: Build the server for the network game
-        if: matrix.platform == 'simulator'
+        id: server
+        if: ${{ !cancelled() && steps.app.outcome == 'success' && matrix.platform == 'simulator' }}
         run: |
           cmake -G Ninja -S . -B build/server -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF
           cmake --build build/server --target openclonk-server c4group
       - name: Network game between Mac, iPhone and iPad
-        if: matrix.platform == 'simulator'
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 20
         run: python3 tools/ios/network_test.py build/server
       - name: TEMPORARY show screenshots in the log

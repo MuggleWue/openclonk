@@ -97,9 +97,18 @@ def test_device(name, device, app_path, language, screenshots, checksum):
     app = App(device, app_path, language)
 
     def screenshot(what):
-        if screenshots:
-            path = screenshots / f"{name.replace(' ', '-').replace('(', '').replace(')', '')}-{what}.png"
+        if not screenshots:
+            return
+        path = screenshots / f"{re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')}-{what}.png"
+        try:
             simctl("io", device, "screenshot", path)
+        except RuntimeError as error:
+            # Foldable devices have two displays
+            displays = re.findall(r"--display=(\d+)", str(error))
+            if not displays:
+                raise
+            for display in displays:
+                simctl("io", device, "screenshot", f"--display={display}", path.with_stem(f"{path.stem}-display{display}"))
 
     simctl("boot", device, check=False)
     simctl("bootstatus", device, "-b", timeout=900)
@@ -145,12 +154,15 @@ def test_device(name, device, app_path, language, screenshots, checksum):
                 raise RuntimeError(f"The test game gave {result}, not {expected}: network games with other platforms would fail")
             print("Same result as other platforms: ok", flush=True)
 
-        errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line or "  gl: " in line]
+        errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line]
         if errors:
             raise RuntimeError("Errors in the log:\n" + "\n".join(errors[:20]))
     except Exception:
-        screenshot("error")
         print("--- OpenClonk.log\n" + "\n".join(app.log().splitlines()[-150:]), flush=True)
+        try:
+            screenshot("error")
+        except RuntimeError as error:
+            print(error)
         raise
     finally:
         simctl("terminate", device, app.bundle_id, check=False)

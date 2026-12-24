@@ -85,7 +85,7 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 | iPhone SE | 1334x750 | 2 | 0,0,0,0 |
 | iPhone 18 Pro | 2622x1206 | 3 | 62,0,62,21 |
 | iPhone Duo, closed | 2034x1398 | 3 | 0,0,84,34 |
-| iPhone Duo, open | 2670x1878 | 3 | 0,0,84,20 |
+| iPhone Duo, open | 2853x2007 | 3 | 0,0,84,20 |
 | iPad mini | 2266x1488 | 2 | 0,24,0,20 |
 | iPad Pro 13" | 2752x2064 | 2 | 0,24,0,20 |
 | iPad, half of the screen | 1376x2064 | 2 | 0,24,0,20 |

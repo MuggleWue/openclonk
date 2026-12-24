@@ -857,9 +857,6 @@ bool C4ScenarioListLoader::Folder::Start()
 	return C4StartupScenSelDlg::pInstance->OpenFolder(this);
 }
 int
-#ifdef _MSC_VER
-__cdecl
-#endif
 EntrySortFunc(const void *pEl1, const void *pEl2)
 {
 	C4ScenarioListLoader::Entry *pEntry1 = *(C4ScenarioListLoader::Entry * const *) pEl1, *pEntry2 = *(C4ScenarioListLoader::Entry * const *) pEl2;

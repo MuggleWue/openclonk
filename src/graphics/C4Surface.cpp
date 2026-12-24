@@ -30,11 +30,6 @@
 #include "lib/StdColors.h"
 #include "platform/C4App.h"
 #include "platform/C4Window.h"
-#include "platform/StdRegistry.h"
-
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
 
 #ifdef USE_CONSOLE
 class CStdGLCtx {};
@@ -163,16 +158,7 @@ bool C4Surface::Create(int iWdt, int iHgt, int iFlags)
 {
 	Clear(); Default();
 	// check size
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (iWdt <= 0 || iHgt <= 0) return false;
-	if (C4Application::Instance().pDraw && (iWdt > C4Application::Instance().pDraw->MaxTexSize || iHgt > C4Application::Instance().pDraw->MaxTexSize))
-	{
-		LogF("  gl: Cannot allocate %dx%d surface (texture limit %d)", iWdt, iHgt, C4Application::Instance().pDraw->MaxTexSize);
-		return false;
-	}
-#else
 	if (!iWdt || !iHgt) return false;
-#endif
 	Wdt=iWdt; Hgt=iHgt;
 	// create texture: check gfx system
 	if (!C4Application::Instance().pDraw) return false;
@@ -185,13 +171,6 @@ bool C4Surface::Create(int iWdt, int iHgt, int iFlags)
 	// create texture
 	iTexSize = std::max(iWdt, iHgt);
 	texture = std::make_unique<C4TexRef>(iWdt, iHgt, iFlags);
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (!texture->texName)
-	{
-		Clear();
-		return false;
-	}
-#endif
 	// update clipping
 	NoClip();
 	// success
@@ -711,15 +690,8 @@ C4TexRef::C4TexRef(int iSizeX, int iSizeY, int iFlags, const void *initial_pixel
 	// create it!
 	// Reserve video memory (and upload initial pixels directly if provided)
 	CreateTexture(initial_pixels);
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (!texName) return;
-#endif
 
-#ifdef OC_PLATFORM_WEB
-	const int deferredLockFlags = C4SF_Unlocked | C4SF_Streamed;
-#else
 	const int deferredLockFlags = C4SF_Unlocked;
-#endif
 	if ((iFlags & deferredLockFlags) == 0 && C4Application::Instance().pDraw)
 	{
 		texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(iSizeX) * iSizeY * C4Draw::COLOR_DEPTH_BYTES);
@@ -824,9 +796,6 @@ bool C4TexRef::LockForUpdate(C4Rect & rtUpdate)
 	// lock
 #ifndef USE_CONSOLE
 	// prepare texture data
-#ifdef OC_PLATFORM_WEB
-	if (!texName) return false;
-#endif
 	texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(rtUpdate.Wdt) * rtUpdate.Hgt * C4Draw::COLOR_DEPTH_BYTES);
 	texLock.Pitch = rtUpdate.Wdt * C4Draw::COLOR_DEPTH_BYTES;
 	LockSize = rtUpdate;
@@ -1006,12 +975,6 @@ void C4TexMgr::IntLock()
 	for (std::list<C4TexRef *>::iterator i=Textures.begin(); j--; ++i)
 	{
 		C4TexRef *pRef = *i;
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-		// Commit a dirty rectangle before taking the complete shadow.
-		if (pRef->texLock.pBits && (pRef->LockSize.x != 0 || pRef->LockSize.y != 0 ||
-		    pRef->LockSize.Wdt != pRef->iSizeX || pRef->LockSize.Hgt != pRef->iSizeY))
-			pRef->Unlock();
-#endif
 		if (pRef->Lock() && pRef->texLock.pBits)
 		{
 			pRef->fIntLock = true;

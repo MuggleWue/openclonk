@@ -27,7 +27,6 @@
 #include "graphics/C4FacetEx.h"
 #include "graphics/C4GraphicsResource.h"
 
-#include "platform/StdRegistry.h"
 
 C4RankSystem::C4RankSystem()
 {
@@ -44,30 +43,6 @@ int C4RankSystem::Init(const char *szRegister,
 	RankBase=iRankBase;
 
 	// Check registry for present rank names and set defaults
-#ifdef _WIN32
-	int crank=0;
-	bool Checking=true;
-	while (Checking)
-	{
-		std::string keyname = FormatString("Rank%03d",crank+1);
-		if (GetRegistryString(Register.c_str(),keyname.c_str()))
-		{
-			// Rank present
-			crank++;
-		}
-		else
-		{
-			// Rank not defined, check for default
-			std::optional<std::string_view> rankname = GetSection(szDefRanks,crank,'|');
-			if (rankname
-			    && SetRegistryString(Register.c_str(),keyname.c_str(),std::string(rankname->substr(0, C4MaxName)).c_str()))
-				crank++;
-			else
-				Checking=false;
-		}
-	}
-	return crank;
-#else
 	// clear any loaded rank names
 	Clear();
 	if (!szDefRanks) return 0;
@@ -76,7 +51,6 @@ int C4RankSystem::Init(const char *szRegister,
 		RankNames.emplace_back(*rankname);
 	iRankNum = RankNames.size();
 	return iRankNum;
-#endif
 }
 
 bool C4RankSystem::Load(C4Group &hGroup, const char *szFilenames, int DefRankBase, const char *szLanguage)
@@ -174,17 +148,6 @@ std::optional<std::string> C4RankSystem::GetRankName(int iRank, bool fReturnLast
 			return RankNames[iRank];
 		}
 	}
-#ifdef _WIN32
-	// old-style registry fallback
-	while (iRank>=0)
-	{
-		std::string keyname = FormatString("Rank%03d",iRank+1);
-		if (std::optional<std::string> rankname = GetRegistryString(Register.c_str(),keyname.c_str()))
-			return *rankname;
-		if (!fReturnLastIfOver) return std::nullopt;
-		--iRank;
-	}
-#endif
 	return std::nullopt;
 }
 
@@ -203,16 +166,7 @@ int C4RankSystem::RankByExperience(int iExp)
 
 bool C4RankSystem::Check(int iRank, const char  *szDefRankName)
 {
-#ifdef _WIN32
-	std::string keyname = FormatString("Rank%03d",iRank);
-	if (GetRegistryString(Register.c_str(),keyname.c_str()))
-		return false;
-	if (!szDefRankName || (std::strlen(szDefRankName)>C4MaxName))
-		return false;
-	return SetRegistryString(Register.c_str(),keyname.c_str(),szDefRankName);
-#else
 	return true;
-#endif
 }
 
 void C4RankSystem::Clear()

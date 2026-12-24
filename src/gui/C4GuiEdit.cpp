@@ -475,10 +475,8 @@ namespace C4GUI
 			iSelectionStart = iSelectionEnd = GetCharPos(iX);
 			// set cursor pos here, too
 			iCursorPos = iSelectionStart;
-#ifndef _WIN32
 			// Insert primary selection
 			InsertText(C4Application::Instance().Paste(false).c_str(), true);
-#endif
 			break;
 		};
 		// scroll cursor in view

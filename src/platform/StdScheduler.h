@@ -21,17 +21,6 @@
 #include "platform/C4TimeMilliseconds.h"
 #include "platform/StdSync.h"
 
-// Events are Windows-specific
-#ifdef _WIN32
-#define STDSCHEDULER_USE_EVENTS
-#define HAVE_WINTHREAD
-#define STDSCHEDULER_EVENT_MESSAGE INVALID_HANDLE_VALUE
-struct pollfd;
-#ifndef STDSCHEDULER_USE_EVENTS
-#include "platform/C4windowswrapper.h"
-#include <winsock2.h>
-#endif // STDSCHEDULER_USE_EVENTS
-#else // _WIN32
 #ifdef HAVE_POLL_H
 #include <poll.h>
 #else // HAVE_POLL_H
@@ -43,7 +32,6 @@ struct pollfd;
 #ifdef __APPLE__
 #include <sched.h>
 #endif
-#endif // _WIN32
 
 typedef struct _GMainLoop GMainLoop;
 
@@ -67,11 +55,7 @@ public:
 	bool ExecuteUntil(int iTimeout = -1);
 
 	// Signal for calling Execute()
-#ifdef STDSCHEDULER_USE_EVENTS
-	virtual HANDLE GetEvent() { return nullptr; }
-#else
 	virtual void GetFDs(std::vector<struct pollfd> &) { }
-#endif
 
 	// Call Execute() after this time has elapsed
 	virtual C4TimeMilliseconds GetNextTick(C4TimeMilliseconds tNow);
@@ -147,16 +131,6 @@ public:
 	bool CheckAndReset();
 	bool IsNotify() override { return true; }
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	~CStdNotifyProc() override = default;
-
-	// StdSchedulerProc override
-	HANDLE GetEvent() override { return Event.GetEvent(); }
-
-private:
-	CStdEvent Event;
-
-#else // STDSCHEDULER_USE_EVENTS
 	~CStdNotifyProc() override;
 
 	// StdSchedulerProc override
@@ -165,36 +139,9 @@ private:
 private:
 	int fds[2];
 
-#endif
 };
 
-#ifdef STDSCHEDULER_USE_EVENTS
-class CStdMultimediaTimerProc : public CStdNotifyProc
-{
-public:
-	CStdMultimediaTimerProc(uint32_t iDelay);
-	~CStdMultimediaTimerProc() override;
-
-private:
-	static int iTimePeriod;
-	uint32_t uCriticalTimerDelay;
-
-	UINT idCriticalTimer,uCriticalTimerResolution;
-	CStdEvent Event;
-	bool Check() { return Event.WaitFor(0); }
-
-public:
-
-	void SetDelay(uint32_t iDelay);
-	void Set() { Event.Set(); }
-	bool CheckAndReset();
-
-	// StdSchedulerProc overrides
-	HANDLE GetEvent() override { return Event.GetEvent(); }
-
-};
-
-#elif defined(HAVE_SYS_TIMERFD_H)
+#ifdef HAVE_SYS_TIMERFD_H
 // timer proc using a timerfd
 class CStdMultimediaTimerProc : public StdSchedulerProc
 {
@@ -237,10 +184,6 @@ private:
 	NoopNotifyProc Unblocker;
 
 	// Dummy lists (preserved to reduce allocs)
-#ifdef STDSCHEDULER_USE_EVENTS
-	std::vector<HANDLE> eventHandles;
-	std::vector<StdSchedulerProc*> eventProcs;
-#endif
 
 public:
 	int getProcCnt() const { return procs.size()-1; } // ignore internal NoopNotifyProc
@@ -283,9 +226,7 @@ private:
 	bool fRunThreadRun;
 
 	bool fThread{false};
-#ifdef HAVE_WINTHREAD
-	uintptr_t iThread;
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	pthread_t Thread;
 #endif
 
@@ -301,9 +242,7 @@ public:
 private:
 
 	// thread func
-#ifdef HAVE_WINTHREAD
-	static void __cdecl _ThreadFunc(void *);
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	static void *_ThreadFunc(void *);
 #endif
 	unsigned int ThreadFunc();
@@ -316,9 +255,7 @@ private:
 	bool fStarted{false};
 	bool fStopSignaled{false};
 
-#ifdef HAVE_WINTHREAD
-	HANDLE hThread{nullptr};
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	pthread_t Thread;
 #endif
 
@@ -340,9 +277,7 @@ protected:
 
 private:
 	// thread func
-#ifdef HAVE_WINTHREAD
-	static unsigned int __stdcall _ThreadFunc(void *);
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	static void *_ThreadFunc(void *);
 #endif
 	unsigned int ThreadFunc();

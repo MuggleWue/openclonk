@@ -22,17 +22,6 @@
 #include <sys/stat.h>
 
 // platform specifics
-#ifdef _WIN32
-
-#include <process.h>
-#include <share.h>
-#include <winsock2.h>
-#include <iphlpapi.h>
-
-typedef int socklen_t;
-int pipe(int *phandles) { return _pipe(phandles, 10, O_BINARY); }
-
-#else
 
 #include <sys/ioctl.h>
 #include <netinet/in.h>
@@ -45,12 +34,6 @@ int pipe(int *phandles) { return _pipe(phandles, 10, O_BINARY); }
 #define ioctlsocket ioctl
 #define closesocket close
 #define SOCKET_ERROR (-1)
-
-#endif
-
-#ifdef _MSC_VER
-#pragma warning (disable : 4355)
-#endif
 
 // These are named differently on mac.
 #if !defined(IPV6_ADD_MEMBERSHIP) && defined(IPV6_JOIN_GROUP)
@@ -82,117 +65,6 @@ const int C4NetIO::TO_INF = -1;
 
 // *** helpers
 
-#ifdef HAVE_WINSOCK
-
-const char *GetSocketErrorMsg(int iError)
-{
-	switch (iError)
-	{
-	case WSAEACCES: return "Permission denied.";
-	case WSAEADDRINUSE: return "Address already in use.";
-	case WSAEADDRNOTAVAIL: return "Cannot assign requested address.";
-	case WSAEAFNOSUPPORT: return "Address family not supported by protocol family.";
-	case WSAEALREADY: return "Operation already in progress.";
-	case WSAECONNABORTED: return "Software caused connection abort.";
-	case WSAECONNREFUSED: return "Connection refused.";
-	case WSAECONNRESET: return "Connection reset by peer.";
-	case WSAEDESTADDRREQ: return "Destination address required.";
-	case WSAEFAULT: return "Bad address.";
-	case WSAEHOSTDOWN: return "Host is down.";
-	case WSAEHOSTUNREACH: return "No route to host.";
-	case WSAEINPROGRESS: return "Operation now in progress.";
-	case WSAEINTR: return "Interrupted function call.";
-	case WSAEINVAL: return "Invalid argument.";
-	case WSAEISCONN: return "Socket is already connected.";
-	case WSAEMFILE: return "Too many open files.";
-	case WSAEMSGSIZE: return "Message too long.";
-	case WSAENETDOWN: return "Network is down.";
-	case WSAENETRESET: return "Network dropped connection on reset.";
-	case WSAENETUNREACH: return "Network is unreachable.";
-	case WSAENOBUFS: return "No buffer space available.";
-	case WSAENOPROTOOPT: return "Bad protocol option.";
-	case WSAENOTCONN: return "Socket is not connected.";
-	case WSAENOTSOCK: return "Socket operation on non-socket.";
-	case WSAEOPNOTSUPP: return "Operation not supported.";
-	case WSAEPFNOSUPPORT: return "Protocol family not supported.";
-	case WSAEPROCLIM: return "Too many processes.";
-	case WSAEPROTONOSUPPORT: return "Protocol not supported.";
-	case WSAEPROTOTYPE: return "Protocol wrong type for socket.";
-	case WSAESHUTDOWN: return "Cannot send after socket shutdown.";
-	case WSAESOCKTNOSUPPORT: return "Socket type not supported.";
-	case WSAETIMEDOUT: return "Connection timed out.";
-	case WSATYPE_NOT_FOUND: return "Class type not found.";
-	case WSAEWOULDBLOCK: return "Resource temporarily unavailable.";
-	case WSAHOST_NOT_FOUND: return "Host not found.";
-	case WSA_INVALID_HANDLE: return "Specified event object handle is invalid.";
-	case WSA_INVALID_PARAMETER: return "One or more parameters are invalid.";
-	case WSA_IO_INCOMPLETE: return "Overlapped I/O event object not in signaled state.";
-	case WSA_IO_PENDING: return "Overlapped operations will complete later.";
-	case WSA_NOT_ENOUGH_MEMORY: return "Insufficient memory available.";
-	case WSANOTINITIALISED: return "Successful WSAStartup not yet performed.";
-	case WSANO_DATA: return "Valid name, no data record of requested type.";
-	case WSANO_RECOVERY: return "This is a non-recoverable error.";
-	case WSASYSCALLFAILURE: return "System call failure.";
-	case WSASYSNOTREADY: return "Network subsystem is unavailable.";
-	case WSATRY_AGAIN: return "Non-authoritative host not found.";
-	case WSAVERNOTSUPPORTED: return "WINSOCK.DLL version out of range.";
-	case WSAEDISCON: return "Graceful shutdown in progress.";
-	case WSA_OPERATION_ABORTED: return "Overlapped operation aborted.";
-	case 0: return "no error";
-	default: return "Stupid Error.";
-	}
-}
-const char *GetSocketErrorMsg()
-{
-	return GetSocketErrorMsg(WSAGetLastError());
-}
-bool HaveSocketError()
-{
-	return !! WSAGetLastError();
-}
-bool HaveWouldBlockError()
-{
-	return WSAGetLastError() == WSAEWOULDBLOCK;
-}
-bool HaveConnResetError()
-{
-	return WSAGetLastError() == WSAECONNRESET;
-}
-void ResetSocketError()
-{
-	WSASetLastError(0);
-}
-
-static int iWSockUseCounter = 0;
-
-bool AcquireWinSock()
-{
-	if (!iWSockUseCounter)
-	{
-		// initialize winsock
-		WSADATA data;
-		int res = WSAStartup(WINSOCK_VERSION, &data);
-		// success? count
-		if (!res)
-			iWSockUseCounter++;
-		// return result
-		return !res;
-	}
-	// winsock already initialized
-	iWSockUseCounter++;
-	return true;
-}
-
-void ReleaseWinSock()
-{
-	iWSockUseCounter--;
-	// last use?
-	if (!iWSockUseCounter)
-		WSACleanup();
-}
-
-#else
-
 const char *GetSocketErrorMsg(int iError)
 {
 	return strerror(iError);
@@ -218,8 +90,6 @@ void ResetSocketError()
 {
 	errno = 0;
 }
-
-#endif // HAVE_WINSOCK
 
 // *** C4NetIO::HostAddress
 void C4NetIO::HostAddress::Clear()
@@ -635,43 +505,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetLocalAddresses()
 {
 	std::vector<HostAddress> result;
 
-#ifdef HAVE_WINSOCK
-	HostAddress addr;
-	const size_t BUFFER_SIZE = 16000;
-	PIP_ADAPTER_ADDRESSES addresses = nullptr;
-	for (int i = 0; i < 3; ++i)
-	{
-		addresses = (PIP_ADAPTER_ADDRESSES) realloc(addresses, BUFFER_SIZE * (i+1));
-		if (!addresses)
-			// allocation failed
-			return result;
-		ULONG bufsz = BUFFER_SIZE * (i+1);
-		DWORD rv = GetAdaptersAddresses(AF_UNSPEC,
-			GAA_FLAG_SKIP_ANYCAST|GAA_FLAG_SKIP_MULTICAST|GAA_FLAG_SKIP_DNS_SERVER|GAA_FLAG_SKIP_FRIENDLY_NAME,
-			nullptr, addresses, &bufsz);
-		if (rv == ERROR_BUFFER_OVERFLOW)
-			// too little space, try again
-			continue;
-		if (rv != NO_ERROR)
-		{
-			// Something else happened
-			free(addresses);
-			return result;
-		}
-		// All okay, add addresses
-		for (PIP_ADAPTER_ADDRESSES address = addresses; address; address = address->Next)
-		{
-			for (PIP_ADAPTER_UNICAST_ADDRESS unicast = address->FirstUnicastAddress; unicast; unicast = unicast->Next)
-			{
-				addr.SetHost(unicast->Address.lpSockaddr);
-				if (addr.IsLoopback())
-					continue;
-				result.push_back(addr);
-			}
-		}
-	}
-	free(addresses);
-#else
 	bool have_ipv6 = false;
 
 #ifdef __linux__
@@ -719,7 +552,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetLocalAddresses()
 		}
 	}
 	freeifaddrs(addrs);
-#endif
 
 	return result;
 }
@@ -740,7 +572,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetNeighborAddresses(uint32_t own_add
 std::vector<C4NetIO::HostAddress> C4NetIO::GetNeighborAddresses()
 {
 	std::vector<HostAddress> result;
-#ifndef HAVE_WINSOCK // (not needed on Windows)
 	struct ifaddrs *addrs;
 	if (getifaddrs(&addrs) < 0)
 		return result;
@@ -754,7 +585,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetNeighborAddresses()
 			result.push_back(host);
 	}
 	freeifaddrs(addrs);
-#endif
 	return result;
 }
 
@@ -768,34 +598,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetBroadcastAddresses()
 			result.push_back(host);
 	};
 
-#ifdef HAVE_WINSOCK
-	ULONG size = 16000;
-	std::vector<char> buffer;
-	ULONG rv = ERROR_BUFFER_OVERFLOW;
-	for (int i = 0; i < 3 && rv == ERROR_BUFFER_OVERFLOW; ++i)
-	{
-		buffer.resize(size);
-		rv = GetAdaptersAddresses(AF_INET,
-			GAA_FLAG_SKIP_ANYCAST|GAA_FLAG_SKIP_MULTICAST|GAA_FLAG_SKIP_DNS_SERVER|GAA_FLAG_SKIP_FRIENDLY_NAME,
-			nullptr, reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()), &size);
-	}
-	if (rv != NO_ERROR) return result;
-	for (auto adapter = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data()); adapter; adapter = adapter->Next)
-	{
-		if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK ||
-		    adapter->IfType == IF_TYPE_PPP || adapter->IfType == IF_TYPE_TUNNEL)
-			continue;
-		for (auto unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next)
-		{
-			// (networks of one or two addresses have no broadcast address)
-			const unsigned int prefix = unicast->OnLinkPrefixLength;
-			if (unicast->Address.lpSockaddr->sa_family != AF_INET || prefix < 1 || prefix > 30) continue;
-			sockaddr_in address = *reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
-			address.sin_addr.s_addr |= htonl(0xffffffffu >> prefix);
-			add(address);
-		}
-	}
-#else
 	struct ifaddrs *addrs;
 	if (getifaddrs(&addrs) < 0)
 		return result;
@@ -808,7 +610,6 @@ std::vector<C4NetIO::HostAddress> C4NetIO::GetBroadcastAddresses()
 			add(*reinterpret_cast<const sockaddr_in *>(broadcast));
 	}
 	freeifaddrs(addrs);
-#endif
 
 	return result;
 }
@@ -910,30 +711,12 @@ bool C4NetIOTCP::Init(uint16_t iPort)
 	// already init? close first
 	if (fInit) Close();
 
-#ifdef HAVE_WINSOCK
-	// init winsock
-	if (!AcquireWinSock())
-	{
-		SetError("could not start winsock");
-		return false;
-	}
-#endif
-
-#ifdef STDSCHEDULER_USE_EVENTS
-	// create event
-	if ((Event = WSACreateEvent()) == WSA_INVALID_EVENT)
-	{
-		SetError("could not create socket event", true); // to do: more error information
-		return false;
-	}
-#else
 	// create pipe
 	if (pipe(Pipe) != 0)
 	{
 		SetError("could not create pipe", true);
 		return false;
 	}
-#endif
 
 	// create listen socket (if necessary)
 	if (iPort != addr_t::IPPORT_NONE)
@@ -976,23 +759,9 @@ bool C4NetIOTCP::Close()
 		lsock = INVALID_SOCKET;
 	}
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	// close event
-	if (Event != nullptr)
-	{
-		WSACloseEvent(Event);
-		Event = nullptr;
-	}
-#else
 	// close pipe
 	close(Pipe[0]);
 	close(Pipe[1]);
-#endif
-
-#ifdef HAVE_WINSOCK
-	// release winsock
-	ReleaseWinSock();
-#endif
 
 	// ok
 	fInit = false;
@@ -1017,16 +786,6 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 {
 	// security
 	if (!fInit) return false;
-
-#ifdef STDSCHEDULER_USE_EVENTS
-	// wait for something to happen
-	if (WaitForSingleObject(Event, iMaxTime == C4NetIO::TO_INF ? INFINITE : iMaxTime) == WAIT_TIMEOUT)
-		// timeout -> nothing happened
-		return true;
-	WSAResetEvent(Event);
-
-	WSANETWORKEVENTS wsaEvents;
-#else
 
 #ifdef __APPLE__
 	iMaxTime = fix_poll_timeout(iMaxTime);
@@ -1071,7 +830,6 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 	for (std::vector<pollfd>::const_iterator i = fdvec.begin(); i != fdvec.end(); ++i)
 		fdmap[i->fd] = &*i;
 	std::map<SOCKET, const pollfd*>::const_iterator cur_fd;
-#endif
 
 	// check sockets for events
 
@@ -1079,28 +837,13 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 	if (lsock != INVALID_SOCKET)
 	{
 
-#ifdef STDSCHEDULER_USE_EVENTS
-		// get event list
-		if (::WSAEnumNetworkEvents(lsock, nullptr, &wsaEvents) == SOCKET_ERROR)
-			return false;
-
-		// a connection waiting for accept?
-		if (wsaEvents.lNetworkEvents & FD_ACCEPT)
-#else
 		cur_fd = fdmap.find(lsock);
 		// a connection waiting for accept?
 		if (cur_fd != fdmap.end() && (cur_fd->second->events & cur_fd->second->revents))
-#endif
 			if (!Accept())
 				return false;
 		// (note: what happens if there are more connections waiting?)
 
-#ifdef STDSCHEDULER_USE_EVENTS
-		// closed?
-		if (wsaEvents.lNetworkEvents & FD_CLOSE)
-			// try to recreate the listen socket
-			Listen(iListenPort);
-#endif
 	}
 
 	// second: waited-for connection
@@ -1112,30 +855,13 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 		// not closed?
 		if (pWait->sock)
 		{
-#ifdef STDSCHEDULER_USE_EVENTS
-			// get event list
-			if (::WSAEnumNetworkEvents(pWait->sock, nullptr, &wsaEvents) == SOCKET_ERROR)
-				return false;
-
-			if (wsaEvents.lNetworkEvents & FD_CONNECT)
-#else
 			// got connection?
 			cur_fd = fdmap.find(pWait->sock);
 			if (cur_fd != fdmap.end() && (cur_fd->second->events & cur_fd->second->revents))
-#endif
 			{
 				// remove from list
 				SOCKET sock = pWait->sock; pWait->sock = 0;
 
-#ifdef STDSCHEDULER_USE_EVENTS
-				// error?
-				if (wsaEvents.iErrorCode[FD_CONNECT_BIT])
-				{
-					// disconnect-callback
-					if (pCB) pCB->OnDisconn(pWait->addr, this, GetSocketErrorMsg(wsaEvents.iErrorCode[FD_CONNECT_BIT]));
-				}
-				else
-#else
 				// get error code
 				int iErrCode; socklen_t iErrCodeLen = sizeof(iErrCode);
 				if (getsockopt(sock, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&iErrCode), &iErrCodeLen) != 0)
@@ -1150,7 +876,6 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 					if (pCB) pCB->OnDisconn(pWait->addr, this, GetSocketErrorMsg(iErrCode));
 				}
 				else
-#endif
 					// accept connection, do callback
 					if (!Accept(sock, pWait->addr))
 						return false;
@@ -1165,27 +890,14 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 		{
 			SOCKET sock = pPeer->GetSocket();
 
-#ifdef STDSCHEDULER_USE_EVENTS
-			// get event list
-			if (::WSAEnumNetworkEvents(sock, nullptr, &wsaEvents) == SOCKET_ERROR)
-				return false;
-
-			// something to read from socket?
-			if (wsaEvents.lNetworkEvents & FD_READ)
-#else
 			// something to read from socket?
 			cur_fd = fdmap.find(sock);
 			if (cur_fd != fdmap.end() && (POLLIN & cur_fd->second->revents))
-#endif
 				// (another thread may close the peer meanwhile)
 				while (pPeer->Open())
 				{
 					// how much?
-#ifdef _WIN32
-					DWORD iBytesToRead;
-#else
 					int iBytesToRead;
-#endif
 					if (::ioctlsocket(pPeer->GetSocket(), FIONREAD, &iBytesToRead) == SOCKET_ERROR)
 					{
 						pPeer->Close();
@@ -1224,25 +936,10 @@ bool C4NetIOTCP::Execute(int iMaxTime, pollfd *fds) // (mt-safe)
 				}
 
 			// socket has become writeable?
-#ifdef STDSCHEDULER_USE_EVENTS
-			if (wsaEvents.lNetworkEvents & FD_WRITE)
-#else
 			if (cur_fd != fdmap.end() && (POLLOUT & cur_fd->second->revents))
-#endif
 				// send remaining data
 				pPeer->Send();
 
-#ifdef STDSCHEDULER_USE_EVENTS
-			// socket was closed?
-			if (wsaEvents.lNetworkEvents & FD_CLOSE)
-			{
-				const char *szReason = wsaEvents.iErrorCode[FD_CLOSE_BIT] ? GetSocketErrorMsg(wsaEvents.iErrorCode[FD_CLOSE_BIT]) : "closed by peer";
-				// close socket
-				pPeer->Close();
-				// do callback
-				if (pCB) pCB->OnDisconn(pPeer->GetAddr(), this, szReason);
-			}
-#endif
 		}
 
 	// done
@@ -1320,30 +1017,6 @@ bool C4NetIOTCP::Connect(const C4NetIO::addr_t &addr) // (mt-safe)
 
 bool C4NetIOTCP::Connect(const C4NetIO::addr_t &addr, SOCKET nsock) // (mt-safe)
 {
-#ifdef STDSCHEDULER_USE_EVENTS
-	// set event
-	if (::WSAEventSelect(nsock, Event, FD_CONNECT) == SOCKET_ERROR)
-	{
-		// set error
-		SetError("connect failed: could not set event", true);
-		closesocket(nsock);
-		return false;
-	}
-
-	// add to list
-	AddConnectWait(nsock, addr);
-
-#elif defined(HAVE_WINSOCK)
-	// disable blocking
-	unsigned long iBlock = 1;
-	if (::ioctlsocket(nsock, FIONBIO, &iBlock) == SOCKET_ERROR)
-	{
-		// set error
-		SetError("connect failed: could not disable blocking", true);
-		close(nsock);
-		return false;
-	}
-#else
 	// disable blocking
 	if (::fcntl(nsock, F_SETFL, fcntl(nsock, F_GETFL) | O_NONBLOCK) == SOCKET_ERROR)
 	{
@@ -1352,7 +1025,6 @@ bool C4NetIOTCP::Connect(const C4NetIO::addr_t &addr, SOCKET nsock) // (mt-safe)
 		close(nsock);
 		return false;
 	}
-#endif
 
 	// connect (async)
 	if (::connect(nsock, &addr, addr.GetAddrLen()) == SOCKET_ERROR)
@@ -1365,10 +1037,8 @@ bool C4NetIOTCP::Connect(const C4NetIO::addr_t &addr, SOCKET nsock) // (mt-safe)
 		}
 	}
 
-#ifndef STDSCHEDULER_USE_EVENTS
 	// add to list
 	AddConnectWait(nsock, addr);
-#endif
 
 	// ok
 	return true;
@@ -1440,25 +1110,13 @@ bool C4NetIOTCP::Broadcast(const C4NetIOPacket &rPacket) // (mt-safe)
 
 void C4NetIOTCP::UnBlock() // (mt-safe)
 {
-#ifdef STDSCHEDULER_USE_EVENTS
-	// unblock WaitForSingleObject in C4NetIOTCP::Execute manually
-	// by setting the Event
-	WSASetEvent(Event);
-#else
 	// write one character to the pipe, this will unblock everything that
 	// waits for the FD set returned by GetFDs.
 	char c = 1;
 	if (write(Pipe[1], &c, 1) == -1)
 		SetError("write failed");
-#endif
 }
 
-#ifdef STDSCHEDULER_USE_EVENTS
-HANDLE C4NetIOTCP::GetEvent() // (mt-safe)
-{
-	return Event;
-}
-#else
 void C4NetIOTCP::GetFDs(std::vector<struct pollfd> & fds)
 {
 	pollfd pfd; pfd.revents = 0;
@@ -1492,7 +1150,6 @@ void C4NetIOTCP::GetFDs(std::vector<struct pollfd> & fds)
 			fds.push_back(pfd);
 		}
 }
-#endif
 
 bool C4NetIOTCP::GetStatistic(int *pBroadcastRate) // (mt-safe)
 {
@@ -1550,17 +1207,13 @@ C4NetIOTCP::Peer *C4NetIOTCP::Accept(SOCKET nsock, const addr_t &ConnectAddr) //
 		// get peer address
 		if (::getpeername(nsock, &addr, &iAddrSize) == SOCKET_ERROR)
 		{
-#ifndef HAVE_WINSOCK
 			// getpeername behaves strangely on exotic platforms. Just ignore it.
 			if (errno != ENOTCONN)
 			{
-#endif
 				// set error
 				SetError("could not get peer address for connected socket", true);
 				return nullptr;
-#ifndef HAVE_WINSOCK
 			}
-#endif
 		}
 	}
 
@@ -1577,26 +1230,6 @@ C4NetIOTCP::Peer *C4NetIOTCP::Accept(SOCKET nsock, const addr_t &ConnectAddr) //
 	int iNoDelay = 1;
 	::setsockopt(nsock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&iNoDelay), sizeof(iNoDelay));
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	// set event
-	if (::WSAEventSelect(nsock, Event, FD_READ | FD_WRITE | FD_CLOSE) == SOCKET_ERROR)
-	{
-		// set error
-		SetError("connection accept failed: could not set event", true);
-		closesocket(nsock);
-		return nullptr;
-	}
-#elif defined(HAVE_WINSOCK)
-	// disable blocking
-	unsigned long iBlock = 1;
-	if (::ioctlsocket(nsock, FIONBIO, &iBlock) == SOCKET_ERROR)
-	{
-		// set error
-		SetError("connect failed: could not disable blocking", true);
-		close(nsock);
-		return false;
-	}
-#else
 	// disable blocking
 	if (::fcntl(nsock, F_SETFL, fcntl(nsock, F_GETFL) | O_NONBLOCK) == SOCKET_ERROR)
 	{
@@ -1605,7 +1238,6 @@ C4NetIOTCP::Peer *C4NetIOTCP::Accept(SOCKET nsock, const addr_t &ConnectAddr) //
 		close(nsock);
 		return nullptr;
 	}
-#endif
 
 
 	// create new peer
@@ -1650,7 +1282,7 @@ bool C4NetIOTCP::Listen(uint16_t inListenPort)
 	if (!InitIPv6Socket(lsock))
 		return false;
 	// To be able to reuse the port after close
-#if !defined(_DEBUG) && !defined(_WIN32)
+#ifndef _DEBUG
 	int reuseaddr = 1;
 	setsockopt(lsock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&reuseaddr), sizeof(reuseaddr));
 #endif
@@ -1663,16 +1295,6 @@ bool C4NetIOTCP::Listen(uint16_t inListenPort)
 		closesocket(lsock); lsock = INVALID_SOCKET;
 		return false;
 	}
-
-#ifdef STDSCHEDULER_USE_EVENTS
-	// set event callback
-	if (::WSAEventSelect(lsock, Event, FD_ACCEPT | FD_CLOSE) == SOCKET_ERROR)
-	{
-		SetError("could not set event for listen socket", true);
-		closesocket(lsock); lsock = INVALID_SOCKET;
-		return false;
-	}
-#endif
 
 	// start listening
 	if (::listen(lsock, SOMAXCONN) == SOCKET_ERROR)
@@ -1755,10 +1377,8 @@ void C4NetIOTCP::AddConnectWait(SOCKET sock, const addr_t &addr) // (mt-safe)
 	pnWait->sock = sock; pnWait->addr = addr;
 	pnWait->Next = pConnectWaits;
 	pConnectWaits = pnWait;
-#ifndef STDSCHEDULER_USE_EVENTS
 	// unblock, so new FD can be realized
 	UnBlock();
-#endif
 	Changed();
 }
 
@@ -1898,10 +1518,8 @@ bool C4NetIOTCP::Peer::Send() // (mt-safe)
 		// Shrink buffer
 		OBuf.Move(iBytesSent, OBuf.getSize() - iBytesSent);
 		OBuf.Shrink(iBytesSent);
-#ifndef STDSCHEDULER_USE_EVENTS
 		// Unblock parent so the FD-list can be refreshed
 		pParent->UnBlock();
-#endif
 	}
 	else
 		// just delete buffer
@@ -2019,15 +1637,6 @@ bool C4NetIOSimpleUDP::Init(uint16_t inPort)
 	// already initialized? close first
 	if (fInit) Close();
 
-#ifdef HAVE_WINSOCK
-	// init winsock
-	if (!AcquireWinSock())
-	{
-		SetError("could not start winsock");
-		return false;
-	}
-#endif
-
 	// create sockets
 	if ((sock = ::socket(AF_INET6, SOCK_DGRAM | SOCK_CLOEXEC, IPPROTO_UDP)) == INVALID_SOCKET)
 	{
@@ -2065,24 +1674,6 @@ bool C4NetIOSimpleUDP::Init(uint16_t inPort)
 
 	InitPktInfo();
 
-#ifdef STDSCHEDULER_USE_EVENTS
-
-	// create event
-	if ((hEvent = WSACreateEvent()) == WSA_INVALID_EVENT)
-	{
-		SetError("could not create event", true);
-		return false;
-	}
-
-	// set event for socket
-	if (WSAEventSelect(sock, hEvent, FD_READ | FD_CLOSE) == SOCKET_ERROR)
-	{
-		SetError("could not select event", true);
-		return false;
-	}
-
-#else
-
 	// disable blocking
 	if (::fcntl(sock, F_SETFL, fcntl(sock, F_GETFL) | O_NONBLOCK) == SOCKET_ERROR)
 	{
@@ -2097,8 +1688,6 @@ bool C4NetIOSimpleUDP::Init(uint16_t inPort)
 		SetError("could not create pipe", true);
 		return false;
 	}
-
-#endif
 
 	// set flags
 	fInit = true;
@@ -2146,7 +1735,6 @@ bool C4NetIOSimpleUDP::InitBroadcast(addr_t *pBroadcastAddr)
 	// default interface
 	this->MCAddr = *pBroadcastAddr;
 	std::vector<unsigned int> interfaces;
-#ifndef _WIN32
 	// IPv6 interfaces with multicast, but not tunnels (no one else is there)
 	struct ifaddrs *addrs;
 	if (getifaddrs(&addrs) == 0)
@@ -2162,7 +1750,6 @@ bool C4NetIOSimpleUDP::InitBroadcast(addr_t *pBroadcastAddr)
 		}
 		freeifaddrs(addrs);
 	}
-#endif
 	interfaces.push_back(0);
 	MCInterfaces.clear();
 	for (unsigned int interface_index : interfaces)
@@ -2207,23 +1794,9 @@ bool C4NetIOSimpleUDP::Close()
 		sock = INVALID_SOCKET;
 	}
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	// close event
-	if (hEvent != nullptr)
-	{
-		WSACloseEvent(hEvent);
-		hEvent = nullptr;
-	}
-#else
 	// close pipes
 	close(Pipe[0]);
 	close(Pipe[1]);
-#endif
-
-#ifdef HAVE_WINSOCK
-	// release winsock
-	ReleaseWinSock();
-#endif
 
 	// ok
 	fInit = false;
@@ -2276,12 +1849,8 @@ bool C4NetIOSimpleUDP::Execute(int iMaxTime, pollfd *)
 	for (;;)
 	{
 		// how much can be read?
-#ifdef _WIN32
-		u_long iMaxMsgSize;
-#else
 		// The FIONREAD ioctl call takes an int on unix
 		int iMaxMsgSize;
-#endif
 		if (::ioctlsocket(sock, FIONREAD, &iMaxMsgSize) == SOCKET_ERROR)
 		{
 			SetError("Could not determine the amount of data that can be read from socket", true);
@@ -2374,11 +1943,7 @@ bool C4NetIOSimpleUDP::SendFrom(const C4NetIOPacket &rPacket, const addr_t &Loca
 // A buffer for the control messages with the packet information (aligned)
 union PktInfoControl
 {
-#ifdef HAVE_WINSOCK
-	WSACMSGHDR Hdr;
-#else
 	cmsghdr Hdr;
-#endif
 	char Buf[256];
 };
 
@@ -2391,24 +1956,7 @@ void C4NetIOSimpleUDP::InitPktInfo()
 	// system wants, like before.
 	fPktInfo = false;
 	int on = 1;
-#ifdef HAVE_WINSOCK
-	GUID guid = WSAID_WSARECVMSG;
-	DWORD iBytes;
-	if (WSAIoctl(sock, SIO_GET_EXTENSION_FUNCTION_POINTER, &guid, sizeof(guid),
-	             &pWSARecvMsg, sizeof(pWSARecvMsg), &iBytes, nullptr, nullptr) == SOCKET_ERROR)
-	{
-		pWSARecvMsg = nullptr;
-		return;
-	}
-	// WSASendMsg (Windows Vista); without it, packets are sent with sendto
-	GUID guid_send = { 0xa441e712, 0x754f, 0x43ca, { 0x84, 0xa7, 0x0d, 0xee, 0x44, 0xcf, 0x60, 0x6d } }; // WSAID_WSASENDMSG
-	if (WSAIoctl(sock, SIO_GET_EXTENSION_FUNCTION_POINTER, &guid_send, sizeof(guid_send),
-	             &pWSASendMsg, sizeof(pWSASendMsg), &iBytes, nullptr, nullptr) == SOCKET_ERROR)
-		pWSASendMsg = nullptr;
-	const int recv_pktinfo_v6 = IPV6_PKTINFO;
-#else
 	const int recv_pktinfo_v6 = IPV6_RECVPKTINFO;
-#endif
 	if (setsockopt(sock, IPPROTO_IPV6, recv_pktinfo_v6, reinterpret_cast<char *>(&on), sizeof(on)) != SOCKET_ERROR)
 		fPktInfo = true;
 	if (setsockopt(sock, IPPROTO_IP, IP_PKTINFO, reinterpret_cast<char *>(&on), sizeof(on)) != SOCKET_ERROR)
@@ -2444,23 +1992,6 @@ int C4NetIOSimpleUDP::Receive(char *pBuf, int iSize, addr_t &SrcAddr, socklen_t 
 			LocalAddr.SetAddress(reinterpret_cast<sockaddr *>(&sa));
 		}
 	};
-#ifdef HAVE_WINSOCK
-	WSABUF Buf = { ULONG(iSize), pBuf };
-	WSAMSG Msg = {};
-	Msg.name = static_cast<sockaddr *>(&SrcAddr);
-	Msg.namelen = iSrcAddrLen;
-	Msg.lpBuffers = &Buf;
-	Msg.dwBufferCount = 1;
-	Msg.Control.buf = Control.Buf;
-	Msg.Control.len = sizeof(Control.Buf);
-	DWORD iBytes = 0;
-	if (pWSARecvMsg(sock, &Msg, &iBytes, nullptr, nullptr) == SOCKET_ERROR)
-		return SOCKET_ERROR;
-	iReceived = int(iBytes);
-	iSrcAddrLen = Msg.namelen;
-	for (WSACMSGHDR *pCMsg = WSA_CMSG_FIRSTHDR(&Msg); pCMsg; pCMsg = WSA_CMSG_NXTHDR(&Msg, pCMsg))
-		ReadPktInfo(pCMsg->cmsg_level, pCMsg->cmsg_type, WSA_CMSG_DATA(pCMsg));
-#else
 	iovec Buf = { pBuf, size_t(iSize) };
 	msghdr Msg = {};
 	Msg.msg_name = static_cast<sockaddr *>(&SrcAddr);
@@ -2475,7 +2006,6 @@ int C4NetIOSimpleUDP::Receive(char *pBuf, int iSize, addr_t &SrcAddr, socklen_t 
 	iSrcAddrLen = Msg.msg_namelen;
 	for (cmsghdr *pCMsg = CMSG_FIRSTHDR(&Msg); pCMsg; pCMsg = CMSG_NXTHDR(&Msg, pCMsg))
 		ReadPktInfo(pCMsg->cmsg_level, pCMsg->cmsg_type, CMSG_DATA(pCMsg));
-#endif
 	// Packets to a multicast group are not answered from there.
 	if (!LocalAddr.IsNullHost() && !LocalAddr.IsMulticast())
 		RecvLocalAddr = LocalAddr.AsIPv6();
@@ -2488,45 +2018,9 @@ int C4NetIOSimpleUDP::SendTo(const C4NetIOPacket &rPacket, const addr_t &addr, c
 	// addresses) need IPv4 packet information, IPv6 packets IPv6.
 	bool fIPv4 = addr.AsIPv4().GetFamily() == HostAddress::IPv4;
 	addr_t From = fIPv4 ? LocalAddr.AsIPv4() : LocalAddr.AsIPv6();
-#ifdef HAVE_WINSOCK
-	if (!pWSASendMsg) From.Clear();
-#endif
 	if (fPktInfo && !From.IsNullHost() && (From.GetFamily() == HostAddress::IPv4) == fIPv4)
 	{
 		PktInfoControl Control = {};
-#ifdef HAVE_WINSOCK
-		WSABUF Buf = { ULONG(rPacket.getSize()), const_cast<char *>(getBufPtr<char>(rPacket)) };
-		WSAMSG Msg = {};
-		Msg.name = const_cast<sockaddr *>(static_cast<const sockaddr *>(&addr));
-		Msg.namelen = addr.GetAddrLen();
-		Msg.lpBuffers = &Buf;
-		Msg.dwBufferCount = 1;
-		Msg.Control.buf = Control.Buf;
-		WSACMSGHDR *pCMsg = &Control.Hdr;
-		if (fIPv4)
-		{
-			in_pktinfo info = {};
-			info.ipi_addr = static_cast<sockaddr_in>(From).sin_addr;
-			Msg.Control.len = WSA_CMSG_SPACE(sizeof(info));
-			pCMsg->cmsg_level = IPPROTO_IP;
-			pCMsg->cmsg_type = IP_PKTINFO;
-			pCMsg->cmsg_len = WSA_CMSG_LEN(sizeof(info));
-			memcpy(WSA_CMSG_DATA(pCMsg), &info, sizeof(info));
-		}
-		else
-		{
-			in6_pktinfo info = {};
-			info.ipi6_addr = static_cast<sockaddr_in6>(From).sin6_addr;
-			Msg.Control.len = WSA_CMSG_SPACE(sizeof(info));
-			pCMsg->cmsg_level = IPPROTO_IPV6;
-			pCMsg->cmsg_type = IPV6_PKTINFO;
-			pCMsg->cmsg_len = WSA_CMSG_LEN(sizeof(info));
-			memcpy(WSA_CMSG_DATA(pCMsg), &info, sizeof(info));
-		}
-		DWORD iBytes = 0;
-		if (pWSASendMsg(sock, &Msg, 0, &iBytes, nullptr, nullptr) != SOCKET_ERROR)
-			return int(iBytes);
-#else
 		iovec Buf = { const_cast<char *>(getBufPtr<char>(rPacket)), rPacket.getSize() };
 		msghdr Msg = {};
 		Msg.msg_name = const_cast<sockaddr *>(static_cast<const sockaddr *>(&addr));
@@ -2559,7 +2053,6 @@ int C4NetIOSimpleUDP::SendTo(const C4NetIOPacket &rPacket, const addr_t &addr, c
 		int iSent = ::sendmsg(sock, &Msg, 0);
 		if (iSent != SOCKET_ERROR)
 			return iSent;
-#endif
 		if (HaveWouldBlockError())
 			return SOCKET_ERROR;
 		// The address may be gone, or the system may not take it for this
@@ -2573,43 +2066,6 @@ bool C4NetIOSimpleUDP::Broadcast(const C4NetIOPacket &rPacket)
 	// just set broadcast address and send
 	return C4NetIOSimpleUDP::Send(C4NetIOPacket(rPacket.getRef(), MCAddr));
 }
-
-#ifdef STDSCHEDULER_USE_EVENTS
-
-void C4NetIOSimpleUDP::UnBlock() // (mt-safe)
-{
-	// unblock WaitForSingleObject in C4NetIOTCP::Execute manually
-	// by setting the Event
-	WSASetEvent(hEvent);
-}
-
-HANDLE C4NetIOSimpleUDP::GetEvent() // (mt-safe)
-{
-	return hEvent;
-}
-
-enum C4NetIOSimpleUDP::WaitResult C4NetIOSimpleUDP::WaitForSocket(int iTimeout)
-{
-	// wait for anything to happen
-	DWORD ret = WaitForSingleObject(hEvent, iTimeout == TO_INF ? INFINITE : iTimeout);
-	if (ret == WAIT_TIMEOUT)
-		return WR_Timeout;
-	if (ret == WAIT_FAILED)
-		{ SetError("Wait for Event failed"); return WR_Error; }
-	// get socket events (and reset the event)
-	WSANETWORKEVENTS wsaEvents;
-	if (WSAEnumNetworkEvents(sock, hEvent, &wsaEvents) == SOCKET_ERROR)
-		{ SetError("could not enumerate network events!"); return WR_Error; }
-	// socket readable?
-	if (wsaEvents.lNetworkEvents | FD_READ)
-		return WR_Readable;
-	// in case the event was set without the socket beeing readable,
-	// the operation has been cancelled (see Unblock())
-	WSAResetEvent(hEvent);
-	return WR_Cancelled;
-}
-
-#else // STDSCHEDULER_USE_EVENTS
 
 void C4NetIOSimpleUDP::UnBlock() // (mt-safe)
 {
@@ -2655,8 +2111,6 @@ enum C4NetIOSimpleUDP::WaitResult C4NetIOSimpleUDP::WaitForSocket(int iTimeout)
 	// socket readable?
 	return (sock != INVALID_SOCKET) && (fds[1].revents & POLLIN) ? WR_Readable : WR_Cancelled;
 }
-
-#endif // STDSCHEDULER_USE_EVENTS
 
 bool C4NetIOSimpleUDP::SetMCLoopback(int fLoopback)
 {
@@ -4618,10 +4072,8 @@ void C4NetIOUDP::DoCheck() // (mt-safe)
 
 // debug
 #ifdef C4NETIO_DEBUG
-#ifndef _WIN32
 #define _O_SEQUENTIAL 0
 #define _O_TEXT 0
-#endif
 void C4NetIOUDP::OpenDebugLog()
 {
 	for (int i = 0; i < 1000; i++)

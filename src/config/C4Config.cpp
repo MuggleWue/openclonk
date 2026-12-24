@@ -27,7 +27,6 @@
 #include "network/C4Network2.h"
 
 #include "platform/C4Window.h"
-#include "platform/StdRegistry.h"
 
 #ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>
@@ -86,9 +85,6 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(ScrollSmooth,        "ScrollSmooth",       4              ));
 	compiler->Value(mkNamingAdapt(AlwaysDebug,         "DebugMode",          0              ));
 	compiler->Value(mkNamingAdapt(OpenScenarioInGameMode, "OpenScenarioInGameMode", 0   )); 
-#ifdef _WIN32
-	compiler->Value(mkNamingAdapt(MMTimer,             "MMTimer",            1              ));
-#endif
 	compiler->Value(mkNamingAdapt(RXFontName,       "FontName",           C4DEFAULT_FONT_NAME,   false, true));
 	compiler->Value(mkNamingAdapt(RXFontSize,          "FontSize",           14,            false, true));
 	compiler->Value(mkNamingAdapt(GamepadEnabled,      "GamepadEnabled",     true           ));
@@ -208,11 +204,6 @@ void C4ConfigNetwork::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(UseAlternateModDatabaseServer, "UseAlternateModDatabaseServer", 0));
 	compiler->Value(mkNamingAdapt(AlternateModDatabaseServerAddress, "AlternateModDatabaseServerAddress", "https://mods.openclonk.org/api/"));
 	compiler->Value(mkNamingAdapt(LastPassword,         "LastPassword",         "Wipf"        ));
-#ifdef WITH_AUTOMATIC_UPDATE
-	compiler->Value(mkNamingAdapt(UpdateServerAddress,  "UpdateServerAddress",     "https://www.openclonk.org/update/"));
-	compiler->Value(mkNamingAdapt(AutomaticUpdate,         "AutomaticUpdate",      0             ,false, true));
-	compiler->Value(mkNamingAdapt(LastUpdateTime,          "LastUpdateTime",       0             ));
-#endif
 	compiler->Value(mkNamingAdapt(AsyncMaxWait,            "AsyncMaxWait",         2             ));
 	compiler->Value(mkNamingAdapt(PacketLogging,           "PacketLogging",        0             ));
 	
@@ -242,9 +233,7 @@ void C4ConfigIRC::CompileFunc(StdCompiler *compiler)
 void C4ConfigSecurity::CompileFunc(StdCompiler *compiler)
 {
 	compiler->Value(mkNamingAdapt(WasRegistered,           "WasRegistered",        0                   ));
-#ifdef _WIN32
-	compiler->Value(mkNamingAdapt(KeyPath,              "KeyPath",              R"(%APPDATA%\)" C4ENGINENAME, false, true));
-#elif defined(__linux__)
+#ifdef __linux__
 	compiler->Value(mkNamingAdapt(KeyPath,              "KeyPath",              "$HOME/.clonk/" C4ENGINENICK, false, true));
 #elif defined(__APPLE__)
 	compiler->Value(mkNamingAdapt(KeyPath,              "KeyPath",              "$HOME/Library/Application Support/" C4ENGINENAME, false, true));
@@ -368,49 +357,38 @@ bool C4Config::Load(const char *config_file)
 {
 	try
 	{
-#ifdef _WIN32
-		// Windows: Default load from registry, if no explicit config file is specified
-		if (!config_file)
-		{
-			StdCompilerConfigRead CfgRead(HKEY_CURRENT_USER, "Software\\" C4CFG_Company "\\" C4ENGINENAME);
-			CfgRead.Compile(*this);
-		}
-		else
-#endif
-		{
-			// Nonwindows or explicit config file: Determine filename to load config from
-			std::string filename = GetConfigFileName(config_file);
+		// Determine filename to load config from
+		std::string filename = GetConfigFileName(config_file);
 
-			// Load config file into buf
-			std::optional<std::string> buf = LoadFileToString(filename.c_str());
+		// Load config file into buf
+		std::optional<std::string> buf = LoadFileToString(filename.c_str());
 
-			if (!buf)
-			{
-				// Config file not present?
+		if (!buf)
+		{
+			// Config file not present?
 #if defined(__linux__) && !defined(OC_PLATFORM_ANDROID)
-				if (!config_file)
+			if (!config_file)
+			{
+				std::string filename;
+				if (const char *home = getenv("HOME"))
 				{
-					std::string filename;
-					if (const char *home = getenv("HOME"))
-					{
-						filename = home;
-						filename += "/";
-					}
-#ifdef OC_PLATFORM_SAILFISH
-					filename += SailfishDataPath;
-#else
-					filename += ".clonk/" C4ENGINENICK;
-#endif
-					CreatePath(filename);
+					filename = home;
+					filename += "/";
 				}
+#ifdef OC_PLATFORM_SAILFISH
+				filename += SailfishDataPath;
+#else
+				filename += ".clonk/" C4ENGINENICK;
 #endif
-				// Buggy StdCompiler crashes when compiling a Null-StdStrBuf
-				buf = " ";
+				CreatePath(filename);
 			}
-
-			// Read config from buffer
-			CompileFromBuf<StdCompilerINIRead>(*this, *buf);
+#endif
+			// Buggy StdCompiler crashes when compiling a Null-StdStrBuf
+			buf = " ";
 		}
+
+		// Read config from buffer
+		CompileFromBuf<StdCompilerINIRead>(*this, *buf);
 	}
 	catch (const StdCompiler::Exception &pExc)
 	{
@@ -421,11 +399,6 @@ bool C4Config::Load(const char *config_file)
 
 	// Config postinit
 	General.DeterminePaths();
-#ifdef HAVE_WINSOCK
-	// Setup WS manually, so c4group doesn't depend on C4NetIO
-	WSADATA wsadata;
-	bool fWinSock = !WSAStartup(WINSOCK_VERSION, &wsadata);
-#endif
 	if (Network.Nick == "Unknown")
 	{
 		char LocalName[25+1];
@@ -436,12 +409,6 @@ bool C4Config::Load(const char *config_file)
 			Network.Nick = LocalName;
 		}
 	}
-#ifdef HAVE_WINSOCK
-	if (fWinSock)
-	{
-		WSACleanup();
-	}
-#endif
 	General.DefaultLanguage();
 	// Warning against invalid ports
 	if (Network.PortTCP > 0 && Network.PortTCP == Network.PortRefServer)
@@ -480,30 +447,17 @@ bool C4Config::Save()
 {
 	try
 	{
-#ifdef _WIN32
-		if (ConfigFilename.empty())
+		std::string filename = GetConfigFileName(!ConfigFilename.empty() ? ConfigFilename.c_str() : nullptr);
+		StdCompilerINIWrite IniWrite;
+		IniWrite.Decompile(*this);
+		if (!SaveStringToFile(filename.c_str(), IniWrite.getOutput()))
 		{
-			// Windows: Default save to registry, if it wasn't loaded from file
-			StdCompilerConfigWrite CfgWrite(HKEY_CURRENT_USER, "Software\\" C4CFG_Company "\\" C4ENGINENAME);
-			CfgWrite.Decompile(*this);
+			LogF("Error saving configuration to %s", filename.c_str());
+			return false;
 		}
-		else
-#endif
-		{
-			std::string filename = GetConfigFileName(!ConfigFilename.empty() ? ConfigFilename.c_str() : nullptr);
-			StdCompilerINIWrite IniWrite;
-			IniWrite.Decompile(*this);
-			if (!SaveStringToFile(filename.c_str(), IniWrite.getOutput()))
-			{
-				LogF("Error saving configuration to %s", filename.c_str());
-				return false;
-			}
-#ifndef _WIN32
-			// The file may contain a league login: other users of the computer must not read it
-			if (chmod(filename.c_str(), S_IRUSR | S_IWUSR))
-				LogSilentF("Could not restrict access to the configuration: %s", strerror(errno));
-#endif
-		}
+		// The file may contain a league login: other users of the computer must not read it
+		if (chmod(filename.c_str(), S_IRUSR | S_IWUSR))
+			LogSilentF("Could not restrict access to the configuration: %s", strerror(errno));
 	}
 	catch (const StdCompiler::Exception &exception)
 	{
@@ -515,24 +469,7 @@ bool C4Config::Save()
 
 void C4ConfigGeneral::DeterminePaths()
 {
-#ifdef _WIN32
-	// Exe path
-	wchar_t apath[CFG_MaxString];
-	if (GetModuleFileNameW(nullptr, apath, CFG_MaxString))
-	{
-		ExePath = WStrToString(apath);
-		TruncatePath(&ExePath);
-		AppendBackslash(ExePath);
-	}
-
-	// Temp path
-	GetTempPathW(CFG_MaxString,apath);
-	TempPath = WStrToString(apath);
-	if (!TempPath.empty())
-	{
-		AppendBackslash(TempPath);
-	}
-#elif defined(PROC_SELF_EXE)
+#ifdef PROC_SELF_EXE
 	ExePath.resize(1024);
 	ssize_t l = readlink(PROC_SELF_EXE, &ExePath[0], 1024);
 	if (l < 0)
@@ -552,7 +489,6 @@ void C4ConfigGeneral::DeterminePaths()
 	ExePath = working_directory ? working_directory : "";
 	AppendBackslash(ExePath);
 #endif
-#ifndef _WIN32
 	// The temp path is shared with every other process, which pick their temp
 	// file names the same way (MakeTempFilename() is not atomic). TMPDIR is
 	// private to the user on macOS and can be set per process.
@@ -564,9 +500,7 @@ void C4ConfigGeneral::DeterminePaths()
 	}
 	else
 	{
-#ifdef OC_PLATFORM_WEB
-		TempPath = "/oc/tmp/";
-#elif defined(OC_PLATFORM_ANDROID)
+#ifdef OC_PLATFORM_ANDROID
 		// No global /tmp on Android; keep temporary files app-private.
 		// The shell passes --user-data-path=, so prefer it when available.
 		TempPath = CmdLineUserDataPath;
@@ -584,25 +518,10 @@ void C4ConfigGeneral::DeterminePaths()
 		TempPath = "/tmp/";
 #endif
 	}
-#endif
 
 	// Find system-wide data path
-#if defined(OC_PLATFORM_WEB)
-	SystemDataPath = "/oc/assets";
-#elif defined(_WIN32)
-	// Use ExePath: on windows, everything is installed to one directory
-	SystemDataPath = ExePath;
-#elif defined(__APPLE__)
+#ifdef __APPLE__
 	SystemDataPath = C4Application::Instance().GetGameDataPath();
-#elif defined(WITH_APPDIR_INSTALLATION)
-	// AppDir: layout like normal unix installation, but relative to executable.
-	auto str = FormatString("%s%s", ExePath.c_str(), OC_SYSTEM_DATA_DIR);
-	SystemDataPath = str;
-#elif defined(WITH_AUTOMATIC_UPDATE)
-	// WITH_AUTOMATIC_UPDATE builds are our tarball releases and
-	// development snapshots, i.e. where the game data is at the
-	// same location as the executable.
-	SystemDataPath = ExePath;
 #elif defined(OC_SYSTEM_DATA_DIR)
 	SystemDataPath = OC_SYSTEM_DATA_DIR;
 #elif defined(OC_PLATFORM_ANDROID)
@@ -628,13 +547,8 @@ void C4ConfigGeneral::DeterminePaths()
 	}
 	else
 	{
-#if defined(_WIN32)
-		UserDataPath = R"(%APPDATA%\)" C4ENGINENAME;
-#elif defined(__APPLE__)
+#ifdef __APPLE__
 		UserDataPath = "$HOME/Library/Application Support/" C4ENGINENAME;
-#else
-#ifdef OC_PLATFORM_WEB
-		UserDataPath = "/oc/user";
 #elif defined(OC_PLATFORM_ANDROID)
 		// No $HOME on Android; the shell passes --user-data-path=.
 		// Fall back to a relative directory for command line starts.
@@ -643,7 +557,6 @@ void C4ConfigGeneral::DeterminePaths()
 		UserDataPath = "$HOME/" SailfishDataPath;
 #else
 		UserDataPath = "$HOME/.clonk/" C4ENGINENICK;
-#endif
 #endif
 	}
 	C4Config::ExpandEnvironmentVariables(&UserDataPath);
@@ -900,11 +813,7 @@ bool C4Config::Init()
 const char* C4Config::GetSubkeyPath(const char *subkey)
 {
 	static std::string key;
-#ifdef _WIN32
-	key = strprintf(R"(Software\%s\%s\%s)", C4CFG_Company, C4ENGINENAME, subkey);
-#else
 	key = subkey;
-#endif
 	return key.c_str();
 }
 
@@ -932,7 +841,6 @@ void C4ConfigStartup::CompileFunc(StdCompiler *compiler)
 {
 	compiler->Value(mkNamingAdapt(HideMsgGfxEngineChange,      "HideMsgGfxEngineChange",     0));
 	compiler->Value(mkNamingAdapt(HideMsgGfxBitDepthChange,    "HideMsgGfxBitDepthChange",   0));
-	compiler->Value(mkNamingAdapt(HideMsgMMTimerChange,        "HideMsgMMTimerChange",       0));
 	compiler->Value(mkNamingAdapt(HideMsgStartDedicated,       "HideMsgStartDedicated",      0));
 	compiler->Value(mkNamingAdapt(HideMsgPlrTakeOver,          "HideMsgPlrTakeOver",         0));
 	compiler->Value(mkNamingAdapt(HideMsgPlrNoTakeOver,        "HideMsgPlrNoTakeOver",       0));
@@ -963,17 +871,11 @@ void C4Config::CompileFunc(StdCompiler *compiler)
 
 void C4Config::ExpandEnvironmentVariables(std::string *path)
 {
-#ifdef _WIN32
-	wchar_t buf[_MAX_PATH_LEN];
-	ExpandEnvironmentStringsW(GetWideChar(path->c_str()), buf, _MAX_PATH);
-	*path = WStrToString(buf);
-#else // __linux__ or __APPLE___
 	// Replace the first $HOME
 	const char *home_env = getenv("HOME");
 	size_t pos = path->find("$HOME");
 	if (home_env && pos != std::string::npos)
 		path->replace(pos, std::strlen("$HOME"), home_env);
-#endif
 }
 
 void C4Config::CleanupTempUpdateFolder()

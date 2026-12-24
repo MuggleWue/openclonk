@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a git worktree for fast OpenClonk builds across Linux, macOS, and Windows.
+"""Prepare a git worktree for fast OpenClonk builds on Linux and macOS.
 
 Intended as a T3 Code `runOnWorktreeCreate` script (and safe to run manually):
 1. Scopes ccache cross-worktree settings (`base_dir`, `hash_dir=false`) to this build
@@ -7,7 +7,7 @@ Intended as a T3 Code `runOnWorktreeCreate` script (and safe to run manually):
 2. Reuses `<main-repo>/build/_deps/*-src` via `FETCHCONTENT_SOURCE_DIR_*` when present
    (no copying, works on all CMake versions).
 3. Configures `build/` with Ninja (when available) and `ENABLE_LTO=OFF` for fast dev links.
-4. Links `build/planet` -> `../planet` so `openclonk` / `openclonk-server` find `System.ocg`.
+4. Links `build/planet` -> `../planet` so the engine finds `System.ocg`.
 """
 from __future__ import annotations
 
@@ -95,18 +95,6 @@ def link_planet(worktree: Path, build_dir: Path) -> None:
         planet_dst.unlink()
     if planet_dst.exists() or planet_dst.is_symlink():
         return
-    if os.name == "nt":
-        # Junctions work on Windows without Developer Mode.
-        res = subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(planet_dst), str(planet_src)],
-            capture_output=True,
-            text=True,
-        )
-        if res.returncode == 0:
-            print(f"[worktree_setup] junctioned {planet_dst} -> {planet_src}")
-        else:
-            print(f"[worktree_setup] could not create junction {planet_dst}: {res.stderr.strip()}")
-        return
     try:
         os.symlink("../planet", planet_dst)
         print(f"[worktree_setup] linked {planet_dst} -> ../planet")
@@ -126,13 +114,6 @@ def main() -> int:
         print("[worktree_setup] cmake not found on PATH; skipping configure", file=sys.stderr)
         return 0
 
-    if os.name == "nt" and not (os.environ.get("VSCMD_VER") or os.environ.get("VCPKG_ROOT")):
-        print(
-            "[worktree_setup] Windows detected without VSCMD_VER/VCPKG_ROOT; "
-            "run from a VS Developer shell or pass your vcpkg toolchain manually."
-        )
-        return 0
-
     has_ninja = shutil.which("ninja") is not None
     configured = (build_dir / "build.ninja").is_file() or (build_dir / "Makefile").is_file()
     if not configured:
@@ -147,13 +128,7 @@ def main() -> int:
         ]
         if has_ninja:
             cmd += ["-G", "Ninja"]
-        if os.name == "nt":
-            vcpkg_root = os.environ.get("VCPKG_ROOT")
-            if vcpkg_root:
-                toolchain = Path(vcpkg_root) / "scripts" / "buildsystems" / "vcpkg.cmake"
-                if toolchain.is_file():
-                    cmd += [f"-DCMAKE_TOOLCHAIN_FILE={toolchain}"]
-        elif has_ninja:
+        if has_ninja:
             launcher, note = build_cache_launcher(worktree, main_repo)
             if launcher:
                 print(f"[worktree_setup] compiler cache: {note}")

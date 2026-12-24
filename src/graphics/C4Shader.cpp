@@ -605,9 +605,6 @@ std::string C4Shader::Build(const ShaderSliceList &Slices, bool fDebug)
 		      "precision highp int;\n"
 		      "precision highp sampler2D;\n"
 		      "precision highp sampler2DArray;\n"
-#ifdef OC_PLATFORM_WEB
-		      "#define OC_PLATFORM_WEB 1\n"
-#endif
 		      ;
 	}
 	else

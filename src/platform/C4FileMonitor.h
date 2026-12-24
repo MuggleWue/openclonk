@@ -22,16 +22,7 @@
 #include "network/C4InteractiveThread.h"
 #include "platform/StdScheduler.h"
 
-#if defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
-#import <CoreFoundation/CoreFoundation.h>
-#import <CoreServices/CoreServices.h>
-#import "platform/ObjectiveCAssociated.h"
-#endif
-
 class C4FileMonitor: public StdSchedulerProc, public C4InteractiveThread::Callback
-#if defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
-, public ObjectiveCAssociated
-#endif
 {
 
 public:
@@ -48,11 +39,7 @@ public:
 	bool Execute(int iTimeout = -1, pollfd * = nullptr) override;
 
 	// Signal for calling Execute()
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE GetEvent() override;
-#else
 	void GetFDs(std::vector<struct pollfd> & FDs) override;
-#endif
 
 	// C4InteractiveThread::Callback:
 	void OnThreadEvent(C4InteractiveEventType eEvent, void *pEventData) override;
@@ -66,26 +53,6 @@ private:
 	int fd;
 	CStdCSec watch_descriptors_lock; // used by the main thread and the thread of Execute
 	std::map<int, std::string> watch_descriptors;
-#elif defined(_WIN32)
-
-	HANDLE hEvent;
-
-	struct TreeWatch
-	{
-		HANDLE hDir;
-		std::string DirName;
-		OVERLAPPED ov;
-		char Buffer[1024];
-		TreeWatch *Next;
-	};
-	TreeWatch *pWatches;
-
-	void HandleNotify(const char *szDir, const struct _FILE_NOTIFY_INFORMATION *pNotify);
-#elif defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
-	FSEventStreamRef eventStream;
-	FSEventStreamContext context;
-	void StartStream();
-	void StopStream();
 #endif
 };
 

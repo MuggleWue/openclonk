@@ -33,7 +33,6 @@
 #include "object/C4Def.h"
 
 #include "graphics/C4DrawGL.h"
-#include "platform/StdRegistry.h"
 
 namespace C4GUI
 {
@@ -223,11 +222,6 @@ namespace C4GUI
 
 	bool Dialog::CreateConsoleWindow()
 	{
-#ifdef WITH_QT_EDITOR
-		// TODO: Implement these as Qt editor windows.
-		// This currently creates an empty window in Windows and a segfault in Linux.
-		return false;
-#endif
 		// already created?
 		if (pWindow) return true;
 		// create it!

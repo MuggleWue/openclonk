@@ -1297,46 +1297,35 @@ C4ParticleChunk *C4ParticleList::GetFittingParticleChunk(C4ParticleDef *def, uin
 	return chunk;
 }
 
-#ifndef OC_PLATFORM_WEB
 void C4ParticleSystem::CalculationThread::Execute()
 {
 	owner.ExecuteCalculation();
 }
 
-#endif
-
 C4ParticleSystem::C4ParticleSystem()
-#ifndef OC_PLATFORM_WEB
 	: frameCounterAdvancedEvent(false)
 	, calculationThread(*this)
-#endif
 {
 	currentSimulationTime = 0;
 	globalParticles = 0;
 	ibo = 0;
 	ibo_size = 0;
-#ifndef OC_PLATFORM_WEB
 	calculationThread.Start();
-#endif
 }
 
 C4ParticleSystem::~C4ParticleSystem()
 {
-#ifndef OC_PLATFORM_WEB
 	calculationThread.SignalStop();
 	CalculateNextStep();
 	calculationThread.Stop();
-#endif
 
 	Clear();
 }
 
 void C4ParticleSystem::ExecuteCalculation()
 {
-#ifndef OC_PLATFORM_WEB
 	frameCounterAdvancedEvent.WaitFor(INFINITE);
 	frameCounterAdvancedEvent.Reset();
-#endif
 
 	if (!C4Game::HasActive()) return;
 	int gameTime = C4Game::Active().FrameCounter;
@@ -1515,7 +1504,7 @@ void C4ParticleSystem::PrepareIndices(size_t forAmount)
 
 	// Two separate triangles per particle. A triangle strip with a primitive
 	// restart index would need GL state that differs between desktop GL,
-	// GLES 3 and WebGL 2; where it is not set, the strips of all particles
+	// GLES 3; where it is not set, the strips of all particles
 	// are connected by long triangles to a vertex far outside the buffer.
 	std::vector<GLuint> ibo_data;
 	ibo_data.reserve(neededEntryAmount);
@@ -1535,15 +1524,11 @@ void C4ParticleSystem::PrepareIndices(size_t forAmount)
 void C4ParticleChunk::Clear() {}
 void C4ParticleList::Clear() {}
 
-#ifndef OC_PLATFORM_WEB
 void C4ParticleSystem::CalculationThread::Execute() {}
-#endif
 
 C4ParticleSystem::C4ParticleSystem()
-#ifndef OC_PLATFORM_WEB
 	: frameCounterAdvancedEvent(false)
 	, calculationThread(*this)
-#endif
 {
 	currentSimulationTime = 0;
 	globalParticles = nullptr;
@@ -1560,11 +1545,7 @@ C4ParticleSystem::~C4ParticleSystem()
 void C4ParticleSystem::CalculateNextStep()
 {
 #ifndef USE_CONSOLE
-#ifdef OC_PLATFORM_WEB
-	ExecuteCalculation();
-#else
 	frameCounterAdvancedEvent.Set();
-#endif
 #endif
 }
 

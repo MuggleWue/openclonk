@@ -71,11 +71,7 @@ namespace
 	hb_blob_t *LoadFirstAvailableSystemFont()
 	{
 		const char *candidates[] = {
-#ifdef _WIN32
-			"C:/Windows/Fonts/arial.ttf",
-			"C:/Windows/Fonts/calibri.ttf",
-			"C:/Windows/Fonts/segoeui.ttf",
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
 			"/System/Library/Fonts/Supplemental/Arial.ttf",
 			"/Library/Fonts/Arial.ttf",
 #else

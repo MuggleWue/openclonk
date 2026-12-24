@@ -20,9 +20,6 @@
 #ifndef BITMAP256_H_INC
 #define BITMAP256_H_INC
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#else
 #pragma pack(push,2)
 typedef struct tagBITMAPFILEHEADER
 {
@@ -54,7 +51,6 @@ typedef struct tagRGBQUAD
 	uint8_t  rgbRed;
 	uint8_t  rgbReserved;
 } RGBQUAD,*LPRGBQUAD;
-#endif
 
 #pragma pack( push, def_pack , 1)
 

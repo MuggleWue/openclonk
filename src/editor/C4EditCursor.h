@@ -67,7 +67,6 @@ protected:
 	std::vector<ObjselItemDt> itemsObjselect;
 	// Selection may either be any number of objects or a single non-object prop list
 	C4EditCursorSelection selection;
-	std::unique_ptr<class C4ConsoleQtShapes> shapes;
 public:
 	void Default();
 	void Clear();
@@ -99,7 +98,6 @@ public:
 	bool AltDown();
 	bool AltUp();
 	void SetMouseHover(bool h) { has_mouse_hover = h; }
-	class C4ConsoleQtShapes *GetShapes() const { return shapes.get(); }
 	bool HasTransformCursor() const { return DragTransform || IsHoveringTransformMarker(); }
 	bool IsHoveringTransformMarker() const;
 protected:

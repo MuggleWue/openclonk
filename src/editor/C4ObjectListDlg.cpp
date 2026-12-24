@@ -37,40 +37,6 @@ void C4ObjectListDlg::Open()
 {
 }
 
-#ifdef WITH_QT_EDITOR
-
-#include "editor/C4ConsoleQtObjectListViewer.h"
-
-void C4ObjectListDlg::Update(C4EditCursorSelection &rSelection)
-{
-	// Update done through console
-	C4Application::Instance().Console.OnObjectSelectionChanged(rSelection);
-}
-
-// Could do some crazy fine-grained updates. But updating is cheap enough...
-void C4ObjectListDlg::OnObjectRemove(C4ObjectList * pList, C4ObjectLink * pLnk)
-{
-	if (view_model) view_model->Invalidate();
-}
-
-void C4ObjectListDlg::OnObjectAdded(C4ObjectList * pList, C4ObjectLink * pLnk)
-{
-	if (view_model) view_model->Invalidate();
-}
-
-void C4ObjectListDlg::OnObjectRename(C4ObjectList * pList, C4ObjectLink * pLnk)
-{
-	if (view_model) view_model->Invalidate();
-}
-
-void C4ObjectListDlg::OnObjectContainerChanged(C4Object *obj, C4Object *old_container, C4Object *new_container)
-{
-	if (view_model) view_model->Invalidate();
-}
-
-
-#else
-
 void C4ObjectListDlg::Update(C4EditCursorSelection &rSelection)
 {
 }
@@ -92,4 +58,3 @@ void C4ObjectListDlg::OnObjectContainerChanged(C4Object *obj, C4Object *old_cont
 }
 
 
-#endif // WITH_QT_EDITOR

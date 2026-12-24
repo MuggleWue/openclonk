@@ -20,10 +20,6 @@
 #if !defined(INC_StdGL) && !defined(USE_CONSOLE)
 #define INC_StdGL
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
-
 #include "graphics/C4GL.h"
 
 #include "graphics/C4Draw.h"
@@ -147,29 +143,6 @@ protected:
 	friend class CStdGL;
 	friend class C4Surface;
 };
-
-#ifdef WITH_QT_EDITOR
-// OpenGL context with Qt as backend. Implemented as subclass to allow co-existance with a different backend for fullscreen.
-class CStdGLCtxQt : public CStdGLCtx
-{
-public:
-	CStdGLCtxQt();
-	~CStdGLCtxQt() override;
-
-	void Clear(bool multisample_change = false) override;               // clear objects
-	bool Init(C4Window * pWindow, C4AbstractApp *pApp) override;
-	bool Select(bool verbose = false) override;              // select this context
-	void Deselect() override;              // select this context
-	bool PageFlip() override;            // present scene
-
-private:
-	// The context in use: either owned_context or, for windows with a Qt GL widget,
-	// the widget's own context, which belongs to the widget.
-	class QOpenGLContext *context = nullptr;
-	std::unique_ptr<class QOpenGLContext> owned_context;
-	std::unique_ptr<class QOffscreenSurface> surface;
-};
-#endif
 
 // OpenGL encapsulation
 class CStdGL : public C4Draw
@@ -352,9 +325,6 @@ protected:
 	friend class C4Window;
 	friend class C4ShaderCall;
 	friend class C4FoWRegion;
-#ifdef WITH_QT_EDITOR
-	friend class CStdGLCtxQt;
-#endif
 };
 
 #endif // INC_StdGL

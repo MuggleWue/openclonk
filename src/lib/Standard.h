@@ -119,10 +119,6 @@ int SLineGetCharacters(const char *szText, const char *cpPosition);
 // can match strings like  "*Cl?nk*vour" to "Clonk Endeavour"
 bool SWildcardMatchEx(const char *szString, const char *szWildcard);
 
-#ifdef _WIN32
-#define vsnprintf _vsprintf_p
-#endif
-
 // Checks a string for conformance with UTF-8
 bool IsValidUtf8(const char *string, int length = -1);
 

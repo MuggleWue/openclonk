@@ -16,17 +16,6 @@
 #include "C4Include.h"
 #include "platform/StdScheduler.h"
 
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
-#ifdef HAVE_SHARE_H
-#include <share.h>
-#endif
-
-#ifdef _WIN32
-#include <process.h>
-#endif
-
 // *** StdSchedulerProc
 
 // Keep calling Execute until timeout has elapsed
@@ -208,10 +197,7 @@ bool StdSchedulerThread::Start()
 	if (fThread) Stop();
 	// begin thread
 	fRunThreadRun = true;
-#ifdef HAVE_WINTHREAD
-	iThread = _beginthread(_ThreadFunc, 0, this);
-	fThread = (iThread != -1);
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	fThread = !pthread_create(&Thread, nullptr, _ThreadFunc, this);
 #endif
 	// success?
@@ -226,13 +212,7 @@ void StdSchedulerThread::Stop()
 	fRunThreadRun = false;
 	// Unblock
 	UnBlock();
-#ifdef HAVE_WINTHREAD
-	// Wait for thread to terminate itself
-	HANDLE hThread = reinterpret_cast<HANDLE>(iThread);
-	if (WaitForSingleObject(hThread, 10000) == WAIT_TIMEOUT)
-		// ... or kill it in case it refuses to do so
-		TerminateThread(hThread, -1);
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	// wait for thread to terminate itself
 	// (without security - let's trust these unwashed hackers for once)
 	pthread_join(Thread, nullptr);
@@ -242,18 +222,7 @@ void StdSchedulerThread::Stop()
 	return;
 }
 
-#ifdef HAVE_WINTHREAD
-void __cdecl StdSchedulerThread::_ThreadFunc(void *pPar)
-{
-	StdSchedulerThread *pThread = reinterpret_cast<StdSchedulerThread *>(pPar);
-	_endthreadex(pThread->ThreadFunc());
-}
-unsigned int __stdcall StdThread::_ThreadFunc(void *pPar)
-{
-	StdThread *pThread = reinterpret_cast<StdThread *>(pPar);
-	return pThread->ThreadFunc();
-}
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 void *StdSchedulerThread::_ThreadFunc(void *pPar)
 {
 	StdSchedulerThread *pThread = reinterpret_cast<StdSchedulerThread *>(pPar);
@@ -285,19 +254,7 @@ bool StdThread::Start()
 	if (fStarted) Stop();
 	// begin thread
 	fStopSignaled = false;
-#ifdef HAVE_WINTHREAD
-	// The owner must be able to wait even if the worker has already exited.
-	// _beginthreadex keeps the handle open, unlike _beginthread.
-	hThread = reinterpret_cast<HANDLE>(_beginthreadex(nullptr, 0, _ThreadFunc, this, CREATE_SUSPENDED, nullptr));
-	if (!hThread) return false;
-	fStarted = true;
-	// Publish the handle and started flag before a self-deleting worker can run.
-	if (ResumeThread(hThread) != DWORD(-1)) return true;
-	TerminateThread(hThread, -1);
-	CloseHandle(hThread);
-	hThread = nullptr;
-	fStarted = false;
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	fStarted = !pthread_create(&Thread, nullptr, _ThreadFunc, this);
 #endif
 	// success?
@@ -318,14 +275,7 @@ void StdThread::Stop()
 	if (!fStarted) return;
 	// Set flag
 	fStopSignaled = true;
-#ifdef HAVE_WINTHREAD
-	// Wait for thread to terminate itself
-	if (WaitForSingleObject(hThread, 10000) == WAIT_TIMEOUT)
-		// ... or kill it in case it refuses to do so
-		TerminateThread(hThread, -1);
-	CloseHandle(hThread);
-	hThread = nullptr;
-#elif defined(HAVE_PTHREAD)
+#ifdef HAVE_PTHREAD
 	// wait for thread to terminate itself
 	// (whithout security - let's trust these unwashed hackers for once)
 	pthread_join(Thread, nullptr);
@@ -344,9 +294,6 @@ unsigned int StdThread::ThreadFunc()
 	if (IsSelfDestruct())
 	{
 		fStarted = false; // reset start flag to avoid Stop() call
-#ifdef HAVE_WINTHREAD
-		CloseHandle(hThread);
-#endif
 		delete this;
 	}
 	return(0);

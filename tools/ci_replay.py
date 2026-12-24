@@ -20,7 +20,7 @@ import shutil
 import sys
 import time
 
-from ci_checksum import WINDOWS, provide_data
+from ci_checksum import provide_data
 from ci_savegame import ERROR_LINE, SCENARIO, checksum, end_frame, make_userdata, run_server
 
 SEED = 42
@@ -77,7 +77,7 @@ def check_debugrec(recording, playback, problems):
 
 def main():
 	build_dir = os.path.abspath(sys.argv[1])
-	server = os.path.join(build_dir, 'openclonk-server' + ('.exe' if WINDOWS else ''))
+	server = os.path.join(build_dir, 'openclonk-server')
 	provide_data(build_dir)
 	cases = [
 		('record and playback, %d frames' % end_frame(LENGTH),

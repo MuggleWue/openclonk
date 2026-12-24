@@ -8,7 +8,7 @@
 # Usage: tools/render_replay.sh REPLAY [--build DIR] [--out FILE.mp4]
 #                               [--interval N] [--fps N] [--timeout SEC]
 #
-# --build     GUI build directory (default: build); macOS app bundle or plain binary
+# --build     GUI build directory (default: build)
 # --interval  capture every N game frames (default 3)
 # --fps       video frame rate (default 30; the game runs at ~36 frames/s,
 #             so interval 3 at 30 fps is about 2.5x real time)
@@ -38,16 +38,14 @@ done
 [ -n "$replay" ] && [ -e "$replay" ] || { echo "Usage: $0 REPLAY [options] (see --help)" >&2; exit 2; }
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found" >&2; exit 2; }
 
-if [ -x "$build_dir/openclonk.app/Contents/MacOS/openclonk" ]; then
-	game="$build_dir/openclonk.app/Contents/MacOS/openclonk"
-elif [ -x "$build_dir/openclonk" ]; then
+if [ -x "$build_dir/openclonk" ]; then
 	game="$build_dir/openclonk"
 else
 	echo "No GUI openclonk in $build_dir (build the 'openclonk' target)" >&2; exit 2
 fi
-# Game data: the macOS app bundle contains it; elsewhere the engine looks for
-# a planet/ folder next to the executable (or packed groups).
-if [ ! -d "$build_dir/openclonk.app" ] && [ ! -e "$build_dir/System.ocg" ] && [ ! -e "$build_dir/planet" ]; then
+# Game data: the engine looks for a planet/ folder next to the
+# executable (or packed groups).
+if [ ! -e "$build_dir/System.ocg" ] && [ ! -e "$build_dir/planet" ]; then
 	ln -s "$src_dir/planet" "$build_dir/planet"
 fi
 
@@ -79,7 +77,7 @@ EOF
 ln -s "$src_dir/planet/Tests.ocf" "$work/userdata/Tests.ocf"
 
 log="$work/game.log"
-# --fullscreen means game mode instead of the editor; the config keeps it windowed.
+# --fullscreen means game mode instead of the console mode; the config keeps it windowed.
 "$game" --fullscreen --config="$config" --language=US --unthrottled \
 	--capture-frames="$work/frames" --capture-interval="$interval" "$replay" > "$log" 2>&1 &
 pid=$!
@@ -97,7 +95,7 @@ until grep -q 'ProfileSlice: done' "$log" "$work/userdata/OpenClonk.log" 2>/dev/
 	sleep 1
 done
 sleep 2  # let the last image finish writing
-# The macOS app does not always react to SIGTERM, so follow up with SIGKILL.
+# Follow up with SIGKILL in case it does not react to SIGTERM.
 kill "$pid" 2>/dev/null || true
 for _ in 1 2 3 4 5; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
 kill -9 "$pid" 2>/dev/null || true

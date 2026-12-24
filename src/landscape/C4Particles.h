@@ -437,7 +437,6 @@ public:
 // the global particle system interface class
 class C4ParticleSystem
 {
-#ifndef OC_PLATFORM_WEB
 	class CalculationThread : public StdThread
 	{
 		[[maybe_unused]] C4ParticleSystem &owner;
@@ -447,7 +446,6 @@ class C4ParticleSystem
 		explicit CalculationThread(C4ParticleSystem &owner) : owner(owner) {}
 	};
 	friend class CalculationThread;
-#endif
 
 private:
 	// contains an array with the vertex indices of two triangles for each particle
@@ -457,10 +455,8 @@ private:
 	void PrepareIndices(size_t forAmount);
 
 	CStdCSec particleListAccessMutex;
-#ifndef OC_PLATFORM_WEB
 	CStdEvent frameCounterAdvancedEvent;
 	CalculationThread calculationThread;
-#endif
 
 	int currentSimulationTime; // in game time
 

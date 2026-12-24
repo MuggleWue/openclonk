@@ -17,9 +17,6 @@
 #define STDCOMPILER_H
 
 // Try to avoid casting NotFoundExceptions for trivial cases (MSVC log flood workaround)
-#if defined(_MSC_VER)
-#define STDCOMPILER_EXCEPTION_WORKAROUND
-#endif
 
 // Provides an interface of generalized compiling/decompiling
 // (serialization/deserialization - note that the term "compile" is used for both directions)

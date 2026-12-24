@@ -56,7 +56,6 @@
 <ul class="contents">
 	<li><emlink href="index.html">Developer Mode</emlink>
 	<ul>
-		<li><emlink href="console.html">Engine</emlink></li>
 		<li><emlink href="cmdline.html">Command Line Parameters</emlink></li>
 	</ul>
 	</li>

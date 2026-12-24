@@ -137,15 +137,10 @@ public:
 	bool UpdateOutputSize(int32_t new_width = 0, int32_t new_height = 0);
 	bool ScrollBarsByViewPosition();
 
-	class C4ConsoleQtViewportScrollArea *scrollarea{nullptr};
 
-#ifdef _WIN32
-	friend LRESULT APIENTRY ViewportWinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-#endif
 	friend class C4ViewportWindow;
 	friend class C4ViewportList;
 	friend class C4GraphicsSystem;
-	friend class C4ConsoleQtViewportView;
 };
 
 class C4ViewportList {

@@ -34,9 +34,6 @@ protected:
 	bool KeyBack() { DoBack(); return true; }
 	void OnHomepageBtn(C4GUI::Control *btn);
 	void OnLegalBtn(C4GUI::Control *btn);
-#ifdef WITH_AUTOMATIC_UPDATE
-	void OnUpdateBtn(C4GUI::Control *btn);
-#endif
 
 private:
 	int32_t DrawPersonList(int title, struct PersonList&, C4Rect& rect);

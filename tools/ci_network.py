@@ -54,7 +54,7 @@ import sys
 import tempfile
 import time
 
-from ci_checksum import TIMEOUT_SCALE, WINDOWS, keep_log, provide_data
+from ci_checksum import TIMEOUT_SCALE, keep_log, provide_data
 from ci_savegame import ERROR_LINE, SCENARIO, checksum
 
 SEED = 42
@@ -144,7 +144,7 @@ class Process:
 	def start(self, args):
 		args = self.args + args + ([self.player] if self.player else [])
 		self.log = open(self.log_path, 'w')
-		# The server quits when stdin closes (except on Windows), so keep a
+		# The server quits when stdin closes, so keep a
 		# pipe open.
 		self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT)
 
@@ -192,7 +192,6 @@ class Process:
 			# (kernel.yama.ptrace_scope=1); CI runners have sudo.
 			tools = [gdb, ['sudo', '-n'] + gdb, ['eu-stack', '-p', pid]]
 		else:
-			# Windows has no debugger installed by default.
 			tools = []
 		report = []
 		for tool in tools:
@@ -268,9 +267,8 @@ def check(processes, host, lobby, leaver, joiner):
 
 def main():
 	build_dir = os.path.abspath(sys.argv[1])
-	exe = '.exe' if WINDOWS else ''
-	server = os.path.join(build_dir, 'openclonk-server' + exe)
-	c4group = os.path.join(build_dir, 'c4group' + exe)
+	server = os.path.join(build_dir, 'openclonk-server')
+	c4group = os.path.join(build_dir, 'c4group')
 	provide_data(build_dir)
 	start = time.time()
 	root = tempfile.mkdtemp(prefix='oc-ci-net-')

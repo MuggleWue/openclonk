@@ -2,8 +2,8 @@
 """Persistent live-session controller for OpenClonk (--control-socket).
 
 Supports both autonomous background sessions (--mode hidden) and collaborative
-human+agent sessions (--mode editor or --mode visible), speaking the same
-JSON-lines protocol over a local Unix socket (or loopback TCP on Windows).
+human+agent sessions (--mode visible), speaking the same
+JSON-lines protocol over a local Unix socket.
 """
 from __future__ import annotations
 
@@ -54,32 +54,11 @@ def load_session(name: str, require_alive: bool = True) -> tuple[Path, dict]:
 def pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
-    if os.name == "nt":
-        import ctypes
-        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-        STILL_ACTIVE = 259
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
-        if not handle:
-            return False
-        try:
-            exit_code = ctypes.c_ulong()
-            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
-                return False
-            return exit_code.value == STILL_ACTIVE
-        finally:
-            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
         return True
     except OSError:
         return False
-
-
-def pick_free_tcp_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
 
 
 def _connect_socket(endpoint: str, timeout: float) -> socket.socket:
@@ -242,7 +221,7 @@ def cmd_start(args: argparse.Namespace) -> int:
     elif not args.no_player:
         player_path = make_dummy_player(userdata)
 
-    ud_str = str(userdata).replace("\\", "\\\\") + ("\\\\" if os.name == "nt" else "/")
+    ud_str = str(userdata).replace("\\", "\\\\") + "/"
     participants = player_path.name if (player_path and args.startup) else ""
     vsync = 0 if args.mode == "hidden" else 1
     max_fps = 60 if args.mode == "hidden" else 0
@@ -256,8 +235,6 @@ def cmd_start(args: argparse.Namespace) -> int:
 
     if args.socket:
         endpoint = args.socket
-    elif os.name == "nt":
-        endpoint = f"tcp:127.0.0.1:{pick_free_tcp_port()}"
     else:
         endpoint = str((sdir / "ctl.sock").resolve())
 
@@ -269,9 +246,7 @@ def cmd_start(args: argparse.Namespace) -> int:
         f"--data={REPO / 'planet'}",
         f"--control-socket={endpoint}",
     ]
-    if args.mode == "editor":
-        cmd.append("--editor")
-    elif args.mode in ("hidden", "visible"):
+    if args.mode in ("hidden", "visible"):
         cmd.append("--fullscreen")
         if args.mode == "hidden":
             cmd.append("--hidden-window")
@@ -301,9 +276,8 @@ def cmd_start(args: argparse.Namespace) -> int:
         "stderr": subprocess.STDOUT,
         "cwd": str(REPO),
         "env": env,
+        "start_new_session": True,
     }
-    if os.name != "nt":
-        popen_kwargs["start_new_session"] = True
     proc = subprocess.Popen(cmd, **popen_kwargs)
     log_file.close()
 
@@ -478,14 +452,14 @@ def main() -> int:
     common.add_argument("--session", default=argparse.SUPPRESS, help="Session name or directory (default: default)")
     common.add_argument("--timeout", type=float, default=argparse.SUPPRESS, help="RPC timeout in seconds (default: 30)")
 
-    p = argparse.ArgumentParser(description="Control a persistent OpenClonk debug/editor session")
+    p = argparse.ArgumentParser(description="Control a persistent OpenClonk debug session")
     p.add_argument("--session", default="default", help="Session name or directory (default: default)")
     p.add_argument("--timeout", type=float, default=30.0, help="RPC timeout in seconds (default: 30)")
     sub = p.add_subparsers(dest="subcmd", required=True)
 
     sp = sub.add_parser("start", parents=[common], help="Launch a persistent OpenClonk session")
     sp.add_argument("scenario", nargs="?", help="Optional scenario (.ocs) to open")
-    sp.add_argument("--mode", choices=["hidden", "visible", "editor", "headless"], default="hidden")
+    sp.add_argument("--mode", choices=["hidden", "visible", "headless"], default="hidden")
     sp.add_argument("--build", type=Path, default=REPO / "build")
     sp.add_argument("--engine", type=Path, help="Explicit engine binary path")
     sp.add_argument("--size", default="1280x720", help="Window WxH (default: 1280x720)")
@@ -559,7 +533,7 @@ def main() -> int:
     st_obj.add_argument("--alive", action="store_true", help="Only return alive objects")
     st_obj.add_argument("--limit", type=int, default=50, help="Max objects to return (default: 50)")
 
-    sub.add_parser("selection", parents=[common], help="Inspect current editor selection, cursor position, and viewports")
+    sub.add_parser("selection", parents=[common], help="Inspect current selection, cursor position, and viewports")
 
     st_ctx = sub.add_parser("context", parents=[common], help="One-call snapshot: status, landscape, selection, viewports, living objects")
     st_ctx.add_argument("--limit", type=int, default=20, help="Max living objects to return (default: 20)")
@@ -582,7 +556,7 @@ def main() -> int:
     st_batch.add_argument("json_str", help="JSON array of command objects, or '-' to read from stdin")
     st_batch.add_argument("--continue-on-error", action="store_true", help="Keep running remaining commands after an error")
 
-    st_save = sub.add_parser("save", parents=[common], help="Save current scenario (editor/collaborative mode)")
+    st_save = sub.add_parser("save", parents=[common], help="Save current scenario (collaborative mode)")
     st_save.add_argument("path", nargs="?", type=Path, help="Optional destination path (default: current scenario)")
     st_save.add_argument("--export-packed", action="store_true", help="Export as packed .ocs archive")
 

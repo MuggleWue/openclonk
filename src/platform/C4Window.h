@@ -21,14 +21,6 @@
 
 #include "lib/C4Rect.h"
 
-#ifdef _WIN32
-// windows.h defines these with other values. Include it first, so that it
-// cannot redefine them later.
-#include "platform/C4windowswrapper.h"
-#undef MK_SHIFT
-#undef MK_CONTROL
-#undef MK_ALT
-#endif
 // Match SDL3's SDL_KMOD_SHIFT / SDL_KMOD_CTRL / SDL_KMOD_ALT without pulling SDL3 into every TU.
 #define MK_SHIFT   0x0003u
 #define MK_CONTROL 0x00c0u
@@ -204,7 +196,6 @@ public:
 	// On macOS the fullscreen (Spaces) transition runs asynchronously after creation.
 	bool created_borderless_fullscreen{false};
 	void HandleSDLEvent(SDL_WindowEvent &e);
-	class QOpenGLWidget *glwidget{nullptr};
 private:
 	float display_scale{0.0f}; // if the platform has to be asked for it
 protected:

@@ -25,9 +25,6 @@
 
 C4DownloadDlg::C4DownloadDlg(const char *szDLType) : C4GUI::Dialog(C4GUI_ProgressDlgWdt, 100, FormatString(LoadResStr("IDS_CTL_DL_TITLE"), szDLType).c_str(), false), szError(nullptr)
 {
-#ifdef HAVE_WINSOCK
-	fWinSock = AcquireWinSock();
-#endif
 	// add all elements - will be reposisioned when text is displayed
 	AddElement(pIcon = new C4GUI::Icon(C4Rect(), C4GUI::Ico_NetWait));
 	AddElement(pStatusLabel = new C4GUI::Label("", C4Rect(), ACenter, C4GUI_MessageFontClr, &C4Application::Instance().GraphicsResource.TextFont, false));
@@ -37,9 +34,6 @@ C4DownloadDlg::C4DownloadDlg(const char *szDLType) : C4GUI::Dialog(C4GUI_Progres
 
 C4DownloadDlg::~C4DownloadDlg()
 {
-#ifdef HAVE_WINSOCK
-	if (fWinSock) ReleaseWinSock();
-#endif
 }
 
 void C4DownloadDlg::SetStatus(const char *szNewText, int32_t iProgressPercent)

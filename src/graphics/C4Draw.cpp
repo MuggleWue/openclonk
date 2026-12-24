@@ -34,11 +34,6 @@
 #include "platform/C4Window.h"
 
 // Instruct Optimus laptops to use nVidia GPU instead of integrated GPU
-#if defined(_WIN32) && !defined(USE_CONSOLE)
-extern "C" {
-	__declspec(dllexport) uint32_t NvOptimusEnablement = 0x00000001;
-}
-#endif
 
 void C4BltTransform::SetRotate(float iAngle, float fOffX, float fOffY) // set by angle and rotation offset
 {

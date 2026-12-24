@@ -14,7 +14,8 @@
  * for the above references.
  */
 
-// macOS system functions; windows and events are handled by SDL
+// System functions of macOS. There is no app for it; the tools and the server run on a Mac to
+// build and test the app for iPhone and iPad.
 
 #include "C4ForbidLibraryCompilation.h"
 #include "C4Include.h"

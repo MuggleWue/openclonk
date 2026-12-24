@@ -154,9 +154,6 @@ private:
 	std::unique_ptr<C4KeyBinding> pKeyRefresh, pKeyBack, pKeyForward;
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList , *btnChat; // left side buttons
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
-#ifdef WITH_AUTOMATIC_UPDATE
-	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnUpdate;
-#endif
 	C4GUI::Button *btnJoin, *btnRefresh;
 	C4StartupNetListEntry *pLocalNetwork{nullptr}; // state of the search in the local network
 	C4GUI::Edit *pJoinAddressEdt;
@@ -166,7 +163,6 @@ private:
 	C4StartupNetListEntry *pMasterserverClient{nullptr}; // set if masterserver query is enabled: Checks clonk.de for new games
 	bool fIsCollapsed{false}; // set if the number of games in the list requires them to be displayed in a condensed format
 	bool fUpdatingList{false}; // set during list update - prevent selection update calls
-	std::string UpdateURL; // set if update button is visible: Version to be updated to
 
 
 	C4Network2IODiscoverClient DiscoverClient; // disocver client to search for local hosts
@@ -199,9 +195,6 @@ protected:
 	void OnBtnChat(C4GUI::Control *btn);
 	void OnBtnInternet(C4GUI::Control *btn);
 	void OnBtnRecord(C4GUI::Control *btn);
-#ifdef WITH_AUTOMATIC_UPDATE
-	void OnBtnUpdate(C4GUI::Control *btn);
-#endif
 	C4GUI::Edit::InputResult OnJoinAddressEnter(C4GUI::Edit *edt, bool fPasting, bool fPastingMore)
 	{ DoOK(); return C4GUI::Edit::IR_Abort; }
 	C4GUI::Edit::InputResult OnSearchFieldEnter(C4GUI::Edit *edt, bool fPasting, bool fPastingMore)
@@ -213,16 +206,13 @@ private:
 	void UpdateLocalNetwork(); // show whether there is a local network and how many games are in it
 	void UpdateMasterserver(); // creates masterserver object if masterserver is enabled; destroy otherwise
 	void UpdateList(bool fGotReference = false);
-	void UpdateUpdateButton();
 	void UpdateCollapsed();
 	void UpdateSelection(bool fUpdateCollapsed);
-	void UpdateDlgMode(); // update button visibility after switching between game sel list and chat
+	void UpdateDlgMode(); // update buttons after switching between game sel list and chat
 
 	void AddReferenceQuery(const char *szAddress, C4StartupNetListEntry::QueryType eQueryType); // add a ref searcher entry and start searching
 
 	// set during update information retrieval
-	C4Network2UpdateClient pUpdateClient;
-	bool fUpdateCheckPending{false};
 
 	DlgMode GetDlgMode();
 
@@ -239,7 +229,6 @@ public:
 
 	void OnSec1Timer() override; // idle proc: update list
 
-	void CheckVersionUpdate(); // check if a new update is available and make an update button visible if yes
 };
 
 

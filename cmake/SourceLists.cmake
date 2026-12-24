@@ -27,7 +27,6 @@ set(OC_LICENSE_LIST
 	planet/COPYING "OpenClonk Game Content License"
 	planet/Graphics.ocg/Inter-LICENSE.txt "Inter Font SIL OFL 1.1"
 	licenses/xiph.txt "OGG Library"
-	licenses/getopt.txt "Getopt Library"
 	licenses/apache.txt "Various Libraries"
 	licenses/LGPL.txt "OpenAL Soft and various libraries"
 	licenses/openal-soft.txt "Parts of OpenAL Soft"
@@ -49,22 +48,9 @@ add_custom_command(
 )
 
 ############################################################################
-# Mac OS bundle resources
-############################################################################
-if(APPLE AND NOT OC_PLATFORM_IOS)
-	list(APPEND OC_BUNDLE_RESOURCES
-		src/res/oc.icns
-		src/res/ocd.icns src/res/ocf.icns src/res/ocg.icns
-		src/res/C4P.icns src/res/ocs.icns src/res/ocu.icns
-	)
-	set_source_files_properties(
-		${OC_BUNDLE_RESOURCES}
-		PROPERTIES MACOSX_PACKAGE_LOCATION Resources
-	)
-endif()
-
 # iPhone and iPad: app icon and launch screen; the other files of the app are
 # added by cmake/OpenClonkIOS.cmake
+############################################################################
 if(OC_PLATFORM_IOS)
 	set(OC_IOS_RESOURCES
 		${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets
@@ -195,8 +181,6 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/gui/C4GameOptions.h
 	src/gui/C4GameOverDlg.cpp
 	src/gui/C4GameOverDlg.h
-	src/gui/C4GfxErrorDlg.cpp
-	src/gui/C4GfxErrorDlg.h
 	src/gui/C4GuiButton.cpp
 	src/gui/C4GuiCheckBox.cpp
 	src/gui/C4GuiComboBox.cpp
@@ -280,7 +264,6 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/network/C4GameControlNetwork.cpp
 	src/network/C4GameControlNetwork.h
 	src/network/C4HTTP.cpp
-	$<$<BOOL:${OC_PLATFORM_WEB}>:src/network/C4HTTPWeb.cpp>
 	src/network/C4HTTP.h
 	src/network/C4InteractiveThread.cpp
 	src/network/C4InteractiveThread.h
@@ -353,7 +336,6 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/platform/C4SoundModifiers.h
 	src/platform/C4SoundSystem.h
 	src/platform/C4Window.h
-	src/platform/C4windowswrapper.h
 	src/platform/PlatformAbstraction.h
 	src/platform/StdSync.h
 	src/player/C4Achievement.cpp
@@ -484,87 +466,6 @@ set(OC_GUI_SOURCES
 	src/landscape/fow/C4FoWBeamTriangle.h
 )
 
-if(WITH_QT_EDITOR)
-	qt6_add_resources(qt_editor_resources "src/editor/resource.qrc")
-	list(APPEND OC_GUI_SOURCES
-		src/editor/C4PropertyPath.cpp
-		src/editor/C4PropertyPath.h
-		src/editor/C4ConsoleQt.cpp
-		src/editor/C4ConsoleQt.h
-		src/editor/C4ConsoleQtState.cpp
-		src/editor/C4ConsoleQtState.h
-		src/editor/C4ConsoleQtShapes.cpp
-		src/editor/C4ConsoleQtShapes.h
-		src/editor/C4ConsoleQtPropListViewer.cpp
-		src/editor/C4ConsoleQtPropListViewer.h
-		src/editor/C4ConsoleQtObjectListViewer.cpp
-		src/editor/C4ConsoleQtObjectListViewer.h
-		src/editor/C4ConsoleQtDefinitionListViewer.cpp
-		src/editor/C4ConsoleQtDefinitionListViewer.h
-		src/editor/C4ConsoleQtViewport.cpp
-		src/editor/C4ConsoleQtViewport.h
-		src/editor/C4ConsoleQtNewScenario.cpp
-		src/editor/C4ConsoleQtNewScenario.h
-		src/editor/C4ConsoleQtNewScenario.ui
-		src/editor/C4ConsoleQtLocalizeString.cpp
-		src/editor/C4ConsoleQtLocalizeString.h
-		src/editor/C4ConsoleQtLocalizeString.ui
-		src/editor/C4ConsoleQtLocalizeOverview.cpp
-		src/editor/C4ConsoleQtLocalizeOverview.h
-		src/editor/C4ConsoleQtLocalizeOverview.ui
-		src/editor/C4ConsoleQtMainWindow.ui
-		src/editor/resource.qrc
-		${qt_editor_resources}
-	)
-endif()
-
-set(MAPE_BASE_SOURCES
-	src/C4Include.cpp
-	src/landscape/C4MapCreatorS2.cpp
-	src/landscape/C4MapCreatorS2.h
-	src/landscape/C4MapScriptAlgo.cpp
-	src/landscape/C4MapScript.cpp
-	src/landscape/C4MapScript.h
-	src/landscape/C4Material.cpp
-	src/landscape/C4Material.h
-	src/landscape/C4Texture.cpp
-	src/landscape/C4Texture.h
-	src/landscape/C4Scenario.cpp
-	src/landscape/C4Scenario.h
-	src/graphics/Bitmap256.cpp
-	src/graphics/Bitmap256.h
-	src/graphics/CSurface8.cpp
-	src/graphics/CSurface8.h
-	src/lib/C4NameList.cpp
-	src/lib/C4NameList.h
-	src/lib/C4Rect.cpp
-	src/lib/C4Rect.h
-	src/object/C4Id.cpp
-	src/object/C4Id.h
-	src/script/C4ScriptStandaloneStubs.cpp
-)
-
-set(MAPE_SOURCES
-	src/mape/MapeCodeEditor.cpp
-	src/mape/MapeCodeEditor.h
-	src/mape/MapeDiskView.cpp
-	src/mape/MapeDiskView.h
-	src/mape/MapeEngine.cpp
-	src/mape/MapeEngine.h
-	src/mape/MapeHighlighter.cpp
-	src/mape/MapeHighlighter.h
-	src/mape/MapeMatTexView.cpp
-	src/mape/MapeMatTexView.h
-	src/mape/MapePreferences.cpp
-	src/mape/MapePreferences.h
-	src/mape/MapePreviewWidget.cpp
-	src/mape/MapePreviewWidget.h
-	src/mape/MapeStubs.cpp
-	src/mape/MapeWindow.cpp
-	src/mape/MapeWindow.h
-	src/mape/main.cpp
-)
-
 # Platform-specific sources
 set(OC_SYSTEM_SOURCES
 	src/game/ClonkMain.cpp
@@ -577,31 +478,11 @@ if(OC_PLATFORM_IOS)
 		${OC_IOS_RESOURCES}
 	)
 elseif(APPLE)
+	# Only the server for tests
 	list(APPEND OC_SYSTEM_SOURCES
 		src/platform/C4AppMac.mm
-		src/platform/C4FileMonitorMac.mm
-		src/platform/ObjectiveCAssociated.h
-	)
-	list(APPEND OC_GUI_SOURCES ${OC_BUNDLE_RESOURCES})
-endif()
-if(WIN32)
-	list(APPEND OC_SYSTEM_SOURCES
-		src/platform/C4CrashHandlerWin32.cpp
-	)
-	list(APPEND OC_GUI_SOURCES
-		src/res/engine.rc
-		src/res/resource.h
-	)
-	configure_file("${CMAKE_CURRENT_SOURCE_DIR}/src/res/openclonk.manifest" "${CMAKE_CURRENT_BINARY_DIR}/openclonk.manifest" COPYONLY)
-endif()
-
-if(WITH_AUTOMATIC_UPDATE)
-	list(APPEND OC_GUI_SOURCES
-		src/gui/C4UpdateDlg.cpp
-		src/gui/C4UpdateDlg.h
 	)
 endif()
-
 if(PROJECT_FOLDERS)
 	source_group("Core" src/.*)
 	source_group("Platform abstraction" src/platform/.*)
@@ -617,5 +498,4 @@ if(PROJECT_FOLDERS)
 	source_group("Config" src/config/.*)
 	source_group("Control" src/control/.*)
 	source_group("Editing" src/editor/.*)
-	source_group("Mape" src/mape/.*)
 endif()

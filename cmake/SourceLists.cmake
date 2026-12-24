@@ -196,6 +196,10 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/gui/C4HelpContent.h
 	src/gui/C4HelpDlg.cpp
 	src/gui/C4HelpDlg.h
+	src/gui/C4HelpScene.cpp
+	src/gui/C4HelpScene.h
+	src/gui/C4HelpSceneView.cpp
+	src/gui/C4HelpSceneView.h
 	src/gui/C4KeyboardInput.h
 	src/gui/C4LoaderScreen.cpp
 	src/gui/C4LoaderScreen.h

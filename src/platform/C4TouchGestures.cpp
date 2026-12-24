@@ -872,7 +872,7 @@ void C4TouchGestures::UpdateAim()
 
 void C4TouchGestures::Draw(C4Surface *surface) const
 {
-	if (!IsActive()) return;
+	if (!IsActive() || !visible_) return;
 	const auto circle = [&](float x, float y, float radius, uint32_t tint, uint32_t rim)
 	{ C4GUI::MenuDesign::DrawGlass(surface, x - radius, y - radius, 2 * radius, 2 * radius, tint, rim, radius); };
 	float x, y, radius;

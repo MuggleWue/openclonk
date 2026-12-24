@@ -92,6 +92,7 @@ void C4HelpContent::Load(std::string_view facts, std::string_view texts)
 		entry.id = section.name;
 		entry.name = name;
 		entry.text = text->second.Get("Text");
+		entry.symbol = section.Get("Symbol");
 		entry.picture = section.GetInt("Picture", -1);
 		entry.value = section.GetInt("Value");
 		entry.energy = section.GetInt("Energy");

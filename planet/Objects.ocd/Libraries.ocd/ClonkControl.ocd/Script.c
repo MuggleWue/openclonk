@@ -138,6 +138,11 @@ public func ObjectControl(int plr, int ctrl, int x, int y, int strength, bool re
 	if (!this) 
 		return false;
 	
+	// Dropping only needs the press, and so does throwing, which drops while climbing or swimming. A swipe on a
+	// touch screen releases the control in the same frame, which would cancel the command to drop before it is executed.
+	if (status == CONS_Up && (IsDropControl(ctrl) || IsThrowControl(ctrl)))
+		return true;
+	
 	// Contents menu
 	if (ctrl == CON_Contents && status == CONS_Down)
 	{

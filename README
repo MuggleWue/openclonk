@@ -146,6 +146,14 @@ and run tools/help/update_help.py, which reads costs, values and makers from the
 object definitions and renders the pictures. With --check it only checks that no
 text is missing; CI does this as well.
 
+The section "Gestures" shows each touch gesture in an animated scene. The scenes are
+recorded from the game: tools/help/record_gestures.py plays tools/help/gestures.json
+on a small stage, operates the game with the same finger movements that the help
+draws, and writes the pictures (planet/Graphics.ocg/HelpTouch_*.jpg) and their times
+(planet/System.ocg/HelpScenes.txt). Run it again after changing the scenes, the
+gestures or how the Clonk looks; it needs the test build on Linux, ffmpeg, Pillow
+and NumPy. CI checks that no scene is missing.
+
 Free play (sandbox)
 -------------------
 Free Play on the home screen leads to the sandbox, a game without a task. Its own

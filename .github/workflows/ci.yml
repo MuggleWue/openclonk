@@ -43,7 +43,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build ccache libcurl4-openssl-dev libpng-dev libjpeg-dev zlib1g-dev libreadline-dev
       - name: Check that the help is complete
-        run: python3 tools/help/update_help.py --check
+        run: |
+          python3 tools/help/update_help.py --check
+          python3 tools/help/record_gestures.py --check
       - name: Test the packing of the game data
         run: python3 tools/android/test_pack_game_data.py
       - name: Restore compiler cache

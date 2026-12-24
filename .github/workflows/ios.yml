@@ -17,14 +17,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job for everything: runners with this Xcode are scarce.
   ios:
-    name: ios (${{ matrix.platform }})
     runs-on: xcode-27
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [simulator, device]
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Choose the newest Xcode
@@ -42,54 +38,51 @@ jobs:
         id: deps
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: build/ios/prefix-${{ matrix.platform }}-arm64
-          key: ios-deps-${{ matrix.platform }}-${{ env.XCODE_BUILD }}-${{ hashFiles('tools/ios/build_dependencies.sh', 'tools/android/build_dependencies.sh') }}
+          path: build/ios/prefix-*
+          key: ios-deps-${{ env.XCODE_BUILD }}-${{ hashFiles('tools/ios/build_dependencies.sh', 'tools/android/build_dependencies.sh') }}
       - name: Build libraries
         if: steps.deps.outputs.cache-hit != 'true'
-        run: OC_IOS_PREFIX="$PWD/build/ios/prefix-${{ matrix.platform }}-arm64" tools/ios/build_dependencies.sh ${{ matrix.platform }}
+        run: |
+          for platform in simulator device; do
+            OC_IOS_PREFIX="$PWD/build/ios/prefix-$platform-arm64" tools/ios/build_dependencies.sh $platform
+          done
       - name: Save libraries
         # Right away: they are worth keeping even if the app does not build
         if: steps.deps.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: build/ios/prefix-${{ matrix.platform }}-arm64
+          path: build/ios/prefix-*
           key: ${{ steps.deps.outputs.cache-primary-key }}
-      - name: Build the app
-        run: tools/ios/build.sh ${{ matrix.platform }}
+      - name: Build the app for devices
+        run: tools/ios/build.sh device
+      - name: Upload the app
+        # Not signed: it has to be signed before a device accepts it (docs/ios/README.md)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: OpenClonk-iOS-unsigned
+          path: build/ios/OpenClonk.ipa
+          retention-days: 30
+      - name: Build the app for the simulator
+        id: app
+        run: tools/ios/build.sh simulator
       - name: Test in the simulator
-        if: matrix.platform == 'simulator'
-        timeout-minutes: 40
+        timeout-minutes: 75
         run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots --checksum 7:1:625545
       - name: Build the server for the network game
-        if: matrix.platform == 'simulator'
+        id: server
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         run: |
           cmake -G Ninja -S . -B build/server -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF
           cmake --build build/server --target openclonk-server c4group
-      - name: Network game between Mac, iPhone and iPad
-        if: matrix.platform == 'simulator'
-        timeout-minutes: 20
+      - name: Network game between Mac and iPhone
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        timeout-minutes: 40
         run: python3 tools/ios/network_test.py build/server
-      - name: TEMPORARY show screenshots in the log
-        if: ${{ !cancelled() && matrix.platform == 'simulator' }}
-        run: |
-          cd build/ios/screenshots || exit 0
-          for f in *.png; do
-            sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out /tmp/s.jpg >/dev/null
-            echo "@@BEGIN $f"; base64 -b 1000 -i /tmp/s.jpg; echo "@@END"
-          done
       - name: Upload screenshots
-        if: ${{ !cancelled() && matrix.platform == 'simulator' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-screenshots
           path: build/ios/screenshots
           if-no-files-found: ignore
           retention-days: 14
-      - name: Upload the app
-        # Not signed: it has to be signed before a device accepts it (docs/ios/README.md)
-        if: matrix.platform == 'device'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: OpenClonk-iOS-unsigned
-          path: build/ios/OpenClonk.ipa
-          retention-days: 30

@@ -84,16 +84,17 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 | --- | --- | --- | --- |
 | iPhone SE | 1334x750 | 2 | 0,0,0,0 |
 | iPhone 18 Pro | 2622x1206 | 3 | 62,0,62,21 |
-| iPhone Duo, closed | 2034x1398 | 3 | 0,0,84,34 |
-| iPhone Duo, open | 2670x1878 | 3 | 0,0,84,20 |
-| iPad mini | 2266x1488 | 2 | 0,24,0,20 |
+| iPhone 18 Pro Max | 2868x1320 | 3 | 62,0,62,20 |
+| iPhone Duo, closed | 2034x1398 | 3 | 84,0,0,34 |
+| iPhone Duo, open | 2853x2007 | 3 | 0,0,84,20 |
+| iPad mini | 2316x1512 | 2 | 0,0,0,20 |
 | iPad Pro 13" | 2752x2064 | 2 | 0,24,0,20 |
 | iPad, half of the screen | 1376x2064 | 2 | 0,24,0,20 |
 | Foldable, open | 2184x1968 | 2.6 | 0,0,0,0 |
 | Foldable, closed | 2376x1080 | 2.6 | 40,0,0,0 |
 | Outer display of a flip phone | 1048x948 | 2.3 | 0,0,0,0 |
 
-The safe areas of the iPhone Duo and the foldables are estimates.
+The safe areas of the iPhone 18 Pro Max, the closed iPhone Duo and the iPad mini are measured in the simulator, the others are estimates. The side of a camera depends on how the device is turned. The engine writes the values of the current device into the log ("Display: ...").
 
 ## Component rules
 

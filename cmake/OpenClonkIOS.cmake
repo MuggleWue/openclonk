@@ -22,8 +22,8 @@ function(oc_configure_ios_client target)
 	if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
 		message(FATAL_ERROR "The iOS client needs the Xcode generator.")
 	endif()
-	if(NOT EXISTS "${OC_IOS_GAME_DATA}/System.ocg")
-		message(FATAL_ERROR "Set OC_IOS_GAME_DATA to the packed game data (see tools/ios/build.sh).")
+	if(NOT EXISTS "${OC_IOS_GAME_DATA}/System.ocg" OR NOT OC_IOS_GAME_DATA MATCHES "/game$")
+		message(FATAL_ERROR "Set OC_IOS_GAME_DATA to the packed game data in a folder named game (see tools/ios/build.sh).")
 	endif()
 
 	target_compile_definitions(${target} PRIVATE GLES_SILENCE_DEPRECATION)
@@ -41,13 +41,10 @@ function(oc_configure_ios_client target)
 		XCODE_GENERATE_SCHEME ON
 	)
 
-	# Xcode signs the app after this step.
-	add_custom_command(TARGET ${target} POST_BUILD
-		COMMAND rsync -a --delete "${OC_IOS_GAME_DATA}/" "$<TARGET_BUNDLE_DIR:${target}>/game/"
-		COMMAND rsync -a
-			"${CMAKE_CURRENT_SOURCE_DIR}/ios/de.lproj"
-			"${CMAKE_CURRENT_SOURCE_DIR}/ios/en.lproj"
-			"$<TARGET_BUNDLE_DIR:${target}>/"
-		VERBATIM
-	)
+	# Xcode copies these folders as they are
+	set(folders "${OC_IOS_GAME_DATA}" "${CMAKE_CURRENT_SOURCE_DIR}/ios/de.lproj" "${CMAKE_CURRENT_SOURCE_DIR}/ios/en.lproj")
+	target_sources(${target} PRIVATE ${folders})
+	set_source_files_properties(${folders} PROPERTIES
+		MACOSX_PACKAGE_LOCATION Resources
+		XCODE_LAST_KNOWN_FILE_TYPE folder)
 endfunction()

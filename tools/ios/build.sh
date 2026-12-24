@@ -38,7 +38,7 @@ OC_IOS_PREFIX="$PREFIX" "$ROOT/tools/ios/build_dependencies.sh" "$PLATFORM"
 echo "=== Host tools and game data"
 cmake -G Ninja -S "$ROOT" -B "$OUT/host-tools" -DC4GROUP_TOOL_ONLY=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_LTO=OFF
 cmake --build "$OUT/host-tools" --target c4group oc-licenses-into-code
-python3 "$ROOT/tools/android/pack_game_data.py" --c4group "$OUT/host-tools/c4group" --directory "$OUT/game-data"
+python3 "$ROOT/tools/android/pack_game_data.py" --c4group "$OUT/host-tools/c4group" --directory "$OUT/data/game"
 
 echo "=== Xcode project"
 SIGNING=(-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE=Automatic)
@@ -60,7 +60,7 @@ cmake -G Xcode -S "$ROOT" -B "$OUT/$PLATFORM" \
 	-DAudio_TK=OpenAL \
 	-DCMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION=NO \
 	-DIMPORT_NATIVE_TOOLS="$OUT/host-tools/NativeToolsExport.cmake" \
-	-DOC_IOS_GAME_DATA="$OUT/game-data" \
+	-DOC_IOS_GAME_DATA="$OUT/data/game" \
 	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-org.openclonk.app}" \
 	"${SIGNING[@]}"
 if [ -n "$PROJECT_ONLY" ]; then
@@ -82,7 +82,13 @@ fi
 xcodebuild "${XCODE_ARGS[@]}" -quiet build
 
 APP="$OUT/$PLATFORM/RelWithDebInfo-$SDK/OpenClonk.app"
-test -d "$APP"
+for file in game/System.ocg game/Music.ocg de.lproj/InfoPlist.strings Frameworks/OpenALSoft.framework; do
+	if [ ! -e "$APP/$file" ]; then
+		echo "$file is missing in $APP:" >&2
+		ls -R "$APP" | head -60 >&2
+		exit 1
+	fi
+done
 if [ "$PLATFORM" = device ]; then
 	rm -rf "$OUT/ipa" "$OUT/OpenClonk.ipa"
 	mkdir -p "$OUT/ipa/Payload"

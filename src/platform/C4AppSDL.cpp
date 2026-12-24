@@ -123,25 +123,39 @@ static void UpdateSoundPaused()
 	C4Application::Instance().MusicSystem.SetDevicePaused(in_background || sound_interrupted);
 }
 
-// Called while SDL adds the event. The regular event handling may be too late:
-// Android stops the main thread as soon as the app is in the background, but
-// OpenAL would keep playing in its own thread.
+// SDL passes these events only to event watches and never to SDL_PollEvent, because
+// there is no time later: Android stops the main thread as soon as the app is in the
+// background, and iOS suspends the app. OpenAL would keep playing in its own thread.
+static bool returned_from_background = false; // for FlushMessages
+
 static bool SDLCALL WatchBackground(void *, SDL_Event *event)
 {
 	if (event->type == SDL_EVENT_DID_ENTER_BACKGROUND)
 	{
+		if (in_background) return true;
 		in_background = true;
 #ifdef OC_PLATFORM_IOS
 		// Nothing may be left to draw, see FlushMessages.
 		if (SDL_GL_GetCurrentContext()) glFinish();
 #endif
 		UpdateSoundPaused();
+		C4Application::Instance().TouchGestures.CancelAll();
+		// Mobile systems end apps in the background without further notice
+		C4Startup::OnEnterBackground();
+		if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
+		LogSilent(LogAppPaused);
 	}
 	else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
 	{
+		// Also sent at the start and after a look at the notifications
+		if (!in_background) return true;
 		in_background = false;
+		returned_from_background = true;
 		UpdateSoundPaused();
+		LogSilent(LogAppResumed);
 	}
+	else if (event->type == SDL_EVENT_LOW_MEMORY)
+		LogSilent("WARNING: the system is low on memory");
 	return true;
 }
 
@@ -347,6 +361,12 @@ bool C4AbstractApp::FlushMessages()
 		if (SDL_WaitEventTimeout(&event, 100))
 			HandleSDLEvent(event);
 #endif
+	if (returned_from_background)
+	{
+		returned_from_background = false;
+		// The device may have been folded or unfolded in the meantime.
+		C4Application::Instance().OnDisplayChanged();
+	}
 	if (C4Game::HasActive()) C4Game::Active().MultiMouse.Poll();
 	return true;
 }
@@ -559,21 +579,6 @@ void C4AbstractApp::HandleSDLEvent(SDL_Event& e)
 		break;
 	case SDL_EVENT_QUIT:
 		Quit();
-		break;
-	case SDL_EVENT_DID_ENTER_BACKGROUND:
-		TouchGestures.CancelAll();
-		// Mobile systems end apps in the background without further notice
-		C4Startup::OnEnterBackground();
-		if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
-		LogSilent(LogAppPaused);
-		break;
-	case SDL_EVENT_DID_ENTER_FOREGROUND:
-		LogSilent(LogAppResumed);
-		// The device may have been folded or unfolded in the meantime.
-		C4Application::Instance().OnDisplayChanged();
-		break;
-	case SDL_EVENT_LOW_MEMORY:
-		LogSilent("WARNING: the system is low on memory");
 		break;
 	case SDL_EVENT_TEXT_INPUT:
 		C4Application::Instance().pGUI->CharIn(e.text.text);

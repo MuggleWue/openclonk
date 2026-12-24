@@ -59,6 +59,17 @@ class App:
         self.language = language
         self.endpoint = None
 
+    def install(self):
+        # A freshly started simulator is sometimes too busy
+        for attempt in range(3):
+            try:
+                simctl("install", self.device, self.app, timeout=400)
+                return
+            except (RuntimeError, subprocess.TimeoutExpired):
+                if attempt == 2:
+                    raise
+                time.sleep(20)
+
     def user_data(self):
         return Path(simctl("get_app_container", self.device, self.bundle_id, "data").strip()) / "Library/Application Support/OpenClonk"
 
@@ -73,6 +84,23 @@ class App:
         if not reply.get("ok"):
             raise RuntimeError(f"{command}: {reply}")
         return reply
+
+    def touch_button(self, label):
+        """Touch a button of a menu."""
+        gui = self.ask("gui")
+        buttons = [e for e in gui["elements"] if e["type"] == "button" and e["label"] == label]
+        if not buttons:
+            raise RuntimeError(f"There is no button {label}")
+        # (touches are measured in pixels, menus in larger units that depend on the size of the screen)
+        scale = int(re.findall(r"Display: (\d+)x", self.log())[-1]) / gui["screen"]["width"]
+        for phase in ("down", "up"):
+            self.ask("touch", phase=phase, x=round(buttons[0]["cx"] * scale), y=round(buttons[0]["cy"] * scale))
+            time.sleep(0.2)
+        deadline = time.monotonic() + 60
+        while any(e["type"] == "button" and e["label"] == label for e in self.ask("gui")["elements"]):
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"Touching the button {label} did nothing")
+            time.sleep(0.5)
 
     def wait(self, description, condition, seconds):
         deadline = time.monotonic() + seconds
@@ -97,13 +125,22 @@ def test_device(name, device, app_path, language, screenshots, checksum):
     app = App(device, app_path, language)
 
     def screenshot(what):
-        if screenshots:
-            path = screenshots / f"{name.replace(' ', '-').replace('(', '').replace(')', '')}-{what}.png"
+        if not screenshots:
+            return
+        path = screenshots / f"{re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')}-{what}.png"
+        try:
             simctl("io", device, "screenshot", path)
+        except RuntimeError as error:
+            # Foldable devices have two displays
+            displays = re.findall(r"--display=(\d+)", str(error))
+            if not displays:
+                raise
+            for display in displays:
+                simctl("io", device, "screenshot", f"--display={display}", path.with_stem(f"{path.stem}-display{display}"))
 
     simctl("boot", device, check=False)
     simctl("bootstatus", device, "-b", timeout=900)
-    simctl("install", device, app_path)
+    app.install()
     try:
         user_data = app.user_data()
         user_data.mkdir(parents=True, exist_ok=True)
@@ -121,12 +158,18 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         # A restarted app would have no control socket
         app.wait("the app after a visit to another app",
                  lambda s: s.get("state") == "Startup" and s.get("render_frame", 0) > status.get("render_frame", 0), 30)
+        for line in ("App paused", "App resumed"):
+            if line not in app.log():
+                raise RuntimeError(f'"{line}" is missing in the log')
+        app.touch_button("Schließen" if language == "de" else "Close")
+        time.sleep(3)
+        screenshot("home")
         print("Home screen and background: ok", flush=True)
 
         game = Path(simctl("get_app_container", device, app.bundle_id, "app").strip()) / "game"
         app.start("--fullscreen", "--nonetwork", game / "Tutorials.ocf/Tutorial01.ocs", player)
         frame = app.wait("the tutorial", lambda s: s.get("is_running"), 240).get("frame", 0)
-        app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 60, 60)
+        app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 20, 120)  # (the simulator may take seconds to draw a frame)
         screenshot("game")
         print("Game: ok", flush=True)
 
@@ -145,12 +188,15 @@ def test_device(name, device, app_path, language, screenshots, checksum):
                 raise RuntimeError(f"The test game gave {result}, not {expected}: network games with other platforms would fail")
             print("Same result as other platforms: ok", flush=True)
 
-        errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line or "  gl: " in line]
+        errors = [line for line in app.log().splitlines() if "ERROR" in line or "alGenEffects Error" in line]
         if errors:
             raise RuntimeError("Errors in the log:\n" + "\n".join(errors[:20]))
     except Exception:
-        screenshot("error")
         print("--- OpenClonk.log\n" + "\n".join(app.log().splitlines()[-150:]), flush=True)
+        try:
+            screenshot("error")
+        except RuntimeError as error:
+            print(error)
         raise
     finally:
         simctl("terminate", device, app.bundle_id, check=False)

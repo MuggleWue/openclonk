@@ -62,7 +62,8 @@ for the window also SDL 3, FreeType, HarfBuzz, Epoxy, OpenAL, libogg and
 libvorbis. Then run:
 
     python3 tools/worktree_setup.py
-    ninja -C build
+    ninja -C build openclonk openclonk-server c4group c4script tests aul_test \
+        StdMeshMath
     ctest --test-dir build --output-on-failure
 
 With -DHEADLESS_ONLY=ON, CMake leaves out the window.

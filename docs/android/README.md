@@ -49,6 +49,10 @@ are density-independent points.
 | Tap with two fingers | Second function of the item |
 | Third finger | Player menu |
 
+A **swipe** has to be at least 36 points long. The finger has 350 ms for it as long
+as it keeps moving fast enough. A finger that rests, or that moves too slowly, uses
+the item after 190 ms (a finger that stops during a swipe after another 100 ms).
+
 While a **shovel** is in use, dragging on the movement side sets the digging
 direction, because digging ignores the walking direction. It stays when the thumb
 lets go, until the finger on the action side moves by 24 points and aims again.

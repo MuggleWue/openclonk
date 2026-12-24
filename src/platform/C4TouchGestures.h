@@ -81,6 +81,8 @@ private:
 		float step_x = 0, step_y = 0;     // start of the next selection step
 		// Action
 		bool using_item = false;
+		float travel_x = 0, travel_y = 0; // where and when the finger last moved on
+		uint64_t travel_time = 0;
 		bool aiming = false;              // moves something that follows the aim, e.g. a building preview
 		// Menu
 		MenuState menu = MenuState::Pressed;
@@ -112,6 +114,7 @@ private:
 	void UpdateAim();
 	void StartUse(Finger &finger);
 	void EndAction(Finger &finger, bool cancel);
+	bool MayFling(const Finger &finger, uint64_t time) const; // or else it uses the item
 	void Fling(const Finger &finger);
 	void AimFromClonk(float dx, float dy) const; // aims in a direction, wherever the finger is
 	void UpdateSteering(const Finger &action);

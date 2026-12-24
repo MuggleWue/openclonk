@@ -31,11 +31,30 @@ iOS only starts signed apps. There are three ways:
   Signing & Capabilities and run it on the connected device. If the identifier
   `org.openclonk.app` is taken, set another one with `OC_IOS_BUNDLE_ID`. The app stops
   working after 7 days and has to be installed again; players and saved games stay.
-- **Apple Developer Program (paid):** signed builds last a year and can be shared through
-  TestFlight or the App Store.
+- **Apple Developer Program (paid):** GitHub signs each new version and sends it to TestFlight,
+  see below. No Mac is needed.
 - **Without a Mac:** GitHub builds an unsigned `OpenClonk.ipa` for every change (workflow
   "iOS", artifact `OpenClonk-iOS-unsigned`). It has to be signed with an own Apple account
   before it can be installed.
+
+## TestFlight
+
+The workflow "TestFlight" builds the app for every new version on `master` (`Version.txt`), and by
+hand from the Actions page. `tools/ios/build.sh device --archive` builds it and `tools/ios/upload.sh`
+signs and sends it. Apple keeps the certificate, so there is none to store or renew.
+
+Set up once:
+
+1. Create the identifier `org.openclonk.app` in the developer account and an app with it in
+   App Store Connect. Another identifier goes into `OC_IOS_BUNDLE_ID`.
+2. Create a team key for the App Store Connect API with the role **Admin**; other roles may not sign.
+3. In the settings of the repository, create the environment `Apple Dev`, allow only the branch
+   `master` to use it, and add these secrets: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`,
+   `APPSTORE_ISSUER_ID` and `APPSTORE_KEY_P8` (the content of the `.p8` file).
+
+Without the secrets, the workflow ends with a warning and sends nothing. After an upload, App Store
+Connect needs some minutes and asks about encryption; then testers get the version in the
+TestFlight app. A version there lasts 90 days.
 
 ## Testing
 

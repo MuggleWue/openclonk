@@ -16,6 +16,7 @@
 # right options; see docs/ios/README.md.
 ############################################################################
 set(OC_IOS_BUNDLE_ID "org.openclonk.app" CACHE STRING "Identifier of the app; has to be unique when signing with your own Apple ID")
+set(OC_IOS_BUILD_NUMBER "" CACHE STRING "Tells uploads of the same version apart; default: the version")
 set(OC_IOS_GAME_DATA "" CACHE PATH "Folder with the packed game data (tools/android/pack_game_data.py --directory)")
 
 function(oc_configure_ios_client target)
@@ -26,10 +27,16 @@ function(oc_configure_ios_client target)
 		message(FATAL_ERROR "Set OC_IOS_GAME_DATA to the packed game data in a folder named game (see tools/ios/build.sh).")
 	endif()
 
+	set(build_number "${OC_IOS_BUILD_NUMBER}")
+	if(NOT build_number)
+		set(build_number "${C4RELEASE}")
+	endif()
+
 	target_compile_definitions(${target} PRIVATE GLES_SILENCE_DEPRECATION)
 	set_target_properties(${target} PROPERTIES
 		OUTPUT_NAME OpenClonk
 		MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in"
+		MACOSX_BUNDLE_BUNDLE_VERSION "${build_number}"
 		XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${OC_IOS_BUNDLE_ID}"
 		XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
 		XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon

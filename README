@@ -76,7 +76,7 @@ iPhone and iPad
 ===============
 The app needs a Mac with Xcode, CMake and Ninja. tools/ios/build.sh builds
 the libraries, the game data and the app for the simulator or for a device. See
-docs/ios/README.md for signing, installing and testing.
+docs/ios/README.md for signing, installing, TestFlight and testing.
 
 SailfishOS
 ==========

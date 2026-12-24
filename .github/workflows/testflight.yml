@@ -1,0 +1,80 @@
+name: TestFlight
+
+# Sends the app for iPhone and iPad to TestFlight: for every new version on
+# master, and by hand. The keys are secrets of the environment "Apple Dev",
+# see docs/ios/README.md. Without them, nothing is built.
+on:
+  push:
+    branches: [master]
+    paths: [Version.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # An upload is never interrupted
+  group: testflight
+
+jobs:
+  testflight:
+    if: github.ref == 'refs/heads/master'
+    runs-on: xcode-27
+    environment: Apple Dev
+    timeout-minutes: 90
+    steps:
+      - name: Look for the keys
+        id: keys
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          for name in APPLE_TEAM_ID APPSTORE_KEY_ID APPSTORE_ISSUER_ID APPSTORE_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::The secret $name is missing, so nothing is sent to TestFlight."
+              exit 0
+            fi
+          done
+          echo "found=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.keys.outputs.found == 'true'
+      - name: Choose the newest Xcode
+        if: steps.keys.outputs.found == 'true'
+        # Apps get the full screen of new devices, such as the iPhone Duo, only if they are
+        # built with a recent SDK. (The links next to the real folders hide previews.)
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | grep -vi 'beta\|candidate' | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+          echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        if: steps.keys.outputs.found == 'true'
+        run: brew install ninja libpng jpeg-turbo
+      - name: Restore libraries
+        if: steps.keys.outputs.found == 'true'
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: build/ios/prefix-*
+          key: ios-deps-${{ env.XCODE_BUILD }}-${{ hashFiles('tools/ios/build_dependencies.sh', 'tools/android/build_dependencies.sh') }}
+      - name: Build libraries
+        if: steps.keys.outputs.found == 'true' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          OC_IOS_PREFIX="$PWD/build/ios/prefix-device-arm64" tools/ios/build_dependencies.sh device
+      - name: Build the app
+        if: steps.keys.outputs.found == 'true'
+        env:
+          # Grows with each run; a repeated run needs a new number, too
+          OC_IOS_BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: tools/ios/build.sh device --archive
+      - name: Sign and send to TestFlight
+        if: steps.keys.outputs.found == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: tools/ios/upload.sh

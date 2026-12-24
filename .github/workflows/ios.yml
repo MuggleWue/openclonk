@@ -54,7 +54,7 @@ jobs:
           path: build/ios/prefix-*
           key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Build the app for devices
-        run: tools/ios/build.sh device
+        run: tools/ios/build.sh device --archive
       - name: Upload the app
         # Not signed: it has to be signed before a device accepts it (docs/ios/README.md)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

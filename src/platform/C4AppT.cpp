@@ -30,10 +30,7 @@
 C4AbstractApp::C4AbstractApp()
 	: pInProc(std::make_unique<C4StdInProc>())
 {
-	// C4StdInProc is broken on Windows
-#ifndef STDSCHEDULER_USE_EVENTS
 	Add(pInProc.get());
-#endif
 }
 
 C4AbstractApp::~C4AbstractApp()

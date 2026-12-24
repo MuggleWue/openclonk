@@ -22,9 +22,6 @@
 #include "config/C4Config.h"
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
-#ifdef OC_PLATFORM_WEB
-#include <emscripten.h>
-#endif
 #include "lib/C4Log.h"
 
 #include "c4group/C4Components.h"
@@ -42,10 +39,6 @@
 #include <sys/file.h>
 #endif
 
-#if defined(HAVE_SHARE_H) || defined(_WIN32)
-#include <share.h>
-#endif
-
 FILE *C4LogFile=nullptr;
 FILE *C4ShaderLogFile = nullptr;
 time_t C4LogStartTime;
@@ -60,11 +53,7 @@ static const char *const LogSessionEnd = "=== Session end ";
 static bool TruncateLogFile()
 {
 	fflush(C4LogFile);
-#ifdef _WIN32
-	return !_chsize_s(_fileno(C4LogFile), 0);
-#else
 	return !ftruncate(fileno(C4LogFile), 0);
-#endif
 }
 
 static void LogSession(const char *mark)
@@ -114,9 +103,7 @@ bool OpenLog()
 {
 	// open
 	sLogFileName = C4CFN_Log; int iLog = 2;
-#ifdef _WIN32
-	while (!(C4LogFile = _fsopen(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), "at", _SH_DENYWR)))
-#elif defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
+#ifdef HAVE_SYS_FILE_H
 	int fd = 0;
 	while (!(fd = open(C4Config::Active().AtUserDataPath(sLogFileName.c_str()), O_WRONLY | O_CREAT | O_APPEND, 0644)) || flock(fd, LOCK_EX|LOCK_NB))
 #else
@@ -124,7 +111,7 @@ bool OpenLog()
 #endif
 	{
 		// Already locked by another instance?
-#if !defined(_WIN32) && defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
+#ifdef HAVE_SYS_FILE_H
 		if (fd) close(fd);
 #else
 		if (C4LogFile) fclose(C4LogFile);
@@ -136,7 +123,7 @@ bool OpenLog()
 		// try different name
 		sLogFileName = FormatString(C4CFN_LogEx, iLog++);
 	}
-#if !defined(_WIN32) && defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
+#ifdef HAVE_SYS_FILE_H
 	C4LogFile = fdopen(fd, "ab");
 #endif
 	// save start time
@@ -151,9 +138,7 @@ bool OpenExtraLogs()
 	bool success = true;
 	if (C4Shader::IsLogging())
 	{
-#ifdef _WIN32
-		C4ShaderLogFile = _fsopen(C4Config::Active().AtUserDataPath(C4CFN_LogShader), "wt", _SH_DENYWR);
-#elif defined(HAVE_SYS_FILE_H) && !defined(OC_PLATFORM_WEB)
+#ifdef HAVE_SYS_FILE_H
 		C4ShaderLogFile = fopen(C4Config::Active().AtUserDataPath(C4CFN_LogShader), "wb");
 		if (C4ShaderLogFile && flock(fileno(C4ShaderLogFile), LOCK_EX | LOCK_NB) != 0)
 		{
@@ -241,20 +226,9 @@ bool LogSilent(const char *szMessage, bool fConsole)
 		}
 
 
-#ifdef OC_PLATFORM_WEB
-		EM_ASM({ if (Module.onOpenClonkLog) Module.onOpenClonkLog(UTF8ToString($0)); }, TimeMessage.c_str());
-#endif
-
 		// Write to console
 		if (fConsole)
 		{
-#if defined(_WIN32)
-			// debug: output to VC console when running with debugger
-			// Otherwise, print to stdout to allow capturing the log.
-			if (IsDebuggerPresent())
-				OutputDebugString(GetWideChar(TimeMessage.c_str()));
-			else
-#endif
 			{
 				fputs(TimeMessage.c_str(),stdout);
 				fflush(stdout);

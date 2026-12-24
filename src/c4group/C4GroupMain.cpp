@@ -21,11 +21,7 @@
 #include "c4group/C4Group.h"
 #include "C4Version.h"
 #include "c4group/C4Update.h"
-#include "platform/StdRegistry.h"
 #include "C4Licenses.h"
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
 
 int globalArgC;
 char **globalArgV;
@@ -379,78 +375,18 @@ bool ProcessGroup(const char *FilenamePar)
 
 int RegisterShellExtensions()
 {
-#ifdef _WIN32
-	wchar_t strModule[2048+1];
-	wchar_t strCommand[2048+1];
-	int i;
-	GetModuleFileNameW(nullptr, strModule, 2048);
-	// Groups
-	const char *strClasses =
-	  "Clonk4.Definition;Clonk4.Folder;Clonk4.Group;Clonk4.Player;Clonk4.Scenario;Clonk4.Update;Clonk4.Weblink";
-	for (i = 0; std::optional<std::string_view> strSegment = GetSection(strClasses, i, ';'); i++)
-	{
-		std::string strClass(*strSegment);
-		// Unpack
-		_snwprintf(strCommand, 2048, L"\"%s\" \"%%1\" \"-u\"", strModule);
-		if (!SetRegShell(GetWideChar(strClass.c_str()), L"MakeFolder", L"C4Group Unpack", strCommand))
-			return 0;
-		// Explode
-		_snwprintf(strCommand, 2048, L"\"%s\" \"%%1\" \"-x\"", strModule);
-		if (!SetRegShell(GetWideChar(strClass.c_str()), L"ExplodeFolder", L"C4Group Explode", strCommand))
-			return 0;
-	}
-	// Directories
-	const char *strClasses2 = "Directory";
-	for (i = 0; std::optional<std::string_view> strSegment = GetSection(strClasses2, i, ';'); i++)
-	{
-		std::string strClass(*strSegment);
-		// Pack
-		_snwprintf(strCommand, 2048, L"\"%s\" \"%%1\" \"-p\"", strModule);
-		if (!SetRegShell(GetWideChar(strClass.c_str()), L"MakeGroupFile", L"C4Group Pack", strCommand))
-			return 0;
-	}
-	// Done
-#endif
 	return 1;
 }
 
 int UnregisterShellExtensions()
 {
-#ifdef _WIN32
-	int i;
-	// Groups
-	const char *strClasses =
-	  "Clonk4.Definition;Clonk4.Folder;Clonk4.Group;Clonk4.Player;Clonk4.Scenario;Clonk4.Update;Clonk4.Weblink";
-	for (i = 0; std::optional<std::string_view> strSegment = GetSection(strClasses, i, ';'); i++)
-	{
-		std::string strClass(*strSegment);
-		// Unpack
-		if (!RemoveRegShell(strClass.c_str(), "MakeFolder"))
-			return 0;
-		// Explode
-		if (!RemoveRegShell(strClass.c_str(), "ExplodeFolder"))
-			return 0;
-	}
-	// Directories
-	const char *strClasses2 = "Directory";
-	for (i = 0; std::optional<std::string_view> strSegment = GetSection(strClasses2, i, ';'); i++)
-	{
-		std::string strClass(*strSegment);
-		// Pack
-		if (!RemoveRegShell(strClass.c_str(), "MakeGroupFile"))
-			return 0;
-	}
-	// Done
-#endif
 	return 1;
 }
 
 int main(int argc, char *argv[])
 {
-#ifndef WIN32
 	// Always line buffer mode, even if the output is not sent to a terminal
 	setvbuf(stdout, nullptr, _IOLBF, 0);
-#endif
 	// Scan options
 	fQuiet = true;
 	int iFirstGroup = 0;
@@ -536,17 +472,8 @@ int main(int argc, char *argv[])
 	// At least one parameter (filename, not option or command): process file(s)
 	if (iFirstGroup)
 	{
-#ifdef _WIN32
-		// Wildcard in filename: use file search
-		if (SCharCount('*', argv[1]))
-			ForEachFile(argv[1], &ProcessGroup);
-		// Only one file
-		else
-			ProcessGroup(argv[1]);
-#else
 		for (int i = iFirstGroup; i < argc && argv[i][0] != '-'; ++i)
 			ProcessGroup(argv[i]);
-#endif
 	}
 	// Too few parameters: output help (if we didn't register stuff)
 	else if (!fRegisterShell && !fUnregisterShell) {
@@ -575,16 +502,6 @@ int main(int argc, char *argv[])
 	if (!strExecuteAtEnd.empty())
 	{
 		printf("Executing: %s\n", strExecuteAtEnd.c_str());
-#ifdef _WIN32
-
-		STARTUPINFOW startInfo;
-		ZeroMem(&startInfo, sizeof(startInfo));
-		startInfo.cb = sizeof(startInfo);
-
-		PROCESS_INFORMATION procInfo;
-
-		CreateProcessW(GetWideChar(strExecuteAtEnd.c_str()), nullptr, nullptr, nullptr, false, 0, nullptr, nullptr, &startInfo, &procInfo);
-#else
 		switch (fork())
 		{
 			// Error
@@ -599,7 +516,6 @@ int main(int argc, char *argv[])
 		default:
 			break;
 		}
-#endif
 	}
 	// Done
 	return iResult;

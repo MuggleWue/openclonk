@@ -35,14 +35,7 @@
 #include "object/C4GameObjects.h"
 #include "control/C4GameControl.h"
 #include "script/C4AulExec.h"
-#ifdef WITH_QT_EDITOR
-#include "editor/C4ConsoleQtShapes.h"
-#endif
 #include "lib/StdMesh.h"
-
-#ifdef _WIN32
-#include "res/resource.h"
-#endif
 
 
 std::string C4EditCursorSelection::GetDataString() const
@@ -128,14 +121,7 @@ int32_t C4EditCursorSelection::ObjectCount() const
 }
 
 
-#ifndef WITH_QT_EDITOR
-class C4ConsoleQtShapes {};
-#endif
-
 C4EditCursor::C4EditCursor()
-#ifdef WITH_QT_EDITOR
-	: shapes(std::make_unique<C4ConsoleQtShapes>())
-#endif
 {
 	Default();
 }
@@ -246,9 +232,6 @@ bool C4EditCursor::Move(float iX, float iY, float iZoom, uint32_t dwKeyState)
 	{
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	case C4CNS_ModeEdit:
-#ifdef WITH_QT_EDITOR
-		shapes->MouseMove(X, Y, Hold, 3.0f/Zoom, !!(dwKeyState & MK_SHIFT), !!(dwKeyState & MK_CONTROL));
-#endif
 		// Hold
 		if (!DragFrame && Hold && !DragShape && !DragTransform)
 		{
@@ -370,13 +353,6 @@ bool C4EditCursor::LeftButtonDown(uint32_t dwKeyState)
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	case C4CNS_ModeEdit:
 		// Click on shape?
-#ifdef WITH_QT_EDITOR
-		if (shapes->MouseDown(X, Y, 3.0f / Zoom, !!(dwKeyState & MK_SHIFT), !!(dwKeyState & MK_CONTROL)))
-		{
-			DragShape = shapes->IsDragging();
-			break;
-		}
-#endif
 		if (dwKeyState & MK_CONTROL)
 		{
 			// Toggle target
@@ -515,9 +491,6 @@ bool C4EditCursor::LeftButtonUp(uint32_t dwKeyState)
 	}
 
 	// Release
-#ifdef WITH_QT_EDITOR
-	shapes->MouseUp(X, Y, !!(dwKeyState & MK_SHIFT), !!(dwKeyState & MK_CONTROL));
-#endif
 	Hold=false;
 	DragFrame=false;
 	DragLine=false;
@@ -577,9 +550,7 @@ bool C4EditCursor::KeyUp(C4KeyCode KeyCode, uint32_t dwKeyState)
 bool C4EditCursor::RightButtonUp(uint32_t dwKeyState)
 {
 	Target=nullptr;
-#ifndef WITH_QT_EDITOR
 	DoContextMenu(dwKeyState);
-#endif
 	// Update
 	UpdateStatusBar();
 
@@ -824,10 +795,6 @@ void C4EditCursor::Draw(C4TargetFacet &cgo)
 {
 	ZoomDataStackItem zdsi(cgo.X, cgo.Y, cgo.Zoom);
 	float line_width = std::max<float>(1.0f, 1.0f / cgo.Zoom);
-#ifdef WITH_QT_EDITOR
-	// Draw shapes of selection
-	shapes->Draw(cgo);
-#endif
 	// Draw selection marks
 	for (C4Value &obj : selection)
 	{
@@ -980,9 +947,6 @@ void C4EditCursor::Clear()
 	selection.clear();
 	C4Application::Instance().Console.PropertyDlgUpdate(selection, false);
 	creator_overlay.reset(nullptr);
-#ifdef WITH_QT_EDITOR
-	shapes->ClearShapes(); // Should really be empty already
-#endif
 }
 
 bool C4EditCursor::SetMode(int32_t iMode)
@@ -1028,11 +992,7 @@ bool C4EditCursor::ToggleMode()
 	switch (Mode)
 	{
 	case C4CNS_ModePlay: iNewMode=C4CNS_ModeEdit; break;
-#ifdef WITH_QT_EDITOR
-	case C4CNS_ModeEdit: iNewMode=C4CNS_ModeCreateObject; break;
-#else
 	case C4CNS_ModeEdit: iNewMode = C4CNS_ModeDraw; break;
-#endif
 	case C4CNS_ModeCreateObject: iNewMode = C4CNS_ModeDraw; break;
 	case C4CNS_ModeDraw: iNewMode=C4CNS_ModePlay; break;
 	default:             iNewMode=C4CNS_ModePlay; break;

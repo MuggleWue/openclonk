@@ -36,7 +36,6 @@
 #include "player/C4PlayerList.h"
 #include "script/C4ScriptHost.h"
 
-#include "platform/StdRegistry.h"
 
 #define FILE_SELECT_FILTER_FOR_C4S "OpenClonk Scenario\0"         \
                                    "*.ocs *.ocf Scenario.txt\0" \
@@ -301,19 +300,6 @@ bool C4Console::Message(const char *szMessage, bool fQuery)
 bool C4Console::FileNew()
 {
 	std::string filename;
-#ifdef WITH_QT_EDITOR
-	bool host_in_network = false;
-	if (!C4ConsoleGUI::CreateNewScenario(&filename, &host_in_network)) return false;
-	C4Application::Instance().ClearCommandLine();
-	C4Config::Active().Developer.AddRecentlyEditedScenario(filename.c_str());
-	if (host_in_network)
-	{
-		C4Game::Active().NetworkActive = true;
-		C4Game::Active().fLobby = true;
-	}
-	C4Application::Instance().OpenGame(filename.c_str());
-	return true;
-#endif
 	// Not implemented
 	return false;
 
@@ -428,9 +414,7 @@ void C4Console::Clear()
 	ClearViewportMenu();
 	ClearPlayerMenu();
 	ClearNetMenu();
-#ifndef _WIN32
 	C4Application::Instance().Quit();
-#endif
 }
 
 void C4Console::Close()
@@ -643,7 +627,6 @@ void C4Console::RegisterRecentInput(const char *input, RecentScriptInputLists se
 		mru.erase(mru.begin());
 }
 
-#ifndef WITH_QT_EDITOR
 class C4ConsoleGUI::State {};
 C4ConsoleGUI::C4ConsoleGUI() = default;
 C4ConsoleGUI::~C4ConsoleGUI() = default;
@@ -707,4 +690,3 @@ void C4ToolsDlg::UpdateTextures() {}
 void C4ToolsDlg::UpdateToolCtrls() {}
 bool C4Viewport::ScrollBarsByViewPosition() {return false;}
 bool C4Viewport::TogglePlayerLock() { PlayerLock = !PlayerLock; return true; }
-#endif

@@ -35,11 +35,6 @@
 #include "gui/C4StartupOptionsDlg.h"
 #include "gui/C4StartupPlrSelDlg.h"
 #include "gui/C4StartupScenSelDlg.h"
-#include "gui/C4UpdateDlg.h"
-
-#ifdef _WIN32
-#include <shellapi.h>
-#endif
 
 
 C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
@@ -107,9 +102,6 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 #endif
 	add_chip(StartupSymbol::Notes, LoadResStr("IDS_DLG_RELEASENOTES"), nullptr, [this]() { C4Startup::ShowReleaseNotes(GetScreen()); });
 	add_chip(StartupSymbol::Question, LoadResStr("IDS_DLG_HELP"), LoadResStr("IDS_DLGTIP_HELP"), []() { C4HelpDlg::Toggle(); });
-#ifdef WITH_QT_EDITOR
-	add_chip(StartupSymbol::Editor, LoadResStr("IDS_DLG_EDITOR"), LoadResStr("IDS_DLGTIP_EDITOR"), [this]() { OnEditorBtn(nullptr); });
-#endif
 	pPlayersChip->SetToolTip(LoadResStr("IDS_DLGTIP_SELECTEDPLAYERS"));
 	UpdateParticipants();
 	pPlayersChip->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
@@ -253,14 +245,6 @@ void C4StartupMainDlg::OnNetJoin(const std::string &rsHostAddress)
 	C4Application::Instance().OpenGame();
 }
 
-void C4StartupMainDlg::OnEditorBtn(C4GUI::Control *btn)
-{
-	if (!RestartApplication({"--editor"}))
-	{
-		C4Application::Instance().pGUI->ShowErrorMessage(LoadResStr("IDS_ERR_STARTEDITOR"));
-	}
-}
-
 bool C4StartupMainDlg::KeyEnterDown()
 {
 	// just execute selected button: Re-Send as space
@@ -275,26 +259,6 @@ bool C4StartupMainDlg::KeyEnterUp()
 
 void C4StartupMainDlg::OnShown()
 {
-#ifdef WITH_AUTOMATIC_UPDATE
-	// Incoming update
-	if (!C4Application::Instance().IncomingUpdate.empty())
-	{
-		C4UpdateDlg::ApplyUpdate(C4Application::Instance().IncomingUpdate.c_str(), false, GetScreen());
-		C4Application::Instance().IncomingUpdate.clear();
-	}
-	// Manual update by command line or url
-	if (C4Application::Instance().CheckForUpdates)
-	{
-		C4UpdateDlg::CheckForUpdates(GetScreen(), false);
-		C4Application::Instance().CheckForUpdates = false;
-	}
-	// Automatic update
-	else
-	{
-		if (C4Config::Active().Network.AutomaticUpdate)
-			C4UpdateDlg::CheckForUpdates(GetScreen(), true);
-	}
-#endif
 
 	// first start evaluation
 	if (C4Config::Active().General.FirstStart)

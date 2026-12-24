@@ -3,4 +3,3 @@
 .gitignore	export-ignore
 
 *.sh text eol=lf
-tools/osx_bundle_libs text eol=lf

@@ -257,56 +257,6 @@ void C4Network2RefServer::RespondReference(const C4NetIO::addr_t &addr)
 	Close(addr);
 }
 
-// *** C4Network2UpdateClient
-
-bool C4Network2UpdateClient::QueryUpdateURL()
-{
-	// Perform an Query query
-	return Query(nullptr, false);
-}
-
-std::optional<std::string> C4Network2UpdateClient::GetUpdateURL()
-{
-	// Sanity check
-	if (isBusy() || !isSuccess()) return std::nullopt;
-	// Parse response
-	std::string UpdateURL;
-	try
-	{
-		CompileFromBuf<StdCompilerINIRead>(mkNamingAdapt(
-		                                     mkNamingAdapt(mkParAdapt(UpdateURL, StdCompiler::RCT_All), "UpdateURL", ""),
-		                                     C4ENGINENAME), ResultString);
-	}
-	catch (const StdCompiler::Exception &pExc)
-	{
-		SetError(pExc.Msg.c_str());
-		return std::nullopt;
-	}
-	// done; version OK!
-	return UpdateURL;
-}
-
-std::optional<std::string> C4Network2UpdateClient::GetVersion()
-{
-	// Sanity check
-	if (isBusy() || !isSuccess()) return std::nullopt;
-	// Parse response
-	std::string Version;
-	try
-	{
-		CompileFromBuf<StdCompilerINIRead>(mkNamingAdapt(
-		                                     mkNamingAdapt(mkParAdapt(Version, StdCompiler::RCT_All), "Version", ""),
-		                                     C4ENGINENAME), ResultString);
-	}
-	catch (const StdCompiler::Exception &pExc)
-	{
-		SetError(pExc.Msg.c_str());
-		return std::nullopt;
-	}
-	// done; version OK!
-	return Version;
-}
-
 // *** C4Network2RefClient
 
 bool C4Network2RefClient::QueryReferences()

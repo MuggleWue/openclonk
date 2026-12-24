@@ -45,9 +45,6 @@ static_assert(MK_ALT == SDL_KMOD_ALT);
 
 C4Window::C4Window ():
 		Active(false), eKind(W_Fullscreen), window(nullptr)
-#ifdef WITH_QT_EDITOR
-, glwidget(nullptr)
-#endif
 {
 }
 
@@ -107,14 +104,6 @@ static void SetGLContextAttributes(bool gles)
 C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const char * Title, const C4Rect * size)
 {
 	eKind = windowKind;
-#ifdef WITH_QT_EDITOR
-	if (windowKind == W_Viewport)
-	{
-		// embed into editor: Viewport widget creation handled by C4ConsoleQt
-		C4Application::Instance().Console.AddViewport(static_cast<C4ViewportWindow *>(this));
-		return this;
-	}
-#endif
 /*	    SDL_GL_MULTISAMPLEBUFFERS,
 	    SDL_GL_MULTISAMPLESAMPLES,*/
 #ifdef OC_PLATFORM_SAILFISH
@@ -150,10 +139,6 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 	// background without stealing focus and use identical pixel sizes across displays.
 	extern bool g_oc_hidden_window;
 	SDL_WindowFlags flags = SDL_WINDOW_OPENGL | (g_oc_hidden_window ? SDL_WINDOW_HIDDEN : SDL_WINDOW_HIGH_PIXEL_DENSITY);
-#ifdef OC_PLATFORM_WEB
-	// Follow the size the page gives the canvas, including browser fullscreen.
-	flags |= SDL_WINDOW_RESIZABLE;
-#endif
 	int width = size->Wdt, height = size->Hgt;
 	// Fullscreen windows start borderless at desktop resolution; SetVideoMode
 	// switches to an exclusive mode if a specific resolution is configured.
@@ -229,13 +214,6 @@ void C4Window::Clear()
 	if (window) SDL_DestroyWindow(window);
 	window = nullptr;
 
-#ifdef WITH_QT_EDITOR
-	if (eKind == W_Viewport)
-	{
-		// embed into editor: Viewport widget creation handled by C4ConsoleQt
-		C4Application::Instance().Console.RemoveViewport(static_cast<C4ViewportWindow *>(this));
-	}
-#endif
 }
 
 void C4Window::EnumerateMultiSamples(std::vector<int>& samples, int min_expected) const

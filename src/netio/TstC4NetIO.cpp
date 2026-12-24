@@ -19,12 +19,7 @@
 #include "network/C4NetIO.h"
 #include "lib/C4Random.h"
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#include <mmsystem.h>
-#else
 #include <arpa/inet.h>
-#endif
 
 using namespace std;
 
@@ -111,12 +106,6 @@ int main(int argc, char * argv[])
 	MyCBClass CBClass;
 	CBClass.AddIO(pNetIO);
 
-#ifdef HAVE_WINSOCK
-	WSADATA wsaData;
-
-	WSAStartup(0x0202, &wsaData);
-#endif
-
 	C4NetIO::addr_t addr;
 	// Default
 	addr.sin_addr.s_addr = inet_addr("127.0.0.1");
@@ -151,9 +140,7 @@ int main(int argc, char * argv[])
 	}
 	if (argc == 1)
 	{
-#ifndef _WIN32
 		cout << "Possible usage: " << argv[0] << " [--server] [address[:port]] --port=port --size=size" << std::endl << std::endl;
-#endif
 
 		cout << "Server? (j/n)";
 		char cChoice;

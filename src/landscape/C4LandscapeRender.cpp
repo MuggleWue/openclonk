@@ -24,9 +24,6 @@
 #include "c4group/C4GroupSet.h"
 #include "graphics/C4DrawGL.h"
 #include "landscape/C4Landscape.h"
-#ifdef OC_PLATFORM_WEB
-#include "landscape/C4SolidMask.h"
-#endif
 #include "landscape/C4Texture.h"
 #include "landscape/fow/C4FoWRegion.h"
 #include "lib/StdColors.h"
@@ -183,68 +180,15 @@ void C4LandscapeRenderGL::Clear()
 	}
 }
 
-#ifdef OC_PLATFORM_WEB
-namespace
-{
-// The scaler can sample up to three pixels away, plus a linear-filter tap.
-constexpr int MetadataHalo = 4;
-constexpr int MetadataTileSize = 512;
-constexpr size_t MetadataCacheLimit = 64 * 1024 * 1024;
-
-size_t MetadataBytes(const C4Rect &rect)
-{
-	return static_cast<size_t>(rect.Wdt) * rect.Hgt * C4LR_SurfaceCount * C4LR_BytesPerSurface;
-}
-
-class ScopedTerrainMaskRemoval
-{
-	const C4Rect rect;
-
-public:
-	explicit ScopedTerrainMaskRemoval(const C4Rect &rect) : rect(rect)
-	{
-		C4SolidMask::RemoveSolidMasks(rect);
-	}
-	~ScopedTerrainMaskRemoval()
-	{
-		C4SolidMask::PutSolidMasks(rect);
-	}
-};
-}
-#endif
-
 void C4LandscapeRenderGL::ClearLandscapeTexture()
 {
-#ifdef OC_PLATFORM_WEB
-	metadataTiles.clear();
-	metadataCacheBytes = 0;
-	metadataSource = nullptr;
-#else
 	surfaces = {};
-#endif
 }
 
 bool C4LandscapeRenderGL::InitLandscapeTexture()
 {
-#ifdef OC_PLATFORM_WEB
-	int limit = C4Application::Instance().pDraw->MaxTexSize;
-#ifdef OC_WEB_LANDSCAPE_TEXTURE_CAP
-	// Allow integration tests to exercise the large-landscape path on a high-capability GPU.
-	limit = std::min(limit, static_cast<int>(OC_WEB_LANDSCAPE_TEXTURE_CAP));
-#endif
-	metadataTileSize = std::min(MetadataTileSize, limit - 2 * MetadataHalo);
-	if (metadataTileSize <= 0)
-	{
-		LogF("  gl: Landscape texture limit %d is too small for tile borders", limit);
-		return false;
-	}
-	LogF("  gl: Terrain metadata for %dx%d uses %d-pixel tiles, %d-pixel borders, %zu MiB cache limit",
-	     iWidth, iHeight, metadataTileSize, MetadataHalo, MetadataCacheLimit / (1024 * 1024));
-	return true;
-#else
 	// Keep exact pixel dimensions so the world edge matches the texture edge.
 	return CreateMetadataSurfaces(surfaces, iWidth, iHeight);
-#endif
 }
 
 bool C4LandscapeRenderGL::CreateMetadataSurfaces(MetadataSurfaces &target, int width, int height, int flags)
@@ -257,49 +201,6 @@ bool C4LandscapeRenderGL::CreateMetadataSurfaces(MetadataSurfaces &target, int w
 	}
 	return true;
 }
-
-#ifdef OC_PLATFORM_WEB
-C4LandscapeRenderGL::MetadataTile *C4LandscapeRenderGL::GetMetadataTile(int x, int y)
-{
-	C4Rect textureRect(x, y, std::min(metadataTileSize, iWidth - x), std::min(metadataTileSize, iHeight - y));
-	textureRect.Enlarge(MetadataHalo);
-	textureRect.Intersect(C4Rect(0, 0, iWidth, iHeight));
-
-	auto it = std::find_if(metadataTiles.begin(), metadataTiles.end(), [&](const MetadataTile &tile)
-	{
-		return tile.textureRect == textureRect;
-	});
-	if (it != metadataTiles.end())
-		metadataTiles.splice(metadataTiles.begin(), metadataTiles, it);
-	else
-	{
-		const size_t bytes = MetadataBytes(textureRect);
-		while (!metadataTiles.empty() && metadataCacheBytes + bytes > MetadataCacheLimit)
-		{
-			metadataCacheBytes -= MetadataBytes(metadataTiles.back().textureRect);
-			metadataTiles.pop_back();
-		}
-		MetadataTile tile;
-		tile.textureRect = tile.dirty = textureRect;
-		if (!CreateMetadataSurfaces(tile.surfaces, textureRect.Wdt, textureRect.Hgt, C4SF_Streamed))
-			return nullptr;
-		metadataTiles.push_front(std::move(tile));
-		metadataCacheBytes += bytes;
-	}
-
-	MetadataTile &tile = metadataTiles.front();
-	if (tile.dirty.Wdt && tile.dirty.Hgt)
-	{
-		// The live landscape contains vehicle collision masks. Read the real
-		// terrain throughout the metadata region and its bias neighborhood.
-		ScopedTerrainMaskRemoval masks(GetAffectedRect(tile.dirty));
-		if (!UpdateMetadata(tile.dirty, metadataSource, tile.surfaces, tile.textureRect))
-			return nullptr;
-		tile.dirty.Default();
-	}
-	return &tile;
-}
-#endif
 
 bool C4LandscapeRenderGL::InitMaterialTexture(C4TextureMap *pTexs)
 {
@@ -326,19 +227,6 @@ bool C4LandscapeRenderGL::InitMaterialTexture(C4TextureMap *pTexs)
 	GLint iMaxTexSize, iMaxTexLayers;
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &iMaxTexSize);
 	glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &iMaxTexLayers);
-#ifdef OC_PLATFORM_WEB
-	// Downsample large material packs without changing their world-space repeat.
-	const int MaxMaterialDimension = 512;
-	iMaterialWidth = iTexWdt;
-	iMaterialHeight = iTexHgt;
-	iTexWdt = std::min(iTexWdt, MaxMaterialDimension);
-	iTexHgt = std::min(iTexHgt, MaxMaterialDimension);
-	if (iTexWdt > iMaxTexSize || iTexHgt > iMaxTexSize)
-	{
-		LogF("  gl: Material texture array needs %dx%d per layer (texture limit %d)", iTexWdt, iTexHgt, iMaxTexSize);
-		return false;
-	}
-#else
 	if (iTexWdt > iMaxTexSize || iTexHgt > iMaxTexSize)
 	{
 		iTexWdt = std::min(iTexWdt, iMaxTexSize);
@@ -347,7 +235,6 @@ bool C4LandscapeRenderGL::InitMaterialTexture(C4TextureMap *pTexs)
 	}
 	iMaterialWidth = iTexWdt;
 	iMaterialHeight = iTexHgt;
-#endif
 	if (iMaterialTextureDepth > iMaxTexLayers)
 	{
 		LogF("  gl: Material texture array needs %d layers (array-layer limit %d)", iMaterialTextureDepth, iMaxTexLayers);
@@ -357,7 +244,7 @@ bool C4LandscapeRenderGL::InitMaterialTexture(C4TextureMap *pTexs)
 	// Check persistent GL_TEXTURE_2D_ARRAY cache across rounds (keyed by exact ordered slot fingerprints).
 	bool can_cache_array = true;
 	std::string array_cache_key;
-#if !defined(DEBUG_SOLID_COLOR_TEXTURES) && !defined(OC_PLATFORM_WEB)
+#if !defined(DEBUG_SOLID_COLOR_TEXTURES)
 	array_cache_key.reserve(2048);
 	array_cache_key += FormatString("%d|%d|%d|", iTexWdt, iTexHgt, iMaterialTextureDepth);
 	for (int i = 0; i < iMaterialTextureDepth; i++)
@@ -549,21 +436,7 @@ void C4LandscapeRenderGL::Update(C4Rect To, C4Landscape *pSource)
 	To.Intersect(C4Rect(0, 0, iWidth, iHeight));
 	if (To.Wdt <= 0 || To.Hgt <= 0) return;
 
-#ifdef OC_PLATFORM_WEB
-	metadataSource = pSource;
-	// A changed source pixel can alter the bias up to seven pixels away.
-	// Intersect each texture's border as well as its visible core.
-	To = GetAffectedRect(To);
-	for (auto &tile : metadataTiles)
-	{
-		C4Rect dirty = To;
-		dirty.Intersect(tile.textureRect);
-		if (dirty.Wdt && dirty.Hgt)
-			tile.dirty.Add(dirty);
-	}
-#else
 	UpdateMetadata(To, pSource, surfaces, C4Rect(0, 0, iWidth, iHeight));
-#endif
 }
 
 bool C4LandscapeRenderGL::UpdateMetadata(C4Rect To, C4Landscape *pSource,
@@ -824,9 +697,6 @@ bool C4LandscapeRenderGL::LoadShaders(C4GroupSet *pGroups)
 	UniformNames[C4LRU_AmbientTex]        = "ambientTex";
 	UniformNames[C4LRU_Gamma]             = "gamma";
 	UniformNames[C4LRU_Resolution]        = "resolution";
-#ifdef OC_PLATFORM_WEB
-	UniformNames[C4LRU_MetadataTile]      = "metadataTile";
-#endif
 	UniformNames[C4LRU_Center]            = "center";
 	UniformNames[C4LRU_MatMapTex]         = "matMapTex";
 	UniformNames[C4LRU_MaterialDepth]     = "materialDepth";
@@ -1232,64 +1102,10 @@ void C4LandscapeRenderGL::Draw(const C4TargetFacet &cgo, const C4FoWRegion *Ligh
 	}
 
 	C4GLBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-#ifdef OC_PLATFORM_WEB
-	const auto &land = C4Landscape::Active();
-	land.ForEachImage(cgo.TargetX, cgo.TargetY, cgo.Wdt, cgo.Hgt, 0, 0, iWidth, iHeight, [&](int dx, int dy)
-	{
-		C4TargetFacet image;
-		image.Set(cgo);
-		image.TargetX -= dx;
-		image.TargetY -= dy;
-		DrawMetadataTiles(image, Light, metadataUnits, ShaderCall);
-	});
-#else
 	const FLOAT_RECT worldRect{cgo.TargetX, cgo.TargetX + cgo.Wdt, cgo.TargetY, cgo.TargetY + cgo.Hgt};
 	DrawMetadata(cgo, Light, worldRect, surfaces, metadataUnits, ShaderCall);
-#endif
 	ShaderCall.Finish();
 }
-
-#ifdef OC_PLATFORM_WEB
-void C4LandscapeRenderGL::DrawMetadataTiles(const C4TargetFacet &cgo, const C4FoWRegion *Light,
-                                           const GLint *units, C4ShaderCall &call)
-{
-	if (!metadataSource || cgo.Wdt <= 0 || cgo.Hgt <= 0) return;
-
-	const auto &land = C4Landscape::Active();
-	const FLOAT_RECT view{
-		land.XAxis.period ? std::max(0.f, cgo.TargetX) : cgo.TargetX,
-		land.XAxis.period ? std::min(float(iWidth), cgo.TargetX + cgo.Wdt) : cgo.TargetX + cgo.Wdt,
-		land.YAxis.period ? std::max(0.f, cgo.TargetY) : cgo.TargetY,
-		land.YAxis.period ? std::min(float(iHeight), cgo.TargetY + cgo.Hgt) : cgo.TargetY + cgo.Hgt};
-	if (view.right <= view.left || view.bottom <= view.top) return;
-	const auto tileOrigin = [&](float position, int worldSize)
-	{
-		return Clamp(static_cast<int>(position), 0, worldSize - 1) / metadataTileSize * metadataTileSize;
-	};
-	const int firstX = tileOrigin(std::floor(view.left), iWidth);
-	const int lastX = tileOrigin(std::ceil(view.right) - 1, iWidth);
-	const int firstY = tileOrigin(std::floor(view.top), iHeight);
-	const int lastY = tileOrigin(std::ceil(view.bottom) - 1, iHeight);
-	for (int y = firstY; y <= lastY; y += metadataTileSize)
-		for (int x = firstX; x <= lastX; x += metadataTileSize)
-		{
-			// Units for light, ambient and lookup must survive uploads on cache misses.
-			glActiveTexture(GL_TEXTURE0 + units[0]);
-			const MetadataTile *tile = GetMetadataTile(x, y);
-			if (!tile) continue;
-			const C4Rect &textureRect = tile->textureRect;
-			call.SetUniform4f(C4LRU_MetadataTile, textureRect.x, textureRect.y, textureRect.Wdt, textureRect.Hgt);
-			// The edge tiles keep world-edge clamping for views extending outside the map.
-			const FLOAT_RECT worldRect{
-				x == 0 ? view.left : std::max(view.left, float(x)),
-				x + metadataTileSize >= iWidth ? view.right : std::min(view.right, float(x + metadataTileSize)),
-				y == 0 ? view.top : std::max(view.top, float(y)),
-				y + metadataTileSize >= iHeight ? view.bottom : std::min(view.bottom, float(y + metadataTileSize))
-			};
-			DrawMetadata(cgo, Light, worldRect, tile->surfaces, units, call);
-		}
-}
-#endif
 
 void C4LandscapeRenderGL::DrawMetadata(const C4TargetFacet &cgo, const C4FoWRegion *Light,
                                       const FLOAT_RECT &worldRect, const MetadataSurfaces &target,
@@ -1300,12 +1116,10 @@ void C4LandscapeRenderGL::DrawMetadata(const C4TargetFacet &cgo, const C4FoWRegi
 	{
 		glActiveTexture(GL_TEXTURE0 + units[i]);
 		glBindTexture(GL_TEXTURE_2D, target[i]->texture->texName);
-#ifndef OC_PLATFORM_WEB
 		// The native metadata texture covers exactly one landscape.
 		const auto &land = C4Landscape::Active();
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, land.XAxis.period ? GL_REPEAT : GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, land.YAxis.period ? GL_REPEAT : GL_CLAMP_TO_EDGE);
-#endif
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 	}

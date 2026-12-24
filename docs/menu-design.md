@@ -2,7 +2,7 @@
 
 ## Scope
 
-These rules apply to every OpenClonk menu: startup and main menus, scenario and network selection, player and mod management, settings, about and legal screens, message and input dialogs, drop-down and context menus, player/object menus in game, tooltips and release notes. They apply to the shared engine on desktop and to Android, iOS/iPadOS and SailfishOS ports.
+These rules apply to every OpenClonk menu: startup and main menus, scenario and network selection, player and mod management, settings, about and legal screens, message and input dialogs, drop-down and context menus, player/object menus in game, tooltips and release notes. They apply to the shared engine and to the apps for Android, iOS/iPadOS and SailfishOS.
 
 The game HUD follows the same rules: inventory, crew, goals, wealth, clock, messages and progress bars are small glass surfaces over the game. The game graphics themselves (landscape, objects, effects, scenario artwork) are content and are never restyled. Native platform shells must use these same tokens and rules.
 

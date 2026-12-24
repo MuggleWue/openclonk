@@ -19,12 +19,7 @@
 #include "C4Include.h"
 #include "c4group/C4GzFile.h"
 
-#ifdef _WIN32
-#include <io.h>
-#define fdopen _fdopen
-#else
 #include <unistd.h>
-#endif
 
 namespace
 {

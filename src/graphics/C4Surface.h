@@ -182,7 +182,7 @@ public:
 		*((uint32_t *)(((uint8_t *)texLock.pBits.get()) + (iY - LockSize.y) * texLock.Pitch + (iX - LockSize.x) * 4)) = v;
 	}
 private:
-	// CPU shadow buffer used on GLES/WebGL where glGetTexImage is unavailable.
+	// CPU shadow buffer used on GLES, where glGetTexImage is unavailable.
 	// C4TexRef pixels use the engine's packed ARGB representation.
 	std::unique_ptr<unsigned char[]> pixelShadow;
 	void CreateTexture(const void *initial_pixels = nullptr);

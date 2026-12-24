@@ -90,7 +90,7 @@ The app runs in the sandbox of the system (Sailjail). The permissions are in
 
 ## Testing without a device
 
-`-DOC_PLATFORM_SAILFISH=ON` also works on a Linux desktop. The app then needs a
+`-DOC_PLATFORM_SAILFISH=ON` also works on a Linux computer. The app then needs a
 home screen that offers `wl_shell` and an SDL 3 with Wayland.
 `tools/sailfishos/test/` has a small one: it shows no window, but takes
 commands (tap, turn, minimize) and saves pictures.

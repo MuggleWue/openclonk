@@ -28,9 +28,6 @@
 #include <string_view>
 
 // debug memory management
-#if defined(_DEBUG) && defined(_MSC_VER)
-#include <crtdbg.h>
-#endif
 
 // Base buffer class. Either references or holds data.
 class StdBuf
@@ -81,7 +78,7 @@ protected:
 	{
 		const void *pData = nullptr;
 		void *pMData;
-#if defined(_DEBUG)
+#ifdef _DEBUG
 		char *szString; // for debugger preview
 #endif
 	};
@@ -411,23 +408,5 @@ public:
 	StdCopyBuf &operator = (const StdCopyBuf &Buf2) { Copy(Buf2); return *this; }
 
 };
-
-#ifdef _WIN32
-// Owns a wide-character copy of a UTF-8 string, for Windows API calls
-struct wchar_t_holder
-{
-	wchar_t *p;
-	wchar_t_holder(wchar_t *p): p(p) { }
-	wchar_t_holder(const wchar_t_holder &) = delete;
-	wchar_t_holder(wchar_t_holder &&other) noexcept : p(other.p) { other.p = nullptr; }
-	~wchar_t_holder() { delete[] p; }
-	operator wchar_t * () { return p; }
-};
-#endif
-
-#ifdef _WIN32
-// Converts a wide char string to UTF-8 std::string
-std::string WStrToString(const wchar_t *s);
-#endif
 
 #endif

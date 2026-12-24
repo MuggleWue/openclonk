@@ -23,9 +23,6 @@
 #include "config/C4Config.h"
 #include "config/C4Reloc.h"
 #include "c4group/C4Language.h"
-#ifdef OC_PLATFORM_WEB
-#include <emscripten.h>
-#endif
 #include "C4ForbidLibraryCompilation.h"
 #include "game/C4Game.h"
 
@@ -804,11 +801,6 @@ void C4Game::Clear()
 	RecordDumpFile.clear();
 	RecordStream.clear();
 
-#ifdef WITH_QT_EDITOR
-	// clear console pointers held into script engine
-	C4Application::Instance().Console.EditCursor.Clear();
-	C4Application::Instance().Console.ClearGamePointers();
-#endif
 	// notify editor
 	C4Application::Instance().Console.CloseGame();
 
@@ -2672,9 +2664,6 @@ bool C4Game::QuickSave(const char *filename, const char *title, bool force_save)
 
 	// Success
 	Log(LoadResStr("IDS_CNS_GAMESAVED"));
-#ifdef OC_PLATFORM_WEB
-	EM_ASM({ if (Module.onOpenClonkFilesChanged) Module.onOpenClonkFilesChanged(); });
-#endif
 	return true;
 }
 
@@ -4542,9 +4531,6 @@ void C4Game::SetInitProgress(float to_progress)
 	if (!IsRunning && !PreLobbyInit)
 	{
 		C4Application::Instance().FlushMessages();
-#ifdef WITH_QT_EDITOR
-		C4Application::Instance().ProcessQtEvents();
-#endif
 	}
 }
 

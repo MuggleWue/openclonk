@@ -238,17 +238,7 @@ void C4GameResList::LoadFoldersWithLocalDefs(const char *szPath)
 	int32_t iBackslash;
 	std::string szFoldername;
 	C4Group hGroup;
-#ifdef _WIN32
-	// Allow both backward and forward slashes when searching because the path
-	// may be given with forward slashes. We would skip loading some definitions
-	// if we didn't handle this properly and the user would have no clue what was
-	// going on. See also http://forum.openclonk.org/topic_show.pl?tid=905.
-	char control[3] = { DirectorySeparator, AltDirectorySeparator, '\0' };
-	const int32_t len = (int32_t)strlen(szPath);
-	for (int32_t iPrev=0; (iBackslash = strcspn(szPath+iPrev, control) + iPrev) < len; iPrev = iBackslash + 1)
-#else
 	for (int32_t cnt=0; (iBackslash=SCharPos(DirectorySeparator,szPath,cnt)) > -1; cnt++)
-#endif
 	{
 		// Get folder name
 		szFoldername.assign(szPath, iBackslash);

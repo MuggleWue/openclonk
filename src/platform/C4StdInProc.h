@@ -27,15 +27,11 @@ public:
 
 	// StdSchedulerProc override
 	bool Execute(int iTimeout, pollfd *) override;
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE GetEvent() override { return GetStdHandle(STD_INPUT_HANDLE); }
-#else
 	void GetFDs(std::vector<struct pollfd> & checkfds) override
 	{
 		pollfd pfd = { 0, POLLIN | POLLERR | POLLHUP, 0 };
 		checkfds.push_back(pfd);
 	}
-#endif
 private:
 	// commands from stdin
 	std::string CmdBuf;

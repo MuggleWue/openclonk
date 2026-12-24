@@ -86,11 +86,8 @@ public:
 	void ClearPointers(class C4Object *obj);
 	void EditGraphControl(const class C4ControlEditGraph *control);
 
-	// TODO some qt editor stuff is in state and needs to be public
-	// Once other editors are removed, C4ConsoleGUI, C4ConsoleQt and C4ConsoleQtState should be reorganized
 	State *GetState() const { return state.get(); }
 
-	friend class C4ConsoleQtMainWindow;
 	friend class C4ToolsDlg;
 
 	void SetCursor(Cursor cursor);

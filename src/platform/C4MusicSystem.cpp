@@ -58,7 +58,7 @@ void C4MusicSystem::SetDevicePaused(bool paused)
 
 void C4MusicSystem::ApplyDevicePaused()
 {
-#if AUDIO_TK == AUDIO_TK_OPENAL && defined(HAVE_ALEXT) && !defined(OC_PLATFORM_WEB)
+#if AUDIO_TK == AUDIO_TK_OPENAL && defined(HAVE_ALEXT)
 	ALCdevice *device = GetDevice();
 	if (!device || !alcIsExtensionPresent(device, "ALC_SOFT_pause_device")) return;
 	auto change = reinterpret_cast<LPALCDEVICEPAUSESOFT>(
@@ -69,7 +69,7 @@ void C4MusicSystem::ApplyDevicePaused()
 
 void C4MusicSystem::StartAsyncInitMOD()
 {
-#if AUDIO_TK == AUDIO_TK_OPENAL && !defined(OC_PLATFORM_WEB)
+#if AUDIO_TK == AUDIO_TK_OPENAL
 	if (MODInitialized || asyncMODInit.valid()) return;
 	asyncMODInit = std::async(std::launch::async, []() -> std::pair<void*, void*>
 	{

@@ -23,11 +23,9 @@
 #include "network/C4Network2Discover.h"
 #include "network/C4Network2Reference.h"
 
-#ifndef HAVE_WINSOCK
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 // internal structures
 struct C4Network2IO::NetEvPacketData

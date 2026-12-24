@@ -438,11 +438,8 @@ bool C4GraphicsSystem::DoSaveScreenshot(bool save_all, const char *filename, flo
 				bkFct.Set(C4Application::Instance().FullScreen.pSurface.get(), 0, 0, ceil(float(bkWdt2)/zoom), ceil(float(bkHgt2)/zoom), iX/zoom, iY/zoom, zoom, 0, 0);
 				// draw there
 				viewport->Draw(bkFct, true, false);
-#ifndef OC_PLATFORM_WEB
-				// The browser reads the framebuffer before yielding the frame.
 				C4Application::Instance().FullScreen.pSurface->PageFlip();
 				C4Application::Instance().FullScreen.pSurface->PageFlip();
-#endif
 
 				// get output (locking primary!)
 				if (C4Application::Instance().FullScreen.pSurface->Lock())

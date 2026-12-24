@@ -114,15 +114,10 @@ bool C4Viewport::UpdateOutputSize(int32_t new_width, int32_t new_height)
 	}
 	else
 	{
-#if defined(WITH_QT_EDITOR)
-		// Never query the window - size is always passed from Qt.
-		return false;
-#else
 		if (!pWindow->GetSize(&rect))
 		{
 			return false;
 		}
-#endif
 	}
 	OutX = rect.x;
 	OutY = rect.y;
@@ -1376,12 +1371,7 @@ void C4ViewportList::RecalculateViewports()
 
 	// Redraw flag
 	C4Application::Instance().GraphicsSystem.InvalidateBg();
-#ifdef _WIN32
-	// reset mouse clipping
-	ClipCursor(nullptr);
-#else
 	// StdWindow handles this.
-#endif
 	// reset GUI dlg pos
 	C4Application::Instance().pGUI->SetPreferredDlgRect(C4Rect(int32_t(ViewportArea.X / gui_zoom), int32_t(ViewportArea.Y / gui_zoom), int32_t(ViewportArea.Wdt / gui_zoom), int32_t(ViewportArea.Hgt / gui_zoom)));
 

@@ -23,10 +23,8 @@
 #include "network/C4Network2Client.h"
 #include "player/C4PlayerList.h"
 
-#ifndef HAVE_WINSOCK
 #include <netdb.h>
 #include <sys/socket.h>       /* for AF_INET */
-#endif
 
 // *** C4ClientCore
 

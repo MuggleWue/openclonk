@@ -33,7 +33,7 @@ import sys
 import tempfile
 import time
 
-from ci_checksum import SRC, TIMEOUT_SCALE, WINDOWS, keep_log, provide_data
+from ci_checksum import SRC, TIMEOUT_SCALE, keep_log, provide_data
 
 SCENARIO = os.path.join(SRC, 'planet', 'Tests.ocf', 'ProfileSlice.ocs')
 TIMEOUT = 300 * TIMEOUT_SCALE
@@ -154,7 +154,7 @@ def run(server, seed, length, frame, end=None):
 
 def main():
 	build_dir = os.path.abspath(sys.argv[1])
-	server = os.path.join(build_dir, 'openclonk-server' + ('.exe' if WINDOWS else ''))
+	server = os.path.join(build_dir, 'openclonk-server')
 	provide_data(build_dir)
 	args = sys.argv[2:]
 	jobs = [int(arg.split('=', 1)[1]) for arg in args if arg.startswith('--jobs=')]

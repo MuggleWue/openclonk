@@ -1,11 +1,8 @@
 import argparse
 import importlib.util
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('runner',ROOT/'run_tests.py')
@@ -17,10 +14,6 @@ class RunnerTests(unittest.TestCase):
         self.root=Path(self.tmp.name)
         self.scenario=self.root/'Source.ocs';self.scenario.mkdir()
         (self.scenario/'Scenario.txt').write_text('[Head]\nTitle=Fixture\n')
-        if sys.platform == 'win32':
-            popen = subprocess.Popen
-            self.enterContext(patch.object(runner.subprocess, 'Popen',
-                                           side_effect=lambda args, **kw: popen([sys.executable, *args], **kw)))
     def fake(self,body):
         p=self.root/'engine';p.write_text('#!/usr/bin/env python3\nimport sys,time\n'+body);p.chmod(0o755);return p
     def args(self,engine):

@@ -33,9 +33,6 @@ private:
 	C4GUI::ProgressBar *pProgressBar;
 	C4GUI::CancelButton *pCancelBtn;
 	const char *szError;
-#ifdef HAVE_WINSOCK
-	bool fWinSock;
-#endif
 
 protected:
 	C4DownloadDlg(const char *szDLType);

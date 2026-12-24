@@ -16,11 +16,6 @@
 #include "game/C4PerformanceMonitor.h"
 #include "network/C4Network2.h"
 
-#ifdef _WIN32
-#include <io.h>
-#include <share.h>
-#endif
-
 namespace
 {
 constexpr int32_t overview_interval = 30;    // seconds
@@ -47,11 +42,7 @@ bool Contains(std::string_view text, std::initializer_list<const char *> parts)
 bool Truncate(FILE *file)
 {
 	fflush(file);
-#ifdef _WIN32
-	return !_chsize_s(_fileno(file), 0);
-#else
 	return !ftruncate(fileno(file), 0);
-#endif
 }
 }
 
@@ -96,11 +87,7 @@ bool C4NetworkLog::Open()
 	if (file) return true;
 	const std::string path = GetPath();
 	std::string previous = LoadFileToString(path.c_str()).value_or(std::string());
-#ifdef _WIN32
-	file = _fsopen(path.c_str(), "ab", _SH_DENYWR);
-#else
 	file = fopen(path.c_str(), "ab");
-#endif
 	if (!file) return false;
 	// Old games are dropped at some point, so the log does not grow without limit.
 	if (previous.size() > max_size)

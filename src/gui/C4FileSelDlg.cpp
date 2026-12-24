@@ -25,17 +25,6 @@
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h" // only for single use of Application.GraphicsResource.fctOKCancel below...
 
-#ifdef _WIN32
-#ifndef _WIN32_IE
-#define _WIN32_IE 0x0400
-#endif
-#undef MK_ALT
-#include <shlobj.h>
-#ifndef CSIDL_MYPICTURES
-#define CSIDL_MYPICTURES 0x0027
-#endif
-#endif
-
 // ---------------------------------------------------
 // C4FileSelDlg::ListItem
 
@@ -536,21 +525,13 @@ C4PortraitSelDlg::C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback)
 	if (!path.empty() && path.back() == DirectorySeparator) path.pop_back();
 	strLocation = FormatString("%s %s", C4ENGINECAPTION, LoadResStr("IDS_TEXT_PROGRAMDIRECTORY"));
 	AddCheckedLocation(strLocation.c_str(), path.c_str());
-#ifdef _WIN32
-	wchar_t wpath[MAX_PATH+1];
-	if (SHGetSpecialFolderPathW(nullptr, wpath, CSIDL_PERSONAL, false)) AddCheckedLocation(LoadResStr("IDS_TEXT_MYDOCUMENTS"), WStrToString(wpath).c_str());
-	if (SHGetSpecialFolderPathW(nullptr, wpath, CSIDL_MYPICTURES, false)) AddCheckedLocation(LoadResStr("IDS_TEXT_MYPICTURES"), WStrToString(wpath).c_str());
-	if (SHGetSpecialFolderPathW(nullptr, wpath, CSIDL_DESKTOPDIRECTORY, false)) AddCheckedLocation(LoadResStr("IDS_TEXT_DESKTOP"), WStrToString(wpath).c_str());
-#endif
 #ifdef __APPLE__
 	AddCheckedLocation(LoadResStr("IDS_TEXT_HOME"), getenv("HOME"));
 #else
 	AddCheckedLocation(LoadResStr("IDS_TEXT_HOMEFOLDER"), getenv("HOME"));
 #endif
-#ifndef _WIN32
 	path = FormatString("%s%c%s", getenv("HOME"), (char)DirectorySeparator, (const char *)"Desktop");
 	AddCheckedLocation(LoadResStr("IDS_TEXT_DESKTOP"), path.c_str());
-#endif
 	// build dialog
 	InitElements();
 	// select last location

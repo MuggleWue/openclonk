@@ -40,31 +40,6 @@ public:
 	virtual void Leave() { mutex.unlock(); }
 };
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-
-// The Windows scheduler waits on the event handle together with other
-// handles, so this has to stay a native event.
-class CStdEvent
-{
-public:
-	CStdEvent(bool fManualReset) { hEvent = CreateEvent(nullptr, fManualReset, false, nullptr); }
-	~CStdEvent() { CloseHandle(hEvent); }
-	CStdEvent(const CStdEvent &) = delete;
-	CStdEvent &operator=(const CStdEvent &) = delete;
-
-protected:
-	HANDLE hEvent;
-
-public:
-	void Set() { SetEvent(hEvent); }
-	void Reset() { ResetEvent(hEvent); }
-	bool WaitFor(int iMillis) { return WaitForSingleObject(hEvent, iMillis) == WAIT_OBJECT_0; }
-
-	HANDLE GetEvent() { return hEvent; }
-};
-
-#else
 // Value to specify infinite wait.
 #define INFINITE (~0u)
 
@@ -106,7 +81,6 @@ public:
 		return true;
 	}
 };
-#endif // _WIN32
 
 class CStdLock
 {

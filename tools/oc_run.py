@@ -28,16 +28,14 @@ CAPTURE_RE = re.compile(r"OCDEBUG_CAPTURE: ([^\r\n]+)")
 
 
 def find_engine(mode: str, build_dir: Path) -> Path:
-    exe = ".exe" if os.name == "nt" else ""
     if mode == "headless":
         candidates = [
-            build_dir / f"openclonk-server{exe}",
-            REPO / "build-authoring-headless" / f"openclonk-server{exe}",
+            build_dir / "openclonk-server",
+            REPO / "build-authoring-headless" / "openclonk-server",
         ]
     else:
         candidates = [
-            build_dir / "openclonk.app/Contents/MacOS/openclonk",
-            build_dir / f"openclonk{exe}",
+            build_dir / "openclonk",
         ]
     for c in candidates:
         if c.is_file():
@@ -140,7 +138,7 @@ def run(args: argparse.Namespace) -> dict:
     elif not args.no_player:
         player_path = make_dummy_player(userdata)
 
-    ud_str = str(userdata).replace("\\", "\\\\") + ("\\\\" if os.name == "nt" else "/")
+    ud_str = str(userdata).replace("\\", "\\\\") + "/"
     participants = player_path.name if (player_path and args.startup) else ""
     vsync = 0 if (args.mode == "gui" and not args.visible) else 1
     config = out_dir / "config.txt"

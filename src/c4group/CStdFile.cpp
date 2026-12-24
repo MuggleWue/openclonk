@@ -19,9 +19,6 @@
 
 #include "C4Include.h"
 #include "c4group/CStdFile.h"
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
 #include "lib/SHA1.h"
 
 #include "c4group/C4GzFile.h"
@@ -63,15 +60,10 @@ bool CStdFile::Create(const char *szFilename, bool fCompressed, bool fExecutable
 	{
 		Name = szFilename ? szFilename : "";
 		int flags = _O_BINARY|O_CLOEXEC|O_CREAT|O_WRONLY|O_TRUNC;
-#ifdef _WIN32
-		int mode = _S_IREAD|_S_IWRITE;
-		int fd = _wopen(GetWideChar(Name.c_str()), flags, mode);
-#else
 		mode_t mode = S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH;
 		if (fExecutable)
 			mode |= S_IXUSR|S_IXGRP|S_IXOTH;
 		int fd = open(Name.c_str(), flags, mode);
-#endif
 		if (fd == -1) return false;
 		if (fCompressed)
 		{
@@ -96,13 +88,8 @@ bool CStdFile::Open(const char *szFilename, bool fCompressed)
 	// Set modes
 	ModeWrite=false;
 	int flags = _O_BINARY|O_CLOEXEC|O_RDONLY;
-#ifdef _WIN32
-	int mode = _S_IREAD|_S_IWRITE;
-	int fd = _wopen(GetWideChar(Name.c_str()), flags, mode);
-#else
 	mode_t mode = S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH;
 	int fd = open(Name.c_str(), flags, mode);
-#endif
 	if(fd == -1) return false;
 	if (fCompressed)
 	{
@@ -133,11 +120,7 @@ bool CStdFile::Append(const char *szFilename, bool text)
 	// Set modes
 	ModeWrite=true;
 	// Open standard file
-#ifdef _WIN32
-	if (!(hFile = _wfopen(GetWideChar(Name.c_str()), text ? L"at" : L"ab"))) return false;
-#else
 	if (!(hFile=fopen(Name.c_str(),text ? "at" : "ab"))) return false;
-#endif
 	// Reset buffer
 	ClearBuffer();
 	// Set status
@@ -325,13 +308,8 @@ int UncompressedFileSize(const char *szFilename)
 	int rd,rval=0;
 	uint8_t buf[1024];
 	int flags = _O_BINARY|O_CLOEXEC|O_RDONLY;
-#ifdef _WIN32
-	int mode = _S_IREAD|_S_IWRITE;
-	int fd = _wopen(GetWideChar(szFilename), flags, mode);
-#else
 	mode_t mode = S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH;
 	int fd = open(szFilename, flags, mode);
-#endif
 	if (fd == -1) return 0;
 	std::unique_ptr<C4GzFile> file = C4GzFile::OpenRead(fd);
 	if (!file) return 0;

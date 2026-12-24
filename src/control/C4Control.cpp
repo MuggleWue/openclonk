@@ -1278,9 +1278,6 @@ C4ControlEMMoveObject::C4ControlEMMoveObject(C4ControlEMObjectAction eAction, C4
 
 std::unique_ptr<C4ControlEMMoveObject> C4ControlEMMoveObject::CreateObject(const C4ID &id, C4Real x, C4Real y, C4Object *container)
 {
-#ifdef WITH_QT_EDITOR
-	::StartSoundEffect("UI::Click2");
-#endif
 	auto ctl = std::make_unique<C4ControlEMMoveObject>(EMMO_Create, x, y, container);
 	ctl->StringParam = id.ToString();
 	return ctl;
@@ -1417,10 +1414,6 @@ void C4ControlEMMoveObject::Execute() const
 			if (!container || !container->Status) return;
 		}
 		bool create_centered = false;
-#ifdef WITH_QT_EDITOR
-		// Qt editor: Object creation is done through creator; centered creation is usually more convenient
-		create_centered = true;
-#endif
 		C4Object *obj = C4Game::Active().CreateObject(iddef, nullptr, NO_OWNER, fixtoi(tx), fixtoi(ty), 0, create_centered);
 		if (container && obj && container->Status && obj->Status)
 		{

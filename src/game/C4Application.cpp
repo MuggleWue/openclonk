@@ -22,9 +22,6 @@
 #include "game/C4Game.h"
 #include "config/C4Reloc.h"
 #include "c4group/C4Language.h"
-#ifdef OC_PLATFORM_WEB
-#include <emscripten.h>
-#endif
 #include "C4ForbidLibraryCompilation.h"
 #include "game/C4Application.h"
 #include "game/C4DebugControl.h"
@@ -43,15 +40,10 @@
 #include "graphics/C4Surface.h"
 #include "graphics/StdPNG.h"
 #include "gui/C4GameLobby.h"
-#include "gui/C4GfxErrorDlg.h"
 #include "gui/C4Gui.h"
 #include "gui/C4KeyboardInput.h"
 #include "gui/C4MessageInput.h"
 #include "gui/C4MouseControl.h"
-#ifdef _WIN32
-#include "gui/C4UpdateDlg.h"
-#include <mmsystem.h>
-#endif
 #include "gui/C4Startup.h"
 #include "landscape/C4Particles.h"
 #include "lib/C4Log.h"
@@ -225,12 +217,6 @@ bool C4Application::DoInit(int argc, char * argv[])
 	}
 	// Parse command line
 	ParseCommandLine(argc, argv);
-#ifdef OC_PLATFORM_WEB
-	isEditor = false;
-	C4Game::Active().NetworkActive = false;
-	C4Game::Active().DirectJoinAddress[0] = 0;
-	C4Config::Active().Graphics.Windowed = 1;
-#endif
 
 	// Pre-initialize OpenAL device/context asynchronously so it overlaps with SDL/GL/shader init
 #ifndef USE_CONSOLE
@@ -249,14 +235,6 @@ bool C4Application::DoInit(int argc, char * argv[])
 		if (!Languages.HasStringTable())
 			Log("WARNING: No language string table loaded!");
 
-#if defined(WIN32) && defined(WITH_AUTOMATIC_UPDATE)
-	// Windows: handle incoming updates directly, even before starting up the gui
-	//          because updates will be applied in the console anyway.
-	if (!C4Application::Instance().IncomingUpdate.empty())
-		if (C4UpdateDlg::ApplyUpdate(C4Application::Instance().IncomingUpdate.c_str(), false, nullptr))
-			return true;
-#endif
-
 	// Fixup resolution
 	if (!C4Config::Active().Graphics.Windowed)
 		ApplyResolutionConstraints();
@@ -268,7 +246,7 @@ bool C4Application::DoInit(int argc, char * argv[])
 	if (!isEditor)
 	{
 		if (!(pWindow = FullScreen.Init(this)))
-			{ Clear(); ShowGfxErrorDialog(); return false; }
+			{ Clear(); return false; }
 	}
 	else
 	{
@@ -283,7 +261,7 @@ bool C4Application::DoInit(int argc, char * argv[])
 
 	// Initialize OpenGL
 	bool success = DDrawInit(this, GetConfigWidth(), GetConfigHeight(), C4Config::Active().Graphics.Monitor);
-	if (!success) { LogFatal(LoadResStr("IDS_ERR_DDRAW")); Clear(); ShowGfxErrorDialog(); return false; }
+	if (!success) { LogFatal(LoadResStr("IDS_ERR_DDRAW")); Clear(); return false; }
 
 	if (!isEditor)
 	{
@@ -354,7 +332,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			{"start-paused", no_argument, &g_start_paused, 1},
 			{"hidden-window", no_argument, nullptr, 0},
 			{"save-at-frame", required_argument, nullptr, 0},
-			{"update", no_argument, &CheckForUpdates, 1},
 			{"noruntimejoin", no_argument, &C4Config::Active().Network.NoRuntimeJoin, 1},
 			{"runtimejoin", no_argument, &C4Config::Active().Network.NoRuntimeJoin, 0},
 			{"noleague", no_argument, &C4Config::Active().Network.LeagueServerSignUp, 0},
@@ -612,12 +589,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			C4Application::Instance().IncomingKeyfile = szParameter;
 			continue;
 		}
-		// Update file
-		if (SEqualNoCase(GetExtension(szParameter),"ocu"))
-		{
-			C4Application::Instance().IncomingUpdate = szParameter;
-			continue;
-		}
 		// record stream
 		if (SEqualNoCase(GetExtension(szParameter),"c4r"))
 		{
@@ -632,13 +603,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			// Remove slashes at both ends
 			address.erase(0, address.find_first_not_of('/'));
 			address.erase(address.find_last_not_of('/') + 1);
-			// Special case: if the target address is "update" then this is used for update initiation by url
-			if (EqualsNoCase(address, "update"))
-			{
-				C4Application::Instance().CheckForUpdates = true;
-				address.clear();
-				continue;
-			}
 			// Special case: start the mod dialog and initiate installation of a mod.
 			const std::string_view install_mod_command = "installmod";
 			if (StartsWithNoCase(address, install_mod_command))
@@ -656,16 +620,6 @@ void C4Application::ParseCommandLine(int argc, char * argv[])
 			continue;
 		}
 	}
-
-#ifdef _WIN32
-	// Clean up some forward/backward slach confusion since many internal OC file functions cannot handle both
-	ReplaceChar(C4Game::Active().ScenarioFilename, AltDirectorySeparator, DirectorySeparator);
-	ReplaceChar(C4Game::Active().PlayerFilenames, AltDirectorySeparator, DirectorySeparator);
-	ReplaceChar(C4Game::Active().DefinitionFilenames, AltDirectorySeparator, DirectorySeparator);
-	std::replace(begin(IncomingKeyfile), end(IncomingKeyfile), AltDirectorySeparator, DirectorySeparator);
-	std::replace(begin(IncomingUpdate), end(IncomingUpdate), AltDirectorySeparator, DirectorySeparator);
-	ReplaceChar(C4Game::Active().RecordStream, AltDirectorySeparator, DirectorySeparator);
-#endif
 
 	// Default to editor if scenario given, player mode otherwise
 #ifdef OC_PLATFORM_MOBILE
@@ -842,9 +796,6 @@ void C4Application::Quit()
 
 	// Save config if there was no loading error
 	if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
-#ifdef OC_PLATFORM_WEB
-	EM_ASM({ if (Module.onOpenClonkFilesChanged) Module.onOpenClonkFilesChanged(); });
-#endif
 	// Only stop the main loop here. Quit is often called from a dialog callback
 	// or within a modal dialog's message loop, so the startup dialogs and fonts
 	// must stay alive until those return; Clear() frees them.
@@ -918,10 +869,6 @@ bool C4Application::GameTick()
 		if (!defer_close_startup)
 			C4Startup::CloseStartup();
 		AppState = C4AS_Game;
-#ifdef WITH_QT_EDITOR
-		// Notify console
-		if (isEditor) Console.OnStartGame();
-#endif
 		// first-time game initialization
 		if (!C4Game::Active().Init())
 		{
@@ -1067,7 +1014,7 @@ void C4Application::Draw()
 	C4DebugControl::Get().Poll(GetAppStateName(), RenderFrameCounter);
 	C4DebugControl::Get().OnAfterDraw();
 
-	// Run after drawing, while the render context is current (required on WebGL too).
+	// Run after drawing, while the render context is current.
 	if (!g_pending_world_captures.empty() && !isEditor && AppState == C4AS_Game && C4Game::Active().IsRunning)
 	{
 		auto pending = std::move(g_pending_world_captures);
@@ -1246,7 +1193,7 @@ void C4Application::ExecuteDebugAction(const DebugAction &action, C4Surface *sur
 		LogF("ERROR: OCDEBUG_CAPTURE: mode=world ok=0 reason=headless path=%s", action.arg.c_str());
 		return;
 #endif
-		// Defer until Draw() so the GL render context is guaranteed current (including WebGL).
+		// Defer until Draw() so the GL render context is guaranteed current.
 		g_pending_world_captures.push_back(action.arg);
 	}
 	else if (SEqualNoCase(action.verb.c_str(), "key"))
@@ -1638,97 +1585,21 @@ bool C4Application::FullScreenMode()
 
 C4ApplicationGameTimer::C4ApplicationGameTimer()
 {
-#ifdef _WIN32
-	if (C4Config::Active().General.MMTimer)
-	{
-		TIMECAPS tc;
-		if (timeGetDevCaps(&tc, sizeof(tc)) == TIMERR_NOERROR)
-		{
-			winTimerResolution = Clamp<UINT>(1, tc.wPeriodMin, tc.wPeriodMax);
-			timeBeginPeriod(winTimerResolution);
-		}
-	}
-	// High-resolution manual-reset waitable timer avoids Windows 10/11 background
-	// timer coalescing (critical for headless servers and background multiplayer)
-	// and gives sub-millisecond frame pacing for 60/120/144+ FPS.
-	using CreateWaitableTimerExWFn = HANDLE(WINAPI *)(LPSECURITY_ATTRIBUTES, LPCWSTR, DWORD, DWORD);
-	constexpr DWORD kManualReset = 0x00000001;
-	constexpr DWORD kHighResolution = 0x00000002;
-	if (HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll"))
-	{
-		if (auto fn = reinterpret_cast<CreateWaitableTimerExWFn>(GetProcAddress(kernel32, "CreateWaitableTimerExW")))
-		{
-			hWaitableTimer = fn(nullptr, nullptr, kManualReset | kHighResolution, TIMER_ALL_ACCESS);
-		}
-	}
-	if (!hWaitableTimer)
-	{
-		hWaitableTimer = CreateWaitableTimerW(nullptr, TRUE, nullptr);
-	}
-	if (hWaitableTimer)
-	{
-		ArmWaitableTimer(Duration::zero());
-	}
-#endif
 }
 
 C4ApplicationGameTimer::~C4ApplicationGameTimer()
 {
-#ifdef _WIN32
-	if (hWaitableTimer)
-	{
-		CloseHandle(hWaitableTimer);
-		hWaitableTimer = nullptr;
-	}
-	if (winTimerResolution)
-	{
-		timeEndPeriod(winTimerResolution);
-		winTimerResolution = 0;
-	}
-#endif
 }
-
-#ifdef _WIN32
-void C4ApplicationGameTimer::ArmWaitableTimer(Duration waitUs)
-{
-	if (!hWaitableTimer) return;
-	std::lock_guard<std::mutex> lock(timerMutex);
-	LARGE_INTEGER dueTime;
-	if (bForceNextTick.load(std::memory_order_acquire) || waitUs <= Duration::zero())
-	{
-		dueTime.QuadPart = 0;
-	}
-	else
-	{
-		// Relative time in 100-nanosecond intervals (negative = relative)
-		dueTime.QuadPart = -static_cast<LONGLONG>(waitUs.count()) * 10;
-	}
-	SetWaitableTimer(hWaitableTimer, &dueTime, 0, nullptr, nullptr, FALSE);
-}
-#endif
 
 void C4ApplicationGameTimer::SetGameTickDelay(uint32_t iDelay)
 {
 	iGameTickDelay = iDelay;
-#ifdef _WIN32
-	if (hWaitableTimer)
-	{
-		ArmWaitableTimer(ComputeWaitDuration());
-	}
-#endif
 	Changed();
 }
 
 void C4ApplicationGameTimer::Set()
 {
 	bForceNextTick.store(true, std::memory_order_release);
-#ifdef _WIN32
-	if (hWaitableTimer)
-	{
-		ArmWaitableTimer(Duration::zero());
-		return;
-	}
-#endif
 	Notify();
 }
 
@@ -1763,7 +1634,7 @@ C4ApplicationGameTimer::Duration C4ApplicationGameTimer::GetTargetRenderInterval
 			return Duration::zero();
 		}
 	}
-	// Editor (Qt disables VSync) or non-blocking VSync fallback: cap to display refresh rate
+	// Non-blocking VSync fallback: cap to display refresh rate
 	int32_t refresh_hz = C4Application::Instance().GetDisplayRefreshRate(C4Config::Active().Graphics.Monitor);
 	if (refresh_hz <= 0) refresh_hz = C4Config::Active().Graphics.RefreshRate;
 	if (refresh_hz <= 0) refresh_hz = 60;
@@ -1810,14 +1681,6 @@ C4TimeMilliseconds C4ApplicationGameTimer::GetNextTick(C4TimeMilliseconds tNow)
 	{
 		return tNow;
 	}
-#ifdef _WIN32
-	// On Windows with a high-resolution waitable timer, let the kernel timer wake
-	// WaitForMultipleObjects cleanly instead of triggering early via integer ms truncation.
-	if (hWaitableTimer)
-	{
-		return tNow + static_cast<uint32_t>((waitUs.count() + 999) / 1000);
-	}
-#endif
 	// Within 0.5 ms of deadline: wake immediately so we don't oversleep by a whole OS tick
 	if (waitUs.count() <= 500)
 	{
@@ -1856,9 +1719,6 @@ bool C4ApplicationGameTimer::Execute(int iTimeout, pollfd *)
 		C4Application::Instance().GraphicsSystem.SetRenderAlpha(1.0f);
 		nextRenderTime = Clock::now();
 		lastTime = nextRenderTime;
-#ifdef _WIN32
-		ArmWaitableTimer(ComputeWaitDuration());
-#endif
 		return true;
 	}
 
@@ -1880,9 +1740,6 @@ bool C4ApplicationGameTimer::Execute(int iTimeout, pollfd *)
 			C4Game::Active().DoSkipFrame = false;
 		}
 		nextRenderTime = Clock::now();
-#ifdef _WIN32
-		ArmWaitableTimer(ComputeWaitDuration());
-#endif
 		return true;
 	}
 
@@ -1989,9 +1846,6 @@ bool C4ApplicationGameTimer::Execute(int iTimeout, pollfd *)
 	}
 #endif
 
-#ifdef _WIN32
-	ArmWaitableTimer(ComputeWaitDuration());
-#endif
 	return true;
 }
 

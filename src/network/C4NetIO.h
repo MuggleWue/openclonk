@@ -24,23 +24,11 @@
 
 #include <atomic>
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <mswsock.h>
-#ifndef WINSOCK_VERSION
-#define WINSOCK_VERSION MAKEWORD(2,2)
-#endif
-// Events are Windows-specific
-#define HAVE_WINSOCK
-#else
 #define SOCKET int
 #define INVALID_SOCKET (-1)
 #include <arpa/inet.h>
 // for htons
 #include <netinet/in.h>
-#endif
 
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
@@ -256,16 +244,9 @@ public:
 		{ pTarget->T::OnPacket(rPacket, pNetIO); }
 	};
 
-#ifdef _MSC_VER
-#define NETIO_CREATE_CALLBACK_PROXY(ForClass, ProxyName) \
-    typedef class C4NetIO::CBProxy<ForClass> CBProxyT; \
-    friend CBProxyT; \
-    CBProxyT ProxyName;
-#else
 #define NETIO_CREATE_CALLBACK_PROXY(ForClass, ProxyName) \
     friend class C4NetIO::CBProxy<ForClass>; \
     C4NetIO::CBProxy<ForClass> ProxyName;
-#endif
 
 	// *** interface
 
@@ -389,11 +370,7 @@ public:
 	bool SetBroadcast(const addr_t &addr, bool fSet = true) override;
 
 	virtual void UnBlock();
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE GetEvent() override;
-#else
 	void GetFDs(std::vector<struct pollfd> & FDs) override;
-#endif
 
 	// statistics
 	bool GetStatistic(int *pBroadcastRate) override;
@@ -494,13 +471,8 @@ protected:
 	uint16_t iListenPort;
 	SOCKET lsock;
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	// event indicating network activity
-	HANDLE Event{nullptr};
-#else
 	// Pipe used for cancelling select
 	int Pipe[2];
-#endif
 
 	// *** implementation
 
@@ -546,11 +518,7 @@ public:
 	bool Broadcast(const C4NetIOPacket &rPacket) override;
 
 	virtual void UnBlock();
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE GetEvent() override;
-#else
 	void GetFDs(std::vector<struct pollfd> & FDs) override;
-#endif
 
 	// not implemented
 	bool Connect(const addr_t &addr) override { assert(false); return false; }
@@ -571,11 +539,7 @@ private:
 
 	// the socket and the associated event
 	SOCKET sock;
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE hEvent{nullptr};
-#else
 	int Pipe[2];
-#endif
 
 	// multicast
 	// The group is joined on every interface that accepts it, because
@@ -591,12 +555,6 @@ private:
 	// (IP_PKTINFO), and packets can be sent from a given local address.
 	bool fPktInfo{false};
 	addr_t RecvLocalAddr;
-#ifdef HAVE_WINSOCK
-	LPFN_WSARECVMSG pWSARecvMsg{nullptr};
-	// (the headers declare WSASendMsg only for _WIN32_WINNT >= 0x0600)
-	using WSASendMsgFn = int (PASCAL *)(SOCKET, LPWSAMSG, uint32_t, LPDWORD, LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
-	WSASendMsgFn pWSASendMsg{nullptr};
-#endif
 
 protected:
 
@@ -1084,27 +1042,16 @@ private:
 	void OnError(StdSchedulerProc *pProc) override;
 };
 
-#ifdef HAVE_WINSOCK
-bool AcquireWinSock();
-void ReleaseWinSock();
-#endif
-
 // Class that keeps winsock loaded
 class WinSockHolder
 {
 public:
 	WinSockHolder()
 	{
-#ifdef HAVE_WINSOCK
-		AcquireWinSock();
-#endif
 	}
 
 	~WinSockHolder()
 	{
-#ifdef HAVE_WINSOCK
-		ReleaseWinSock();
-#endif
 	}
 };
 

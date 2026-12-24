@@ -30,10 +30,6 @@
 #include "player/C4PlayerList.h"
 #include "player/C4Player.h"
 
-#ifdef _MSC_VER
-#pragma warning (disable: 4355)
-#endif
-
 // *** C4GameControl
 
 C4GameControl::C4GameControl()

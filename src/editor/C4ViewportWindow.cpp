@@ -30,41 +30,13 @@
 #include "player/C4PlayerList.h"
 
 
-#ifdef WITH_QT_EDITOR
-#include "editor/C4ConsoleQtViewport.h"
-#endif
-
-#ifdef WITH_QT_EDITOR
-bool C4Viewport::ScrollBarsByViewPosition()
-{
-	if (PlayerLock || !scrollarea) return false;
-	scrollarea->ScrollBarsByViewPosition();
-	return true;
-}
-
-bool C4Viewport::TogglePlayerLock()
-{
-	PlayerLock = !PlayerLock;
-	if (scrollarea)
-		scrollarea->setScrollBarVisibility(!PlayerLock);
-	ScrollBarsByViewPosition();
-	return true;
-}
-
-#endif
-
 void C4ViewportWindow::PerformUpdate()
 {
-#ifdef WITH_QT_EDITOR
-	if (viewport_widget)
-		viewport_widget->update();
-#else
 	if (cvp)
 	{
 		cvp->UpdateOutputSize();
 		cvp->Execute();
 	}
-#endif
 }
 
 C4Window * C4ViewportWindow::Init(int32_t Player)
@@ -77,10 +49,8 @@ C4Window * C4ViewportWindow::Init(int32_t Player)
 	if (!result) return result;
 
 	pSurface = std::make_unique<C4Surface>(&C4Application::Instance(), this);
-#ifndef WITH_QT_EDITOR
 	// Position and size
 	RestorePosition(FormatString("Viewport%i", Player+1).c_str(), C4Config::Active().GetSubkeyPath("Console"));
-#endif
 	return result;
 }
 

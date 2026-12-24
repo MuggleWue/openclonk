@@ -16,7 +16,6 @@ import tempfile
 import time
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WINDOWS = os.name == 'nt'
 # Slow builds (debug, sanitizers) set OC_TEST_TIMEOUT_SCALE to multiply the
 # timeouts of all ci_*.py tests.
 TIMEOUT_SCALE = float(os.environ.get('OC_TEST_TIMEOUT_SCALE', '1'))
@@ -38,20 +37,16 @@ def keep_log(path, label):
 def link(target, name):
 	if os.path.lexists(name):
 		return
-	if WINDOWS:
-		# junctions need no special privileges
-		subprocess.run(['cmd', '/c', 'mklink', '/J', name, target], check=True, stdout=subprocess.DEVNULL)
-	else:
-		try:
-			os.symlink(target, name)
-		except FileExistsError:
-			# another test run with the same build folder was faster
-			pass
+	try:
+		os.symlink(target, name)
+	except FileExistsError:
+		# another test run with the same build folder was faster
+		pass
 
 
 def provide_data(build_dir):
 	# Unpacked game data next to the executable (macOS looks there), and the
-	# planet folder itself (Linux and Windows look for that).
+	# planet folder itself (Linux looks for that).
 	# Packed data next to the executable, or installed like on Unix
 	for data_dir in (build_dir, os.path.join(build_dir, '..', 'share', 'games', 'openclonk')):
 		if os.path.exists(os.path.join(data_dir, 'System.ocg')):
@@ -98,7 +93,7 @@ def run(server, seed, length, timeout=300):
 
 def main():
 	build_dir = os.path.abspath(sys.argv[1])
-	server = os.path.join(build_dir, 'openclonk-server' + ('.exe' if WINDOWS else ''))
+	server = os.path.join(build_dir, 'openclonk-server')
 	provide_data(build_dir)
 	specs = [tuple(int(x) for x in spec.split(':')) for spec in sys.argv[2:]]
 	# The runs are independent, so run them side by side.

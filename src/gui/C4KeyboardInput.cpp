@@ -241,12 +241,7 @@ C4KeyCode C4KeyCodeEx::GetKeyByScanCode(const char *scan_code)
 	// scan code is in hex format
 	unsigned int scan_code_int;
 	if (sscanf(scan_code, "$%x", &scan_code_int) != 1) return KEY_Undefined;
-#if !defined(USE_CONSOLE) && defined(__APPLE__)
-	// Configurations from the former Cocoa frontend
-	return ConvertCocoaKeyCode(scan_code_int);
-#else
 	return scan_code_int;
-#endif
 }
 
 static const std::unordered_map<std::string, C4KeyCode> controllercodes =
@@ -287,12 +282,7 @@ C4KeyCode C4KeyCodeEx::String2KeyCode(const std::string &sName)
 		unsigned int dwRVal;
 		if (sscanf(sName.c_str(), R"(\x%x)", &dwRVal) == 1)
 		{
-#if !defined(USE_CONSOLE) && defined(__APPLE__)
-			// Configurations from the former Cocoa frontend
-			return ConvertCocoaKeyCode(dwRVal);
-#else
 			return dwRVal;
-#endif
 		}
 		// scan code
 		if (sName[0] == '$') return GetKeyByScanCode(sName.c_str());
@@ -309,11 +299,7 @@ C4KeyCode C4KeyCodeEx::String2KeyCode(const std::string &sName)
 
 		}
 		bool is_mouse_key;
-#ifdef _WIN32
-		is_mouse_key = !strnicmp(sName.c_str(), "Mouse", 5);
-#else
 		is_mouse_key = !strncasecmp(sName.c_str(), "Mouse", 5);
-#endif
 		if (is_mouse_key)
 		{
 			// skip Mouse/GameMouse

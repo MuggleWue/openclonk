@@ -27,13 +27,6 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h>
-#endif
-
-#ifdef _MSC_VER
-#pragma warning (disable : 4355)
-#endif
 
 // compile debug options
 // #define C4NET2RES_LOAD_ALL
@@ -997,22 +990,14 @@ int32_t C4Network2Res::OpenFileRead()
 	CStdLock FileLock(&FileCSec);
 	if (!GetStandalone(nullptr, false, false, true)) return -1;
 	// FIXME: Use standard OC file access api here
-#ifdef _WIN32
-	return _wopen(GetWideChar(Standalone.c_str()), _O_BINARY | O_RDONLY);
-#else
 	return open(Standalone.c_str(), _O_BINARY | O_CLOEXEC | O_RDONLY);
-#endif
 }
 
 int32_t C4Network2Res::OpenFileWrite()
 {
 	CStdLock FileLock(&FileCSec);
 	// FIXME: Use standard OC file access api here
-#ifdef _WIN32
-	return _wopen(GetWideChar(Standalone.c_str()), _O_BINARY | O_CREAT | O_WRONLY, S_IREAD | S_IWRITE);
-#else
 	return open(Standalone.c_str(), _O_BINARY | O_CLOEXEC | O_CREAT | O_WRONLY, S_IREAD | S_IWRITE);
-#endif
 }
 
 void C4Network2Res::StartNewLoads()

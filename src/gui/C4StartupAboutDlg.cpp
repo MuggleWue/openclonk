@@ -24,7 +24,6 @@
 
 #include "C4Version.h"
 #include "graphics/C4GraphicsResource.h"
-#include "gui/C4UpdateDlg.h"
 
 #include <fstream>
 
@@ -274,11 +273,7 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		CStdFont &rUseFont = C4Application::Instance().GraphicsResource.TextFont;
 		C4Rect rcClient = GetContainedClientRect();
 		C4GUI::ComponentAligner caMain(rcClient, 0, 0, true);
-#ifdef WITH_AUTOMATIC_UPDATE
-		const int32_t iButtonsH = 120;
-#else
 		const int32_t iButtonsH = 64;
-#endif
 		const int32_t iTrademarkH = rUseFont.GetLineHeight();
 		C4GUI::ComponentAligner caBottom(caMain.GetFromBottom(iButtonsH+iTrademarkH), 0, 0, false);
 		C4Rect rcButtons = caBottom.GetFromTop(iButtonsH);
@@ -292,11 +287,6 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
 		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
 		btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
-#ifdef WITH_AUTOMATIC_UPDATE
-		C4Rect rcUpdate(rcButtons.x, rcButtons.y+60, rcButtons.Wdt, 52);
-		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), rcUpdate, &C4StartupAboutDlg::OnUpdateBtn);
-		btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
-#endif
 		C4Rect rcContent = caMain.GetAll();
 		auto *pBG = new C4GUI::GroupBox(rcContent);
 		pBG->SetColors(0, 0, 0x7f000000);
@@ -339,19 +329,11 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()*1/8), 0,0, false);
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
 	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
-#ifdef WITH_AUTOMATIC_UPDATE
-	const int32_t iButtonCount = 3;
-#else
 	const int32_t iButtonCount = 2;
-#endif
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_HOMEPAGE"), caButtons.GetGridCell(0,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnHomepageBtn));
 	btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(1,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
-#ifdef WITH_AUTOMATIC_UPDATE
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_CHECKFORUPDATES"), caButtons.GetGridCell(2,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnUpdateBtn));
-	btn->SetToolTip(LoadResStr("IDS_DESC_CHECKONLINEFORNEWVERSIONS"));
-#endif
 
 	EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.",
 		caButtons.GetFromBottom(rUseFont.GetLineHeight()));
@@ -462,13 +444,6 @@ void C4StartupAboutDlg::DrawElement(C4TargetFacet &cgo)
 	if (C4GUI::MenuDesign::IsEnabled(this))
 		C4GUI::FullscreenDialog::DrawElement(cgo);
 }
-
-#ifdef WITH_AUTOMATIC_UPDATE
-void C4StartupAboutDlg::OnUpdateBtn(C4GUI::Control *btn)
-{
-	C4UpdateDlg::CheckForUpdates(GetScreen());
-}
-#endif
 
 void C4StartupAboutDlg::OnHomepageBtn(C4GUI::Control *btn)
 {

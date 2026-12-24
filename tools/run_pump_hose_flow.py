@@ -2,7 +2,6 @@
 """Launch the Pump Hose Flow test scenario or capture it at a game frame."""
 
 import argparse
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -36,7 +35,7 @@ def main():
     build = args.build
     local_build = ROOT / "build" / "pump-hose"
     if not build and not args.engine:
-        binary = local_build / ("openclonk.exe" if os.name == "nt" else "openclonk")
+        binary = local_build / "openclonk"
         if binary.is_file():
             build = local_build
     if build:
@@ -58,12 +57,7 @@ def main():
         actions.append(f"f{frame}:screen:{name}.png")
         cmd += ["--unthrottled", "--frames", str(frame + 6), "--actions", ";".join(actions)]
 
-    env = os.environ.copy()
-    if os.name == "nt" and build and build.resolve() == local_build:
-        local_runtime = ROOT / "build" / "hose-toolchain" / "msys64" / "ucrt64" / "bin"
-        if local_runtime.is_dir():
-            env["PATH"] = str(local_runtime) + os.pathsep + env["PATH"]
-    return subprocess.call(cmd, env=env)
+    return subprocess.call(cmd)
 
 
 if __name__ == "__main__":

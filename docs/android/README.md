@@ -20,9 +20,8 @@ multi-year project). Instead:
   packed game data from the APK assets when it is new. `MainActivity` (extends
   SDLActivity) passes the app-private data directories to the engine via
   command line arguments. All menus are part of the engine.
-- **Rendering**: the engine's existing GLES3 render path (introduced for the
-  Web port, `OC_PLATFORM_WEB`) is reused; Android defines
-  `OC_PLATFORM_ANDROID` and selects the same path in `src/graphics/C4GL.h`
+- **Rendering**: the engine's GLES3 render path, which the app for iPhone and iPad
+  shares. Android defines `OC_PLATFORM_ANDROID`, which selects it in `src/graphics/C4GL.h`
   and `src/platform/C4WindowSDL.cpp`. Epoxy (desktop GL loader) is not used.
 - **Touch input**: `src/platform/C4TouchGestures.cpp` recognizes gestures and
   sends them to the player as game controls (`Left`, `Use`, `Throw`, ...) through
@@ -84,7 +83,7 @@ never handled twice. Extra fingers during an active drag are ignored until
 all fingers lift, except for enlarging the player picture with two fingers, and cancellations release held buttons, so no input state
 can get stuck.
 
-On desktop builds touch handling can be forced for testing with
+On a test build for Linux, touch handling can be forced for testing with
 `OPENCLONK_TOUCH=1` (requires a touchscreen or an SDL setup that delivers
 finger events).
 
@@ -219,8 +218,8 @@ Subsequent builds are incremental and take only a few minutes.
 
 **Prerequisites:** Android SDK (installed by Android Studio), a C++ host
 toolchain with CMake (for the host tools), python3, and **bash** for the
-dependency build. On Windows, run the first build from WSL2 or Git Bash, or
-pre-build the dependencies manually (below). NDK and CMake are offered for
+dependency build. The
+dependencies can also be built manually beforehand (below). NDK and CMake are offered for
 install by Android Studio on sync.
 
 **Optional overrides** in `android/local.properties` (only needed for
@@ -277,15 +276,12 @@ tools/android/build_dependencies.sh
 ## Porting notes (engine changes for Android)
 
 - `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
-  `OC_PLATFORM_GLES` macro (Web + Android) marks code that must avoid
+  `OC_PLATFORM_GLES` macro (Android and iOS) marks code that must avoid
   desktop-GL-only functions/constants (Epoxy, `GL_BGRA`, `glGetTexImage`,
   `glPolygonMode`, `GL_DEPTH_CLAMP`, desktop debug output,
-  base-vertex drawing). Android conservatively follows the Web
-  code path for GL capabilities (e.g. `HasBaseVertex=false`, so meshes are
+  base-vertex drawing). `HasBaseVertex=false`, so meshes are
   skinned on the GPU with adjusted vertex buffer offsets and three uniform
-  rows per bone); web-specific behavior (emscripten, JS
-  callbacks, metadata texture tiling, single-threaded particles,
-  browser screenshot readback) stays web-only.
+  rows per bone.
 - `src/lib/StdFormatAndroid.h` provides a small `std::format` replacement
   for the NDK's libc++, which omits `std::format` for the targeted API
   levels. It supports the placeholder subset the engine uses (`{}`,
@@ -313,10 +309,10 @@ tools/android/build_dependencies.sh
   SDL, and `windowSoftInputMode="adjustPan"` lets Android move the picture up
   until the field is above the soft keyboard. Verify on a device that the
   keyboard opens only after a tap on a field, that the field stays visible and
-  that the back button closes the keyboard for good. On a desktop, the `gui`
+  that the back button closes the keyboard for good. In the test build for Linux, the `gui`
   command of `tools/oc_ctl.py` reports `text_input` while a keyboard would be
   open.
-- **Game data**: the asset zip has the groups of the Web port and the scenario
+- **Game data**: the asset zip has the groups of the game and the scenario
   folders Arena, Defense, Missions, Parkour and Worlds (`SCENARIO_GROUPS` in
   `tools/android/pack_game_data.py`). Music takes about 33 MB of it (option
   `--no-music` leaves it out). The debug APK is about 145 MB; downloadable content needs

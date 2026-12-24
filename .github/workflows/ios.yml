@@ -82,6 +82,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           xcrun simctl help | head -80; xcrun simctl help io; xcrun simctl help ui
+          grep -h 'Display: ' ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Application\ Support/OpenClonk/OpenClonk.log || true
           cd build/ios/screenshots || exit 0
           for f in *.png; do
             sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out /tmp/s.jpg >/dev/null

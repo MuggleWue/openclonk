@@ -1484,6 +1484,9 @@ void C4Application::UpdateUIScale(unsigned int iXRes, unsigned int iYRes)
 		UIScaleReduced = fDialogScale < UIScale;
 		UIScale = fDialogScale;
 	}
+	if (fTouch)
+		LogSilentF("Display: %ux%u pixels, scale %.2f, covered at the edges: left %d, top %d, right %d, bottom %d", iXRes, iYRes, fPixelDensity,
+		           int(SafeInsets.Left), int(SafeInsets.Top), int(SafeInsets.Right), int(SafeInsets.Bottom));
 	// The fonts are rendered again for the new scale in C4GraphicsResource::ReloadResolutionDependantFiles
 }
 

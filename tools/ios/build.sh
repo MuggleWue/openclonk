@@ -3,16 +3,20 @@
 # Ninja and python3. See docs/ios/README.md.
 #
 # Usage:
-#   tools/ios/build.sh [simulator|device] [--project-only]
+#   tools/ios/build.sh [simulator|device] [--project-only|--archive]
 #
 #   simulator       app for the simulator (default)
 #   device          app for real devices, as an unsigned OpenClonk.ipa, or
 #                   signed if OC_IOS_TEAM is set
 #   --project-only  prepare everything, but build the app in Xcode
+#   --archive       also build/ios/OpenClonk.xcarchive, which tools/ios/upload.sh
+#                   signs and sends to TestFlight
 #
 # Optional environment:
 #   OC_IOS_TEAM         Team ID of your Apple developer account, for signing
-#   OC_IOS_BUNDLE_ID    identifier of the app (default: org.openclonk.app)
+#   OC_IOS_BUNDLE_ID    identifier of the app (default: io.github.mugglewue.openclonk)
+#   OC_IOS_BUILD_NUMBER TestFlight needs a new one for each upload of a version
+#                       (default: the version)
 #   OC_IOS_ARCH, OC_IOS_DEPLOYMENT_TARGET: see build_dependencies.sh
 
 set -euo pipefail
@@ -20,13 +24,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PLATFORM=simulator
 PROJECT_ONLY=
+ARCHIVE=
 for arg in "$@"; do
 	case "$arg" in
 		simulator|device) PLATFORM="$arg" ;;
 		--project-only) PROJECT_ONLY=1 ;;
+		--archive) ARCHIVE=1 ;;
 		*) echo "Unknown argument: $arg" >&2; exit 1 ;;
 	esac
 done
+if [ -n "$ARCHIVE" ] && [ "$PLATFORM" != device ]; then
+	echo "Only apps for devices can be archived" >&2
+	exit 1
+fi
 ARCH="${OC_IOS_ARCH:-arm64}"
 export OC_IOS_DEPLOYMENT_TARGET="${OC_IOS_DEPLOYMENT_TARGET:-16.3}"
 OUT="$ROOT/build/ios"
@@ -61,7 +71,8 @@ cmake -G Xcode -S "$ROOT" -B "$OUT/$PLATFORM" \
 	-DCMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION=NO \
 	-DIMPORT_NATIVE_TOOLS="$OUT/host-tools/NativeToolsExport.cmake" \
 	-DOC_IOS_GAME_DATA="$OUT/data/game" \
-	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-org.openclonk.app}" \
+	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-io.github.mugglewue.openclonk}" \
+	-DOC_IOS_BUILD_NUMBER="${OC_IOS_BUILD_NUMBER:-}" \
 	"${SIGNING[@]}"
 if [ -n "$PROJECT_ONLY" ]; then
 	echo "=== Open $OUT/$PLATFORM/openclonk.xcodeproj in Xcode"
@@ -96,6 +107,16 @@ if [ "$PLATFORM" = device ]; then
 	(cd "$OUT/ipa" && zip -qry "$OUT/OpenClonk.ipa" Payload)
 	rm -rf "$OUT/ipa"
 	echo "=== $OUT/OpenClonk.ipa"
+	if [ -n "$ARCHIVE" ]; then
+		# Put together from the app built above, instead of building it again with "xcodebuild archive"
+		XCARCHIVE="$OUT/OpenClonk.xcarchive"
+		rm -rf "$XCARCHIVE"
+		mkdir -p "$XCARCHIVE/Products/Applications" "$XCARCHIVE/dSYMs"
+		cp -R "$APP" "$XCARCHIVE/Products/Applications/"
+		if [ -d "$APP.dSYM" ]; then cp -R "$APP.dSYM" "$XCARCHIVE/dSYMs/"; fi
+		python3 "$ROOT/tools/ios/archive_info.py" "$XCARCHIVE" OpenClonk.app
+		echo "=== $XCARCHIVE"
+	fi
 else
 	echo "=== $APP"
 fi

@@ -14,6 +14,10 @@
 #include "platform/C4Window.h"
 
 #include <thread>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#endif
 
 namespace
 {
@@ -35,6 +39,12 @@ int32_t GetUsedMemory()
 		fclose(file);
 		if (read == 2) return int32_t(int64_t(resident) * sysconf(_SC_PAGESIZE) / (1024 * 1024));
 	}
+#elif defined(__APPLE__)
+	// The value that the system compares with the limit for apps
+	task_vm_info_data_t info;
+	mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+	if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS)
+		return int32_t(info.phys_footprint / (1024 * 1024));
 #endif
 	return 0;
 }
@@ -51,6 +61,10 @@ void C4PerformanceMonitor::LogDevice()
 	int32_t memory = 0;
 #ifdef __linux__
 	memory = int32_t(int64_t(sysconf(_SC_PHYS_PAGES)) * sysconf(_SC_PAGESIZE) / (1024 * 1024));
+#elif defined(__APPLE__)
+	uint64_t bytes = 0;
+	size_t size = sizeof(bytes);
+	if (!sysctlbyname("hw.memsize", &bytes, &size, nullptr, 0)) memory = int32_t(bytes / (1024 * 1024));
 #endif
 	auto &app = C4Application::Instance();
 	LogSilentF("%s device: %d processors, %d MiB memory, display scale %.2f", TagSummary, int(std::thread::hardware_concurrency()), int(memory),

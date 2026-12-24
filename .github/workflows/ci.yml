@@ -186,13 +186,20 @@ jobs:
           key: gradle-android-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-android-
       - name: Build the app
+        shell: bash # with pipefail
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
           sdl=$(dirname "$PWD"/android-deps/src/SDL3-*/android-project)
           cd android
-          ./gradlew --no-daemon assembleDebug -PopenclonkDepsPrefix="$PWD/../android-prefix" -PopenclonkSdl3Sources="$sdl"
+          # Try again only if a server refused a download because of too many
+          # requests; what has been downloaded is kept
+          for pause in 60 120 240 0; do
+            if ./gradlew --no-daemon assembleDebug -PopenclonkDepsPrefix="$PWD/../android-prefix" -PopenclonkSdl3Sources="$sdl" 2>&1 | tee ../gradle.log; then break; fi
+            if [ "$pause" = 0 ] || ! grep -q "Received status code 429" ../gradle.log; then exit 1; fi
+            sleep "$pause"
+          done
           ccache -s
       - name: Check the app
         run: |

@@ -87,11 +87,12 @@ class App:
 
     def touch_button(self, label):
         """Touch a button of a menu."""
-        buttons = [e for e in self.ask("gui")["elements"] if e["type"] == "button" and e["label"] == label]
+        gui = self.ask("gui")
+        buttons = [e for e in gui["elements"] if e["type"] == "button" and e["label"] == label]
         if not buttons:
             raise RuntimeError(f"There is no button {label}")
-        # (menus are measured in points, touches in pixels)
-        scale = float(re.findall(r"display scale ([\d.]+)", self.log())[-1])
+        # (touches are measured in pixels, menus in larger units that depend on the size of the screen)
+        scale = int(re.findall(r"Display: (\d+)x", self.log())[-1]) / gui["screen"]["width"]
         for phase in ("down", "up"):
             self.ask("touch", phase=phase, x=round(buttons[0]["cx"] * scale), y=round(buttons[0]["cy"] * scale))
             time.sleep(0.2)
@@ -157,6 +158,9 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         # A restarted app would have no control socket
         app.wait("the app after a visit to another app",
                  lambda s: s.get("state") == "Startup" and s.get("render_frame", 0) > status.get("render_frame", 0), 30)
+        for line in ("App paused", "App resumed"):
+            if line not in app.log():
+                raise RuntimeError(f'"{line}" is missing in the log')
         app.touch_button("Schließen" if language == "de" else "Close")
         time.sleep(3)
         screenshot("home")

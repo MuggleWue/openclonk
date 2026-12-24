@@ -26,7 +26,7 @@ from ci_savegame import ERROR_LINE, SCENARIO  # noqa: E402
 from simulator_test import DEFAULT_APP, App, choose_devices, simctl  # noqa: E402
 
 LOBBY_SECONDS = 120
-FRAMES = 550  # (the simulator is slow without a graphics card)
+FRAMES = 210  # two comparisons (the simulator takes seconds for each frame without a graphics card)
 PROBLEMS = DESYNC_LINES + ["disconnected!"]
 
 
@@ -75,7 +75,7 @@ def main():
         app.start(f"--config={config}", *[a for a in phone.args[1:] if not a.startswith("--config")], *join, player)
         mac.start(join)
         app.wait("the network game", lambda s: s.get("is_running"), LOBBY_SECONDS + 300)
-        app.wait(f"frame {FRAMES} of the network game", lambda s: s.get("frame", 0) >= FRAMES, 900)
+        app.wait(f"frame {FRAMES} of the network game", lambda s: s.get("frame", 0) >= FRAMES, 1200)
         for log in logs.values():
             # (the app does not have the folder that the scenario comes from)
             text = log().replace("FATAL ERROR: File not found or invalid: Tests.ocf", "")

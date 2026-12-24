@@ -76,7 +76,7 @@ jobs:
           cmake --build build/server --target openclonk-server c4group
       - name: Network game between Mac and iPhone
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: python3 tools/ios/network_test.py build/server
       - name: TEMPORARY show screenshots in the log
         if: ${{ !cancelled() }}

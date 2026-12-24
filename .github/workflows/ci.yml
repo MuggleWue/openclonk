@@ -175,6 +175,16 @@ jobs:
           path: .ccache
           key: ccache-android-${{ github.sha }}
           restore-keys: ccache-android-
+      - name: Restore Gradle and its packages
+        # Maven Central refuses some downloads (error 429) if many builds ask
+        # for the same packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-android-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-android-
       - name: Build the app
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache

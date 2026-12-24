@@ -12,6 +12,7 @@
 #include "graphics/C4FacetEx.h"
 #include "gui/C4Gui.h"
 #include "gui/C4HelpContent.h"
+#include "gui/C4HelpScene.h"
 #include "gui/C4StartupRail.h"
 
 #include <functional>
@@ -55,6 +56,7 @@ private:
 
 	C4HelpContent content;
 	C4FacetID pictures;
+	std::map<std::string, C4HelpScene> scenes;
 	size_t category{0}, entry{0};
 	bool update_categories{true}, update_entries{true}, update_details{true};
 	bool paused_game{false};

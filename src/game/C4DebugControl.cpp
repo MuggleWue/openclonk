@@ -1741,6 +1741,7 @@ struct ServerState
 				offset = std::min<int64_t>(offset, time - *client_time);
 				time = std::max<int64_t>(*client_time + offset, 0);
 			}
+			touch.SetVisible(req.GetBool("visible", true));
 			touch.HandleFinger(phase->second, static_cast<uint64_t>(req.GetInt("finger").value_or(0)), float(*x), float(*y),
 			                   screen.Wdt, screen.Hgt, float(req.GetInt("scale").value_or(100)) / 100.0f, uint64_t(time));
 			SendLine(fd, "{" + id_prefix + "\"ok\":true}");

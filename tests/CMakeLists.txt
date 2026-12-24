@@ -96,6 +96,8 @@ if (GTEST_FOUND AND GMOCK_FOUND)
         C4GroupStringTest.cpp
         C4HelpContentTest.cpp
         ../src/gui/C4HelpContent.cpp
+        C4HelpSceneTest.cpp
+        ../src/gui/C4HelpScene.cpp
         C4InputValidationTest.cpp
         C4NetIOTest.cpp
         ../src/network/C4Network2Discover.cpp

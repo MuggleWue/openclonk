@@ -51,6 +51,61 @@ Text=Clonks climb up steep walls and move hand over hand along ceilings.||Where 
 Name=Free play (sandbox)
 Text=In the sandbox you play freely, without any task. You find it on the home screen under "Free Play". Before the start, you choose the shape and size of the map, the landscape, a goal and the god mode.||With god mode, your Clonk has special tools: it creates items, structures and animals, paints landscape, sets markers and makes a whole new map. The buttons for this are at the edge of the screen.||To play in the sandbox with others, start it under Network. "Free Play" is at the very top of the list there.
 
+[Category_Touch]
+Name=Gestures
+
+[Touch_Walk]
+Name=Walk
+Text=Put your thumb on the movement side and drag it to one side. The Clonk walks in this direction until you let go. Drag the other way to turn round.
+
+[Touch_Jump]
+Name=Jump
+Text=Drag upwards on the movement side to jump. Drag diagonally to jump in this direction.||You can also tap the button with the arrow on the action side. This way, one thumb walks and the other one jumps. Settings > Controls switches the button on and off.
+
+[Touch_Climb]
+Name=Climb
+Text=Walk against a steep wall, then drag upwards on the movement side. The Clonk climbs up. Drag downwards to climb down again.
+
+[Touch_Interact]
+Name=Interact
+Text=Tap the movement side briefly to interact with something nearby: grab a lorry and let go of it, enter a structure or put down a heavy barrel. Push a grabbed lorry by dragging on the movement side.||If there are several things nearby, tap, then hold the second touch and drag to choose.
+
+[Touch_PickUp]
+Name=Pick up
+Text=Rest a finger on the movement side. The Clonk picks up what lies in front of it. If there are several things, drag while holding to choose. Drag upwards to pick up everything.
+
+[Touch_Use]
+Name=Use
+Text=Tap the action side to use the item in the hand. The Clonk strikes with a sword and eats a loaf of bread.||Tap a slot of the inventory at the top to choose the item in the hand.
+
+[Touch_Throw]
+Name=Throw
+Text=Swipe quickly across the action side. The Clonk throws the item in its hand in the direction of the swipe. It does not matter where on the action side you swipe.||Swipe quickly and let go at once. If the finger stays, the Clonk uses the item instead of throwing it. While climbing or swimming, it only drops the item.
+
+[Touch_Drop]
+Name=Put down
+Text=Swipe down quickly on the action side. The Clonk puts the item in its hand down instead of throwing it.||Put down heavy things such as barrels by tapping the movement side.
+
+[Touch_Dig]
+Name=Dig
+Text=Take the shovel in the hand and hold a finger on the action side. The Clonk digs towards your finger. Drag it to change the direction, and let go to stop.
+
+[Touch_Steer]
+Name=Steer digging
+Text=Hold one thumb on the action side to make the Clonk dig. The other thumb sets the direction on the movement side, as if walking. This way, no finger covers the place where you dig.
+
+[Touch_Aim]
+Name=Shoot
+Text=Take a bow in the hand, for example, and hold a finger on the action side. The Clonk aims at the place below your finger. Drag until the direction is right, and let go to shoot.
+
+[Touch_View]
+Name=View
+Text=Put down two fingers at the same time. Spread them to look closer, and pinch them to see more. Drag both in the same direction to move the view.
+
+[Touch_Menu]
+Name=Player menu
+Text=Tap anywhere on the screen with three fingers at once. The player menu opens. Save, change settings or leave the round there. The button at the top right opens this menu as well.
+
 [Category_Animals]
 Name=Bestiary
 

@@ -1,0 +1,93 @@
+{
+	"Touch_Walk": {
+		"prepare": "Scene(0, 70, DIR_Right); Backdrop([[Tree_Deciduous, 60], [Tree_Coniferous, 225]]);",
+		"length": 4600,
+		"fingers": [{"kind": "stick", "path": [[500, 190, 380], [700, 262, 380], [2150, 262, 384], [2450, 118, 384], [3700, 118, 380]]}]
+	},
+	"Touch_Jump": {
+		"prepare": "Scene(1, 85, DIR_Right); Backdrop([[Tree_Coniferous, 50]]);",
+		"length": 4600,
+		"fingers": [
+			{"kind": "stick", "path": [[500, 190, 400], [640, 245, 345], [1500, 245, 345]]},
+			{"kind": "jump", "path": [[2900, 1015, 415], [3050, 1015, 415]]}
+		]
+	},
+	"Touch_Climb": {
+		"prepare": "Scene(2, 125, DIR_Right); Backdrop([[Tree_Deciduous, 65]]);",
+		"length": 4200,
+		"fingers": [{"kind": "stick", "path": [[500, 190, 400], [700, 262, 400], [1100, 262, 400], [1300, 225, 325], [2700, 225, 325]]}]
+	},
+	"Touch_Interact": {
+		"prepare": "Scene(3, 88, DIR_Right); Backdrop([[Tree_Coniferous, 30]]); Put(Lorry, 100, 3);",
+		"length": 4800,
+		"fingers": [
+			{"kind": "tap", "path": [[700, 200, 360], [800, 200, 360]]},
+			{"kind": "stick", "path": [[1900, 200, 360], [2100, 272, 360], [3700, 272, 360]]}
+		]
+	},
+	"Touch_PickUp": {
+		"prepare": "Scene(4, 120, DIR_Right); Backdrop([[Tree_Deciduous, 215]]); Put(Barrel, 124, 0);",
+		"length": 3600,
+		"fingers": [{"kind": "hold", "path": [[700, 200, 360], [1700, 200, 360]]}]
+	},
+	"Touch_Use": {
+		"prepare": "Scene(5, 130, DIR_Right); Backdrop([[Tree_Coniferous, 60]]); Put(StrawMan, 146, 0); g_clonk->CreateContents(Sword);",
+		"length": 2800,
+		"fingers": [{"kind": "tap", "path": [[800, 830, 260], [900, 830, 260]]}]
+	},
+	"Touch_Dig": {
+		"prepare": "Scene(6, 100, DIR_Right); Backdrop([[Tree_Deciduous, 60]]); g_clonk->CreateContents(Shovel);",
+		"length": 5000,
+		"fingers": [{"kind": "aim", "path": [[600, 700, 470], [2400, 800, 490], [2900, 960, 420], [4200, 960, 420]]}]
+	},
+	"Touch_Steer": {
+		"prepare": "Scene(7, 100, DIR_Right); Backdrop([[Tree_Coniferous, 235]]); g_clonk->CreateContents(Shovel);",
+		"length": 5400,
+		"fingers": [
+			{"kind": "aim", "path": [[600, 800, 460], [4600, 800, 460]]},
+			{"kind": "stick", "path": [[1500, 190, 360], [1700, 250, 400], [2600, 250, 400], [3000, 250, 330], [4400, 250, 330]]}
+		]
+	},
+	"Touch_Aim": {
+		"prepare": "Scene(8, 60, DIR_Right); Backdrop([[Tree_Deciduous, 235]]); Put(StrawMan, 205, 0); g_clonk->CreateContents(Bow)->CreateContents(Arrow);",
+		"length": 4600,
+		"fingers": [{"kind": "aim", "path": [[600, 640, 160], [1300, 640, 160], [2300, 800, 235], [2900, 800, 235]]}]
+	},
+	"Touch_Throw": {
+		"prepare": "Scene(9, 75, DIR_Right); Backdrop([[Tree_Coniferous, 45]]); g_clonk->CreateContents(Rock);",
+		"length": 3400,
+		"fingers": [{"kind": "swipe", "path": [[800, 700, 300], [930, 860, 215]]}]
+	},
+	"Touch_Drop": {
+		"prepare": "Scene(10, 130, DIR_Right); Backdrop([[Tree_Deciduous, 60]]); g_clonk->CreateContents(Pickaxe);",
+		"length": 4000,
+		"fingers": [
+			{"kind": "swipe", "path": [[800, 850, 220], [930, 850, 370]]},
+			{"kind": "stick", "path": [[2000, 262, 380], [2200, 190, 380], [3300, 190, 380]]}
+		]
+	},
+	"Touch_View": {
+		"prepare": "Scene(11, 110, DIR_Right); Backdrop([[Tree_Deciduous, 60], [Tree_Coniferous, 225]]); Put(Lorry, 165, 0);",
+		"length": 7400,
+		"still": true,
+		"view": [[0, 560, 260, 1], [700, 560, 260, 1], [1800, 560, 260, 2], [3000, 560, 260, 2], [4200, 760, 300, 2], [5400, 760, 300, 2], [6500, 560, 260, 1]],
+		"fingers": [
+			{"kind": "drag", "path": [[600, 480, 260], [700, 480, 260], [1800, 400, 260], [2000, 400, 260]]},
+			{"kind": "drag", "path": [[600, 640, 260], [700, 640, 260], [1800, 720, 260], [2000, 720, 260]]},
+			{"kind": "drag", "path": [[2900, 700, 260], [3000, 700, 260], [4200, 300, 180], [4400, 300, 180]]},
+			{"kind": "drag", "path": [[2900, 820, 220], [3000, 820, 220], [4200, 420, 140], [4400, 420, 140]]},
+			{"kind": "drag", "path": [[5300, 400, 260], [5400, 400, 260], [6500, 480, 260], [6700, 480, 260]]},
+			{"kind": "drag", "path": [[5300, 720, 260], [5400, 720, 260], [6500, 640, 260], [6700, 640, 260]]}
+		]
+	},
+	"Touch_Menu": {
+		"picture": "Touch_View",
+		"length": 3600,
+		"menu": [950, 3100],
+		"fingers": [
+			{"kind": "tap", "path": [[800, 430, 300], [950, 430, 300]]},
+			{"kind": "tap", "path": [[800, 560, 250], [950, 560, 250]]},
+			{"kind": "tap", "path": [[800, 690, 290], [950, 690, 290]]}
+		]
+	}
+}

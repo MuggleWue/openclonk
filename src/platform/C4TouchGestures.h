@@ -49,6 +49,8 @@ public:
 	void CancelAll();
 	// Movement stick, aim marker and jump button, in screen pixels.
 	void Draw(C4Surface *surface) const;
+	// Leaves out what Draw shows, to record the game without it (tools/help/record_gestures.py).
+	void SetVisible(bool visible) { visible_ = visible; }
 
 private:
 	enum class Role
@@ -133,6 +135,7 @@ private:
 	static constexpr int kMaxFingers = 5;
 	bool enabled_ = false;
 	bool touch_was_last_ = false;
+	bool visible_ = true;
 	std::array<Finger, kMaxFingers> fingers_{};
 	int width_ = 0, height_ = 0;
 	float scale_ = 1.0f;

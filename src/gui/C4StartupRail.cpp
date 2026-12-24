@@ -322,6 +322,45 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 	case Flag:
 		line(0.2f, 0.08f, 0.2f, 0.92f); line(0.2f, 0.12f, 0.86f, 0.12f); line(0.86f, 0.12f, 0.7f, 0.34f); line(0.7f, 0.34f, 0.86f, 0.56f); line(0.86f, 0.56f, 0.2f, 0.56f);
 		break;
+	case Tap:
+		dot(0.5f, 0.5f, 0.15f); arc(0.5f, 0.5f, 0.32f, 0, 2 * pi);
+		break;
+	case Hold:
+		dot(0.5f, 0.5f, 0.15f); arc(0.5f, 0.5f, 0.28f, 0, 2 * pi); arc(0.5f, 0.5f, 0.43f, 0, 2 * pi);
+		break;
+	case DragSide:
+		dot(0.5f, 0.5f, 0.13f);
+		line(0.72f, 0.5f, 0.95f, 0.5f); line(0.84f, 0.38f, 0.95f, 0.5f); line(0.84f, 0.62f, 0.95f, 0.5f);
+		line(0.28f, 0.5f, 0.05f, 0.5f); line(0.16f, 0.38f, 0.05f, 0.5f); line(0.16f, 0.62f, 0.05f, 0.5f);
+		break;
+	case DragUp:
+		dot(0.5f, 0.78f, 0.15f);
+		line(0.5f, 0.54f, 0.5f, 0.08f); line(0.32f, 0.26f, 0.5f, 0.08f); line(0.68f, 0.26f, 0.5f, 0.08f);
+		break;
+	case DragDown:
+		dot(0.5f, 0.22f, 0.15f);
+		line(0.5f, 0.46f, 0.5f, 0.92f); line(0.32f, 0.74f, 0.5f, 0.92f); line(0.68f, 0.74f, 0.5f, 0.92f);
+		break;
+	case HoldDrag:
+		dot(0.28f, 0.72f, 0.12f); arc(0.28f, 0.72f, 0.23f, 0, 2 * pi);
+		line(0.52f, 0.48f, 0.9f, 0.1f); line(0.64f, 0.1f, 0.9f, 0.1f); line(0.9f, 0.36f, 0.9f, 0.1f);
+		break;
+	case Stick:
+		arc(0.5f, 0.5f, 0.43f, 0, 2 * pi); dot(0.63f, 0.4f, 0.17f);
+		break;
+	case Swipe:
+		dot(0.24f, 0.76f, 0.13f);
+		line(0.4f, 0.6f, 0.9f, 0.1f); line(0.64f, 0.1f, 0.9f, 0.1f); line(0.9f, 0.36f, 0.9f, 0.1f);
+		line(0.22f, 0.5f, 0.42f, 0.3f); line(0.5f, 0.78f, 0.7f, 0.58f);
+		break;
+	case TwoFingers:
+		dot(0.36f, 0.64f, 0.12f); dot(0.64f, 0.36f, 0.12f);
+		line(0.24f, 0.76f, 0.08f, 0.92f); line(0.08f, 0.7f, 0.08f, 0.92f); line(0.3f, 0.92f, 0.08f, 0.92f);
+		line(0.76f, 0.24f, 0.92f, 0.08f); line(0.7f, 0.08f, 0.92f, 0.08f); line(0.92f, 0.3f, 0.92f, 0.08f);
+		break;
+	case ThreeFingers:
+		dot(0.2f, 0.6f, 0.13f); dot(0.5f, 0.4f, 0.13f); dot(0.8f, 0.54f, 0.13f);
+		break;
 	case SandCastle:
 		line(0.08f, 0.92f, 0.08f, 0.5f); line(0.08f, 0.5f, 0.22f, 0.5f); line(0.22f, 0.5f, 0.22f, 0.6f); line(0.22f, 0.6f, 0.36f, 0.6f);
 		line(0.36f, 0.6f, 0.36f, 0.34f); line(0.36f, 0.34f, 0.64f, 0.34f); line(0.64f, 0.34f, 0.64f, 0.6f);

@@ -32,7 +32,8 @@ CELL_COLUMNS, CELL_ROWS, WINDOW_ROWS = 5, 2, 5
 AS_OBJECT = ("Flagpole", "Shield", "Seaweed")  # Their definitions have no color or show their edge.
 
 MANUAL_KEYS = ("Symbol", "PictureOf", "PictureFile", "PowerNeed", "PowerOutput", "Food", "See")
-SYMBOLS = ("Learn", "Paw", "Home", "Cart", "Tool", "Sword", "Cube", "Leaf", "Flag")
+SYMBOLS = ("Learn", "Paw", "Home", "Cart", "Tool", "Sword", "Cube", "Leaf", "Flag",
+           "Tap", "Hold", "DragSide", "DragUp", "DragDown", "HoldDrag", "Stick", "Swipe", "TwoFingers", "ThreeFingers")
 
 
 def parse(path: Path) -> dict[str, dict[str, str]]:
@@ -55,7 +56,7 @@ def parse(path: Path) -> dict[str, dict[str, str]]:
 
 
 def is_definition(entry: str) -> bool:
-    return not entry.startswith(("Category_", "Basics_"))
+    return not entry.startswith(("Category_", "Basics_", "Touch_"))
 
 
 def check(facts: dict[str, dict[str, str]]) -> list[str]:
@@ -68,7 +69,7 @@ def check(facts: dict[str, dict[str, str]]) -> list[str]:
     for entry, values in facts.items():
         if is_definition(entry) and entry not in ids:
             errors.append(f"Help.txt: there is no definition {entry}")
-        if entry.startswith("Category_") and values.get("Symbol") not in SYMBOLS:
+        if (entry.startswith("Category_") or "Symbol" in values) and values.get("Symbol") not in SYMBOLS:
             errors.append(f"Help.txt: [{entry}] has an unknown symbol")
         if values.get("PictureFile") and not (REPO / "planet" / "Objects.ocd" / values["PictureFile"]).is_file():
             errors.append(f"Help.txt: the picture file of [{entry}] is missing")

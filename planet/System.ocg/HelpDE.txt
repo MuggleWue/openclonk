@@ -51,6 +51,61 @@ Text=Clonks klettern an steilen Wänden hoch und hangeln sich unter Decken entla
 Name=Freies Spiel (Sandkasten)
 Text=Im Sandkasten spielst du frei, ganz ohne Aufgabe. Du findest ihn auf der Startseite unter „Freies Spiel“. Vor dem Start wählst du Form und Größe der Karte, die Landschaft, ein Spielziel und den Gottmodus.||Mit dem Gottmodus hat dein Clonk besondere Werkzeuge: Er erschafft Gegenstände, Gebäude und Tiere, malt Landschaft, setzt Markierungen und erzeugt eine ganz neue Karte. Die Knöpfe dafür sind am Rand des Bildschirms.||Möchtest du mit anderen im Sandkasten spielen, starte ihn unter Netzwerk. „Freies Spiel“ steht dort ganz oben in der Liste.
 
+[Category_Touch]
+Name=Gesten
+
+[Touch_Walk]
+Name=Laufen
+Text=Lege den Daumen auf die Laufseite und ziehe ihn zur Seite. Der Clonk läuft in diese Richtung, bis du loslässt. Ziehst du in die andere Richtung, kehrt er um.
+
+[Touch_Jump]
+Name=Springen
+Text=Ziehe auf der Laufseite nach oben, um zu springen. Ziehst du schräg nach oben, springt der Clonk in diese Richtung.||Du kannst auch den Knopf mit dem Pfeil auf der Handlungsseite antippen. So läufst du mit dem einen Daumen und springst mit dem anderen. Unter Einstellungen > Steuerung schaltest du den Knopf ein und aus.
+
+[Touch_Climb]
+Name=Klettern
+Text=Laufe gegen eine steile Wand und ziehe dann auf der Laufseite nach oben. Der Clonk klettert hinauf. Ziehst du nach unten, klettert er wieder hinab.
+
+[Touch_Interact]
+Name=Anfassen
+Text=Tippe kurz auf die Laufseite, um mit etwas in der Nähe umzugehen: eine Lore anfassen und wieder loslassen, ein Gebäude betreten oder ein schweres Fass absetzen. Eine angefasste Lore schiebst du, indem du auf der Laufseite ziehst.||Sind mehrere Dinge in der Nähe, tippe kurz, halte den Finger beim zweiten Mal gedrückt und wähle durch Ziehen aus.
+
+[Touch_PickUp]
+Name=Aufheben
+Text=Halte einen Finger ruhig auf der Laufseite. Der Clonk hebt auf, was vor ihm liegt. Liegen dort mehrere Dinge, ziehe mit gehaltenem Finger, um auszuwählen. Ziehst du nach oben, hebt er alles auf.
+
+[Touch_Use]
+Name=Benutzen
+Text=Tippe auf die Handlungsseite, um den Gegenstand in der Hand zu benutzen. Mit dem Schwert schlägt der Clonk zu, ein Brot isst er.||Welchen Gegenstand er in der Hand hat, wählst du oben im Inventar durch Antippen.
+
+[Touch_Throw]
+Name=Werfen
+Text=Wische schnell über die Handlungsseite. Der Clonk wirft den Gegenstand in seiner Hand in die Richtung, in die du wischst. Wo auf der Handlungsseite du wischst, ist egal.||Wische zügig und lass sofort los. Bleibt der Finger liegen, benutzt der Clonk den Gegenstand, statt ihn zu werfen. Beim Klettern und Schwimmen lässt er ihn nur fallen.
+
+[Touch_Drop]
+Name=Ablegen
+Text=Wische auf der Handlungsseite schnell nach unten. Der Clonk legt den Gegenstand in seiner Hand vor sich ab, statt ihn zu werfen.||Schwere Dinge wie Fässer setzt du ab, indem du auf die Laufseite tippst.
+
+[Touch_Dig]
+Name=Graben
+Text=Nimm die Schaufel in die Hand und halte einen Finger auf der Handlungsseite. Der Clonk gräbt dorthin, wo dein Finger ist. Ziehe den Finger weiter, um die Richtung zu ändern, und lass los, um aufzuhören.
+
+[Touch_Steer]
+Name=Graben lenken
+Text=Halte einen Daumen auf der Handlungsseite, damit der Clonk gräbt. Mit dem anderen Daumen gibst du auf der Laufseite die Richtung vor, wie beim Laufen. So verdeckt kein Finger die Stelle, an der du gräbst.
+
+[Touch_Aim]
+Name=Schießen
+Text=Nimm zum Beispiel den Bogen in die Hand und halte einen Finger auf der Handlungsseite. Der Clonk zielt auf die Stelle unter deinem Finger. Ziehe, bis die Richtung stimmt, und lass los, um zu schießen.
+
+[Touch_View]
+Name=Ansicht
+Text=Setze zwei Finger gleichzeitig auf. Spreize sie, um näher heranzugehen, und ziehe sie zusammen, um mehr zu sehen. Ziehst du beide in dieselbe Richtung, bewegt sich die Ansicht.
+
+[Touch_Menu]
+Name=Spielermenü
+Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts.
+
 [Category_Animals]
 Name=Bestiarium
 

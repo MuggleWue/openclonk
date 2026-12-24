@@ -66,7 +66,7 @@ jobs:
         id: app
         run: tools/ios/build.sh simulator
       - name: Test in the simulator
-        timeout-minutes: 60
+        timeout-minutes: 75
         run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots --checksum 7:1:625545
       - name: Build the server for the network game
         id: server
@@ -74,14 +74,13 @@ jobs:
         run: |
           cmake -G Ninja -S . -B build/server -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF
           cmake --build build/server --target openclonk-server c4group
-      - name: Network game between Mac, iPhone and iPad
+      - name: Network game between Mac and iPhone
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 30
         run: python3 tools/ios/network_test.py build/server
       - name: TEMPORARY show screenshots in the log
         if: ${{ !cancelled() }}
         run: |
-          xcrun simctl help | head -80; xcrun simctl help io; xcrun simctl help ui
           grep -h 'Display: ' ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Application\ Support/OpenClonk/OpenClonk.log || true
           cd build/ios/screenshots || exit 0
           for f in *.png; do

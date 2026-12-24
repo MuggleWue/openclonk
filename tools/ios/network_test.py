@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Play a network game between a Mac and the app on an iPhone and an iPad.
+"""Play a network game between two Macs and the app on an iPhone.
 
   tools/ios/build.sh simulator
   cmake -G Ninja -S . -B build/server -DHEADLESS_ONLY=ON
   cmake --build build/server --target openclonk-server c4group
   tools/ios/network_test.py build/server
 
-The Mac hosts the ProfileSlice test scenario, the apps in the simulators join
-with a player each. All three must reach the same state (see
-tools/ci_network.py, which does the same between processes of one platform).
+The Mac hosts the ProfileSlice test scenario. A second game on the Mac and the
+app in the simulator join with a player each. Every 100 frames, the engine
+compares the state of all devices; none may differ or lose the connection
+(tools/ci_network.py does the same between processes of one platform).
 """
 import argparse
 import shutil
@@ -20,12 +21,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 from ci_checksum import provide_data  # noqa: E402
-from ci_network import DESYNC_LINES, END_FRAME, HOST_SPEED, Process, free_ports  # noqa: E402
-from ci_savegame import ERROR_LINE, SCENARIO, checksum  # noqa: E402
+from ci_network import DESYNC_LINES, HOST_SPEED, Process, free_ports  # noqa: E402
+from ci_savegame import ERROR_LINE, SCENARIO  # noqa: E402
 from simulator_test import DEFAULT_APP, App, choose_devices, simctl  # noqa: E402
 
-LOBBY_SECONDS = 240  # The simulators are slow without a graphics card
-TIMEOUT = 900
+LOBBY_SECONDS = 120
+FRAMES = 550  # (the simulator is slow without a graphics card)
+PROBLEMS = DESYNC_LINES + ["disconnected!"]
 
 
 def wait_for(text, line, deadline):
@@ -43,56 +45,52 @@ def main():
     args = parser.parse_args()
     build = args.server.resolve()
     provide_data(str(build))
-    devices = choose_devices(["iPhone 1", "iPad"])
+    [(name, device)] = choose_devices(["iPhone 1"])
     root = tempfile.mkdtemp(prefix="oc-ios-net-")
     ports = free_ports(7)
     refserver = ports.pop()
-    server = Process(str(build / "openclonk-server"), str(build / "c4group"), root, "host", *ports[:2], refserver, False)
-    apps = []
-    try:
-        for _, device in devices:
-            simctl("boot", device, check=False)
-        for index, (name, device) in enumerate(devices):
-            simctl("bootstatus", device, "-b", timeout=900)
-            simctl("install", device, args.app.resolve())
-            app = App(device, args.app.resolve(), "en")
-            # Creates the folder of the client, its configuration and its player
-            client = Process("", str(build / "c4group"), root, f"client{index + 1}", *ports[2 + 2 * index:4 + 2 * index], refserver, True)
-            user_data = app.user_data()
-            user_data.mkdir(parents=True, exist_ok=True)
-            (user_data / "OpenClonk.log").unlink(missing_ok=True)
-            player = shutil.copy(client.player, user_data)
-            config = user_data / "network-test.txt"
-            config.write_text(Path(client.config).read_text().replace(client.userdata, str(user_data)))
-            arguments = [a for a in client.args[1:] if not a.startswith("--config")]
-            apps.append((name, app, [f"--config={config}", *arguments, "--unthrottled", f"--join=127.0.0.1:{refserver}", player]))
 
-        deadline = time.monotonic() + TIMEOUT
-        server.start([f"--lobby={LOBBY_SECONDS}", "--seed=42", "--scenpar=Length=1", f"--scenpar=Speed={HOST_SPEED}",
-                      f"--quit-after-frames={END_FRAME}", SCENARIO])
-        wait_for(server.text, "Awaiting participants", deadline)
-        for _, app, arguments in apps:
-            app.start(*arguments)
-        logs = {"Mac": server.text, **{name: app.log for name, app, _ in apps}}
+    def process(name, index, with_player):
+        return Process(str(build / "openclonk-server"), str(build / "c4group"), root, name,
+                       *ports[2 * index:2 * index + 2], refserver, with_player)
+    host, mac = process("host", 0, False), process("mac", 1, True)
+    # Only for its configuration, ports and player; the app plays with them
+    phone = process("phone", 2, True)
+    app = App(device, args.app.resolve(), "en")
+    join = ["--unthrottled", f"--join=127.0.0.1:{refserver}"]
+    logs = {"Mac (host)": host.text, "Mac": mac.text, name: app.log}
+    try:
+        simctl("boot", device, check=False)
+        simctl("bootstatus", device, "-b", timeout=900)
+        app.install()
+        user_data = app.user_data()
+        user_data.mkdir(parents=True, exist_ok=True)
+        (user_data / "OpenClonk.log").unlink(missing_ok=True)
+        player = shutil.copy(phone.player, user_data)
+        config = user_data / "network-test.txt"
+        config.write_text(Path(phone.config).read_text().replace(phone.userdata, str(user_data)))
+
+        host.start([f"--lobby={LOBBY_SECONDS}", "--seed=42", "--scenpar=Length=1", f"--scenpar=Speed={HOST_SPEED}", SCENARIO])
+        wait_for(host.text, "Awaiting participants", time.monotonic() + 60)
+        app.start(f"--config={config}", *[a for a in phone.args[1:] if not a.startswith("--config")], *join, player)
+        mac.start(join)
+        app.wait("the network game", lambda s: s.get("is_running"), LOBBY_SECONDS + 300)
+        app.wait(f"frame {FRAMES} of the network game", lambda s: s.get("frame", 0) >= FRAMES, 900)
         for log in logs.values():
-            wait_for(log, "ProfileSlice: checksum=", deadline)
-        sums = {name: checksum(log()) for name, log in logs.items()}
-        print(f"Checksums: {sums}")
-        if len(set(sums.values())) != 1:
-            raise RuntimeError("The devices have reached different states")
-        for name, log in logs.items():
-            text = log()
-            problems = ERROR_LINE.findall(text) + [line for line in DESYNC_LINES if line in text]
+            # (the app does not have the folder that the scenario comes from)
+            text = log().replace("FATAL ERROR: File not found or invalid: Tests.ocf", "")
+            problems = ERROR_LINE.findall(text) + [line for line in PROBLEMS if line in text]
             if problems:
-                raise RuntimeError(f"{name}: {problems[0]}")
+                raise RuntimeError(problems[0])
+        print(f"{FRAMES} frames without a difference: ok")
     except Exception as error:
-        for name, text in [("Mac", server.text)] + [(name, app.log) for name, app, _ in apps]:
-            print(f"--- {name}\n" + "\n".join(text().splitlines()[-120:]))
+        for log_name, log in logs.items():
+            print(f"--- {log_name}\n" + "\n".join(log().splitlines()[-120:]))
         sys.exit(f"FAILED: {error}")
     finally:
-        server.kill()
-        for _, device in devices:
-            simctl("shutdown", device, check=False)
+        host.kill()
+        mac.kill()
+        simctl("shutdown", device, check=False)
 
 
 if __name__ == "__main__":

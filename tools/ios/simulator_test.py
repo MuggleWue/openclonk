@@ -59,6 +59,17 @@ class App:
         self.language = language
         self.endpoint = None
 
+    def install(self):
+        # A freshly started simulator is sometimes too busy
+        for attempt in range(3):
+            try:
+                simctl("install", self.device, self.app, timeout=400)
+                return
+            except (RuntimeError, subprocess.TimeoutExpired):
+                if attempt == 2:
+                    raise
+                time.sleep(20)
+
     def user_data(self):
         return Path(simctl("get_app_container", self.device, self.bundle_id, "data").strip()) / "Library/Application Support/OpenClonk"
 
@@ -84,6 +95,11 @@ class App:
         for phase in ("down", "up"):
             self.ask("touch", phase=phase, x=round(buttons[0]["cx"] * scale), y=round(buttons[0]["cy"] * scale))
             time.sleep(0.2)
+        deadline = time.monotonic() + 60
+        while any(e["type"] == "button" and e["label"] == label for e in self.ask("gui")["elements"]):
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"Touching the button {label} did nothing")
+            time.sleep(0.5)
 
     def wait(self, description, condition, seconds):
         deadline = time.monotonic() + seconds
@@ -123,7 +139,7 @@ def test_device(name, device, app_path, language, screenshots, checksum):
 
     simctl("boot", device, check=False)
     simctl("bootstatus", device, "-b", timeout=900)
-    simctl("install", device, app_path)
+    app.install()
     try:
         user_data = app.user_data()
         user_data.mkdir(parents=True, exist_ok=True)
@@ -152,6 +168,14 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 20, 120)  # (the simulator may take seconds to draw a frame)
         screenshot("game")
         print("Game: ok", flush=True)
+        if "Duo" in name:  # TEMPORARY: can the simulator be unfolded?
+            for args in (["enumerate"], ["screenConfig", "--display=3", "power", "on"], ["screenConfig", "--display=1", "power", "off"]):
+                try:
+                    print(args, simctl("io", device, *args), flush=True)
+                except (RuntimeError, subprocess.TimeoutExpired) as error:
+                    print(args, error, flush=True)
+            time.sleep(15)
+            screenshot("unfolded")
 
         if checksum:
             seed, length, expected = checksum.split(":")

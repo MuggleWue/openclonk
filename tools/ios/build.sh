@@ -14,7 +14,7 @@
 #
 # Optional environment:
 #   OC_IOS_TEAM         Team ID of your Apple developer account, for signing
-#   OC_IOS_BUNDLE_ID    identifier of the app (default: org.openclonk.app)
+#   OC_IOS_BUNDLE_ID    identifier of the app (default: io.github.mugglewue.openclonk)
 #   OC_IOS_BUILD_NUMBER TestFlight needs a new one for each upload of a version
 #                       (default: the version)
 #   OC_IOS_ARCH, OC_IOS_DEPLOYMENT_TARGET: see build_dependencies.sh
@@ -71,7 +71,7 @@ cmake -G Xcode -S "$ROOT" -B "$OUT/$PLATFORM" \
 	-DCMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION=NO \
 	-DIMPORT_NATIVE_TOOLS="$OUT/host-tools/NativeToolsExport.cmake" \
 	-DOC_IOS_GAME_DATA="$OUT/data/game" \
-	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-org.openclonk.app}" \
+	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-io.github.mugglewue.openclonk}" \
 	-DOC_IOS_BUILD_NUMBER="${OC_IOS_BUILD_NUMBER:-}" \
 	"${SIGNING[@]}"
 if [ -n "$PROJECT_ONLY" ]; then

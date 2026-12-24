@@ -29,7 +29,7 @@ iOS only starts signed apps. There are three ways:
 
 - **Free Apple account and a Mac:** open the project in Xcode, choose your account under
   Signing & Capabilities and run it on the connected device. If the identifier
-  `org.openclonk.app` is taken, set another one with `OC_IOS_BUNDLE_ID`. The app stops
+  `io.github.mugglewue.openclonk` is taken, set another one with `OC_IOS_BUNDLE_ID`. The app stops
   working after 7 days and has to be installed again; players and saved games stay.
 - **Apple Developer Program (paid):** GitHub signs each new version and sends it to TestFlight,
   see below. No Mac is needed.
@@ -45,7 +45,7 @@ signs and sends it. Apple keeps the certificate, so there is none to store or re
 
 Set up once:
 
-1. Create the identifier `org.openclonk.app` in the developer account and an app with it in
+1. Create the identifier `io.github.mugglewue.openclonk` in the developer account and an app with it in
    App Store Connect. Another identifier goes into `OC_IOS_BUNDLE_ID`.
 2. Create a team key for the App Store Connect API with the role **Admin**; other roles may not sign.
 3. In the settings of the repository, create the environment `Apple Dev`, allow only the branch

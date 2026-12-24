@@ -15,7 +15,7 @@
 # The app bundle for iPhone and iPad. tools/ios/build.sh runs CMake with the
 # right options; see docs/ios/README.md.
 ############################################################################
-set(OC_IOS_BUNDLE_ID "org.openclonk.app" CACHE STRING "Identifier of the app; has to be unique when signing with your own Apple ID")
+set(OC_IOS_BUNDLE_ID "io.github.mugglewue.openclonk" CACHE STRING "Identifier of the app; has to be unique when signing with your own Apple ID")
 set(OC_IOS_BUILD_NUMBER "" CACHE STRING "Tells uploads of the same version apart; default: the version")
 set(OC_IOS_GAME_DATA "" CACHE PATH "Folder with the packed game data (tools/android/pack_game_data.py --directory)")
 

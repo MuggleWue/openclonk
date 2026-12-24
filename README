@@ -134,7 +134,9 @@ Two or more devices in the same Wi-Fi or local network can play together, also
 without internet: one player chooses Network > New Wi-Fi game, the others see
 the game at the top of the list under Network and join it. All devices need the
 same version of OpenClonk; games of other versions are listed, but cannot be
-joined. If no game is found, check that the devices are not in a guest network
+joined. Only the version number counts: Android, iPhone, iPad, SailfishOS and
+computers can play together, also if their builds were made from different
+commits. The network log notes such builds. If no game is found, check that the devices are not in a guest network
 and that a firewall does not block UDP port 11114 (search) and the ports 11111
 to 11113 (game). The ports can be changed in Settings > Network. iPhone and iPad
 ask once whether OpenClonk may find devices on the local network; this can be

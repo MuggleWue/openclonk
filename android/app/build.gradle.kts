@@ -153,8 +153,8 @@ android {
         applicationId = "org.openclonk.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 31
-        versionName = "9.0.30"
+        versionCode = 32
+        versionName = "9.0.31"
 
         externalNativeBuild {
             cmake {

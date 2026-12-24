@@ -257,20 +257,10 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 	}
 	// Get host core
 	const C4ClientCore &HostCore = Ref.Parameters.Clients.getHost()->getCore();
-	// host core revision check
+	// Builds of the same release play together, whatever platform and commit they were made
+	// from. The revision is only noted to help find the reason if a game runs out of sync.
 	if (!SEqualNoCase(HostCore.getRevision(), C4Application::Instance().GetRevision()))
-	{
-		std::string msg = FormatString(LoadResStr("IDS_NET_ERR_VERSIONMISMATCH"), HostCore.getRevision(), C4Application::Instance().GetRevision());
-		if (!C4Application::Instance().isEditor)
-		{
-			if (!C4Application::Instance().pGUI->ShowMessageModal(msg.c_str(), "[!]Network warning", C4GUI::MessageDialog::btnOKAbort, C4GUI::Ico_Notify, nullptr /* do not allow to skip this message! */))
-				return IR_Fatal;
-		}
-		else
-		{
-			Log(msg.c_str());
-		}
-	}
+		NetLog.Note("The host has the same version from another build (%s, this device has %s)", HostCore.getRevision(), C4Application::Instance().GetRevision());
 	// repeat if wrong password
 	fWrongPassword = Ref.isPasswordNeeded();
 	NetpuncherGameID = Ref.getNetpuncherGameID();
@@ -1430,12 +1420,9 @@ bool C4Network2::Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, std::s
 	// get client, set status
 	C4Network2Client *pClient = Clients.GetClient(CCore);
 	if (pClient) pClient->SetStatus(NCS_Joining);
-	// warn if client revision doesn't match our host revision
+	// the client has checked the release before joining (see InitClient); only note another build
 	if (!SEqualNoCase(CCore.getRevision(), C4Application::Instance().GetRevision()))
-	{
-		NetLog.Problem("%s has another engine revision (%s): the game may run out of sync", CCore.getName(), CCore.getRevision());
-		LogF("[!]WARNING! Client %s engine revision (%s) differs from local revision (%s). Client might run out of sync.", CCore.getName(), CCore.getRevision(), C4Application::Instance().GetRevision());
-	}
+		NetLog.Note("%s has another build (%s, this device has %s)", CCore.getName(), CCore.getRevision(), C4Application::Instance().GetRevision());
 	// ok, client joined.
 	return true;
 	// Note that the connection isn't fully accepted at this point and won't be

@@ -100,6 +100,13 @@ for file in game/System.ocg game/Music.ocg de.lproj/InfoPlist.strings Frameworks
 		exit 1
 	fi
 done
+# App Store Connect refuses apps with these classes if Info.plist does not say what they are for
+for binary in "$APP/OpenClonk" "$APP/Frameworks/OpenALSoft.framework/OpenALSoft"; do
+	if nm -u "$binary" | grep -E '_OBJC_CLASS_\$_(AVCapture|CBCentralManager|CBPeripheralManager|CLLocationManager|CMMotionManager|PHPhotoLibrary)'; then
+		echo "$binary uses protected functions of the system" >&2
+		exit 1
+	fi
+done
 if [ "$PLATFORM" = device ]; then
 	rm -rf "$OUT/ipa" "$OUT/OpenClonk.ipa"
 	mkdir -p "$OUT/ipa/Payload"

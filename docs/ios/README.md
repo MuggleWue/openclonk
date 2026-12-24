@@ -56,6 +56,11 @@ Without the secrets, the workflow ends with a warning and sends nothing. After a
 Connect needs some minutes and asks about encryption; then testers get the version in the
 TestFlight app. A version there lasts 90 days.
 
+Apple refuses apps that contain code for the camera, Bluetooth and similar without a reason in
+`Info.plist`, even if it is never used. SDL is therefore built without camera, HIDAPI (Bluetooth) and
+sensors; game controllers work through Apple's GameController. `tools/ios/build.sh` stops if such
+code comes back.
+
 ## Testing
 
 ```sh

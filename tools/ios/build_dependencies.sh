@@ -137,7 +137,10 @@ build curl "$CURL_VERSION" -DBUILD_STATIC_LIBS=ON -DBUILD_CURL_EXE=OFF -DBUILD_L
 	-DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_NGHTTP2=OFF -DUSE_LIBIDN2=OFF
 
 fetch sdl3 "$SDL3_SHA256" "$SDL3_URL"
-build sdl3 "$SDL3_VERSION" -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+# Apple wants an explanation for each access to the camera, Bluetooth (part of HIDAPI) and
+# motion sensors that an app contains, even if it is not used. Game controllers work without.
+build sdl3 "$SDL3_VERSION" -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+	-DSDL_CAMERA=OFF -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF
 
 fetch ogg "$OGG_SHA256" "$OGG_URL" "$OGG_URL_FALLBACK"
 build ogg "$OGG_VERSION" -DINSTALL_DOCS=OFF

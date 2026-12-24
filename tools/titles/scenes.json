@@ -1,0 +1,46 @@
+{
+	"Tutorials.ocf": [
+		"var c = PutProp(Clonk, nil, 206, 288, 12500, 50); c->Pose('SpearAimArms', 1000, 10); c->Hold(Shovel, 'pos_hand2', Trans_Mul(Trans_Rotate(20, 0, 1, 0), Trans_Rotate(60, 0, 0, 1)));"
+	],
+	"Missions.ocf": [
+		"PutProp(Lorry, nil, 274, 205, 8200, 20, nil, -10);",
+		"var c = PutProp(Clonk, nil, 107, 274, 10800, 70); c->Pose('SpearAimArms', 1000, 10); c->Hold(Pickaxe, 'pos_hand2', Trans_Rotate(-60, 0, 1, 0));"
+	],
+	"Worlds.ocf": [
+		"PutProp(Windmill, nil, 215, 268, 2400, 30);",
+		"PutProp(ToolsWorkshop, nil, 110, 272, 3300, 30);",
+		"PutProp(Clonk, 'Farmer', 320, 280, 6200, 100)->Hold(Shovel, 'pos_back1');"
+	],
+	"Parkour.ocf": [
+		"var c = PutProp(Clonk, 'Steampunk', 115, 235, 10000, 65, RGB(20, 40, 235)); c->Pose('Jump.L', 1500, 5);",
+		"c = PutProp(Clonk, nil, 290, 275, 7000, 70, RGB(190, 20, 25)); c->Pose('Jump.L', 900, 5);"
+	],
+	"Defense.ocf": [
+		"PutProp(DefenseBoomAttack, nil, 165, 170, 6200, 0, nil, 20, -125);",
+		"PutFire(218, 132, 55, 130, 40);"
+	],
+	"Arena.ocf": [
+		"var c = PutProp(Clonk, 'Farmer', 110, 262, 9500, 130, RGB(200, 20, 25)); c->Pose('SwordJump2.R', 700, 5); c->Hold(Sword, 'pos_hand2'); c->Hold(Shield, 'pos_hand1');",
+		"c = PutProp(Clonk, 'Alchemist', 305, 275, 9000, 35, RGB(20, 40, 235)); c->Pose('SwordSlash1.R', 1000, 5); c->Hold(Sword, 'pos_hand2'); c->Hold(Shield, 'pos_hand1');"
+	],
+	"Tutorials.ocf/Tutorial01.ocs": [
+		"PutProp(Clonk, nil, 205, 262, 11500, 30)->Pose('Run', 300, 5);"
+	],
+	"Tutorials.ocf/Tutorial02.ocs": [
+		"PutProp(Clonk, 'Farmer', 100, 275, 11200, 85)->Hold(Shovel, 'pos_back1');",
+		"PutProp(Clonk, 'Alchemist', 290, 280, 11200, 60)->Hold(Shovel, 'pos_back1');"
+	],
+	"Tutorials.ocf/Tutorial03.ocs": [
+		"PutProp(Foundry, nil, 290, 262, 4500, 30);",
+		"var c = PutProp(Clonk, nil, 97, 285, 8000, 50); c->Pose('SpearAimArms', 1000, 10); c->Hold(Shovel, 'pos_hand2', Trans_Mul(Trans_Rotate(60, 0, 0, 1), Trans_Rotate(20, 0, 1, 0)));"
+	],
+	"Tutorials.ocf/Tutorial05.ocs": [
+		"var c = PutProp(Clonk, nil, 210, 280, 12000, 60, RGB(45, 110, 40)); c->Pose('SwordSlash1.R', 700, 5); c->Hold(Sword, 'pos_hand2');"
+	],
+	"Tutorials.ocf/Tutorial07.ocs": [
+		"PutProp(Airship, nil, 190, 270, 3900, 40, nil, -15);"
+	],
+	"Tutorials.ocf/Tutorial08.ocs": [
+		"PutProp(Pump, nil, 190, 265, 6000, 50);"
+	]
+}

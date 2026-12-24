@@ -48,7 +48,7 @@ US:Attack of the Killer Wipfs</code>
       </dd>
       <dt id="Title"><img height="16" src="../../images/icon_image.png" width="16"/>Title.png</dt>
       <dd>
-        <text>The title picture of the scenario in png format. Size: 200x150 pixel.</text>
+        <text>The title picture of the scenario in png format. Recommended size: 1024x768 pixels (4:3), as smaller pictures look blurry on tablets.</text>
       </dd>
       <dt id="Icon"><img height="16" src="../../images/icon_image.png" width="16"/>Icon.png</dt>
       <dd>

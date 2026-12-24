@@ -1,0 +1,11 @@
+[Head]
+Title=Title pictures
+Version=8
+NoInitialize=true
+
+[Landscape]
+MapWidth=40,0,40,10000
+MapHeight=30,0,30,10000
+MapZoom=10
+
+[Player1]

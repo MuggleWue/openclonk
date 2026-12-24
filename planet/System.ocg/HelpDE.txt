@@ -49,7 +49,7 @@ Text=Clonks klettern an steilen Wänden hoch und hangeln sich unter Decken entla
 
 [Basics_Sandbox]
 Name=Freies Spiel (Sandkasten)
-Text=Im Sandkasten spielst du frei, ganz ohne Aufgabe. Du findest ihn auf der Startseite unter „Freies Spiel“. Vor dem Start wählst du Form und Größe der Karte, die Landschaft, ein Spielziel und den Gottmodus.||Mit dem Gottmodus hat dein Clonk besondere Werkzeuge: Er erschafft Gegenstände, Gebäude und Tiere, malt Landschaft, setzt Markierungen und erzeugt eine ganz neue Karte. Die Knöpfe dafür sind am Rand des Bildschirms.||Möchtest du mit anderen im Sandkasten spielen, starte ihn unter Netzwerk. Er liegt dort bei den Lernrunden.
+Text=Im Sandkasten spielst du frei, ganz ohne Aufgabe. Du findest ihn auf der Startseite unter „Freies Spiel“. Vor dem Start wählst du Form und Größe der Karte, die Landschaft, ein Spielziel und den Gottmodus.||Mit dem Gottmodus hat dein Clonk besondere Werkzeuge: Er erschafft Gegenstände, Gebäude und Tiere, malt Landschaft, setzt Markierungen und erzeugt eine ganz neue Karte. Die Knöpfe dafür sind am Rand des Bildschirms.||Möchtest du mit anderen im Sandkasten spielen, starte ihn unter Netzwerk. „Freies Spiel“ steht dort ganz oben in der Liste.
 
 [Category_Animals]
 Name=Bestiarium

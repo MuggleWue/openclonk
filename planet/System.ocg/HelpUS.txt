@@ -5,7 +5,7 @@ Name=Basics
 
 [Basics_Controls]
 Name=Controls
-Text=You control a Clonk. It can walk, jump, climb, swim and dig. It carries items in its hands and in its backpack.||Using always means that the Clonk does something with the item in its hand. It digs with a shovel, shoots with a bow and eats a loaf of bread.
+Text=You control a Clonk. It can walk, jump, climb, swim and dig. It carries items in its hands and in its backpack.||Using always means that the Clonk does something with the item in its hand. It digs with a shovel, shoots with a bow and eats a loaf of bread.||With touch controls, you practise all gestures under Learn in the tutorial "Practise Touch Controls". You win it by throwing three gold nuggets into the lorry at the end.
 
 [Basics_Health]
 Name=Health and breath

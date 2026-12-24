@@ -5,7 +5,7 @@ Name=Grundlagen
 
 [Basics_Controls]
 Name=Steuerung
-Text=Du steuerst einen Clonk. Er kann laufen, springen, klettern, schwimmen und graben. In seinen Händen und im Rucksack trägt er Gegenstände.||Benutzen bedeutet immer: Der Clonk tut etwas mit dem Gegenstand in seiner Hand. Mit einer Schaufel gräbt er, mit einem Bogen schießt er und ein Brot isst er.
+Text=Du steuerst einen Clonk. Er kann laufen, springen, klettern, schwimmen und graben. In seinen Händen und im Rucksack trägt er Gegenstände.||Benutzen bedeutet immer: Der Clonk tut etwas mit dem Gegenstand in seiner Hand. Mit einer Schaufel gräbt er, mit einem Bogen schießt er und ein Brot isst er.||Mit Touch-Steuerung übst du alle Gesten unter Lernen in der Lernrunde „Touch-Steuerung üben“. Du gewinnst sie, wenn du am Ende drei Goldklumpen in die Lore wirfst.
 
 [Basics_Health]
 Name=Leben und Atem

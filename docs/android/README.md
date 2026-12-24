@@ -71,7 +71,8 @@ Two quick taps on the same list entry open it like a double click: a folder or
 scenario in the game selection, a network game, a player or a mod.
 A tap beside a menu closes it. The player menu also contains the scoreboard, chat,
 connections and pause; a touch continues a paused game.
-`Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step.
+`Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step. It is won by
+throwing three gold nuggets into the lorry at the end.
 The other tutorials pass a second text for touch to `AddGuideMessage`, in which
 `#move#` and `#act#` stand for the two sides.
 `GetPlayerControlAssignment` returns the names of the gestures instead of keys,

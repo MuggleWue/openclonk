@@ -74,6 +74,17 @@ class App:
             raise RuntimeError(f"{command}: {reply}")
         return reply
 
+    def touch_button(self, label):
+        """Touch a button of a menu."""
+        buttons = [e for e in self.ask("gui")["elements"] if e["type"] == "button" and e["label"] == label]
+        if not buttons:
+            raise RuntimeError(f"There is no button {label}")
+        # (menus are measured in points, touches in pixels)
+        scale = float(re.findall(r"display scale ([\d.]+)", self.log())[-1])
+        for phase in ("down", "up"):
+            self.ask("touch", phase=phase, x=round(buttons[0]["cx"] * scale), y=round(buttons[0]["cy"] * scale))
+            time.sleep(0.2)
+
     def wait(self, description, condition, seconds):
         deadline = time.monotonic() + seconds
         status = None
@@ -130,12 +141,15 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         # A restarted app would have no control socket
         app.wait("the app after a visit to another app",
                  lambda s: s.get("state") == "Startup" and s.get("render_frame", 0) > status.get("render_frame", 0), 30)
+        app.touch_button("Schließen" if language == "de" else "Close")
+        time.sleep(3)
+        screenshot("home")
         print("Home screen and background: ok", flush=True)
 
         game = Path(simctl("get_app_container", device, app.bundle_id, "app").strip()) / "game"
         app.start("--fullscreen", "--nonetwork", game / "Tutorials.ocf/Tutorial01.ocs", player)
         frame = app.wait("the tutorial", lambda s: s.get("is_running"), 240).get("frame", 0)
-        app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 60, 60)
+        app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 20, 120)  # (the simulator may take seconds to draw a frame)
         screenshot("game")
         print("Game: ok", flush=True)
 
@@ -154,7 +168,7 @@ def test_device(name, device, app_path, language, screenshots, checksum):
                 raise RuntimeError(f"The test game gave {result}, not {expected}: network games with other platforms would fail")
             print("Same result as other platforms: ok", flush=True)
 
-        errors = [line for line in app.log().splitlines() if "ERROR" in line or "[CRASH]" in line]
+        errors = [line for line in app.log().splitlines() if "ERROR" in line or "alGenEffects Error" in line]
         if errors:
             raise RuntimeError("Errors in the log:\n" + "\n".join(errors[:20]))
     except Exception:

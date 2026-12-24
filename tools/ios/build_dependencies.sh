@@ -146,6 +146,10 @@ fetch vorbis "$VORBIS_SHA256" "$VORBIS_URL" "$VORBIS_URL_FALLBACK"
 build vorbis "$VORBIS_VERSION"
 
 fetch openal "$OPENAL_SHA256" "$OPENAL_URL"
+# Apple's operator new fails for alignments smaller than a pointer, which
+# OpenAL Soft asks for when it creates sound effects such as echo.
+sed -i.orig 's/AlignVal = std::align_val_t{Alignment};/AlignVal = std::align_val_t{std::max(Alignment, sizeof(void*))};/' "$SRC/common/almalloc.h"
+grep -q 'max(Alignment, sizeof(void\*))' "$SRC/common/almalloc.h"
 # (Its check for blocking calls in the audio thread fails with Xcode 26.)
 build openal "$OPENAL_VERSION" -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DHAVE_WFUNCTION_EFFECTS=OFF \
 	-DLIBTYPE=SHARED -DALSOFT_REQUIRE_COREAUDIO=ON -DALSOFT_BACKEND_WAVE=OFF \

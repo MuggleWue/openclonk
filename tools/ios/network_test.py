@@ -24,8 +24,8 @@ from ci_network import DESYNC_LINES, END_FRAME, HOST_SPEED, Process, free_ports 
 from ci_savegame import ERROR_LINE, SCENARIO, checksum  # noqa: E402
 from simulator_test import DEFAULT_APP, App, choose_devices, simctl  # noqa: E402
 
-LOBBY_SECONDS = 60
-TIMEOUT = 420
+LOBBY_SECONDS = 240  # The simulators are slow without a graphics card
+TIMEOUT = 900
 
 
 def wait_for(text, line, deadline):
@@ -60,6 +60,7 @@ def main():
             client = Process("", str(build / "c4group"), root, f"client{index + 1}", *ports[2 + 2 * index:4 + 2 * index], refserver, True)
             user_data = app.user_data()
             user_data.mkdir(parents=True, exist_ok=True)
+            (user_data / "OpenClonk.log").unlink(missing_ok=True)
             player = shutil.copy(client.player, user_data)
             config = user_data / "network-test.txt"
             config.write_text(Path(client.config).read_text().replace(client.userdata, str(user_data)))

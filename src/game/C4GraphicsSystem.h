@@ -70,6 +70,7 @@ public:
 	bool DoSaveScreenshot(bool save_all, const char *filename, float zoom_factor_all);
 	inline void InvalidateBg() { iRedrawBackground=2; }
 	inline void OverwriteBg() { InvalidateBg(); }
+	C4PerformanceMonitor PerformanceMonitor;
 
 private:
 	std::string FlashMessageText;
@@ -83,7 +84,6 @@ private:
 
 	C4TimeMilliseconds lastFrame;
 	float RenderAlpha{1.0f};
-	C4PerformanceMonitor PerformanceMonitor;
 	int32_t RenderFPS{0};
 	int32_t cRenderFPS{0};
 	bool bDidDrawLastFrame{false};

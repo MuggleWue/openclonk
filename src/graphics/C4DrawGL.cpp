@@ -148,6 +148,33 @@ void CStdGL::FillBG(uint32_t dwClr)
 	pCurrCtx->DepthSliceIndex = 0;
 }
 
+const C4PictureBuffer *CStdGL::LeavePicture(GLint framebuffer)
+{
+	if (!pCurrCtx || !framebuffer || pCurrCtx->Picture.GetFramebuffer() != static_cast<GLuint>(framebuffer)) return nullptr;
+	// Otherwise the graphics chips of phones write the depth of the whole screen to the memory and read it again.
+	if (IsGLES)
+	{
+		const GLenum attachment = GL_DEPTH_ATTACHMENT;
+		glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &attachment);
+	}
+	pCurrCtx->DepthBufferNeedsClear = true;
+	return &pCurrCtx->Picture;
+}
+
+void CStdGL::ReleaseScreenTextures()
+{
+	if (!pCurrCtx) return;
+	FlushSprites();
+	Glass.ReleaseTextures();
+	pCurrCtx->Picture.Clear();
+	ScreenTexturesReleased = true;
+}
+
+void CStdGL::RestoreScreenTextures()
+{
+	if (std::exchange(ScreenTexturesReleased, false) && pMainCtx) pMainCtx->Select();
+}
+
 bool CStdGL::UpdateClipper()
 {
 	// no render target? do nothing

@@ -160,7 +160,9 @@ latest part is displayed; the saved file is complete.
 - `C4PerformanceMonitor` writes `[FPS]` entries when the frame rate falls below
   60 % of the usual rate or a frame takes 250 ms or longer, and a `[PERF]` summary every
   minute: average and lowest FPS, frame time percentiles, processor use, memory
-  and number of objects.
+  and number of objects. A second line, `time per frame`, says what the main
+  thread was busy with. A long `output` means that it waited for the graphics
+  chip. Time in the background or with the game paused does not count.
 - During the game, log lines are not shown at the left of the screen unless
   `ShowLog` is set (**Settings > Graphics**, or Options > Display in the player
   menu). Lines logged while a `C4LogOnScreen` exists are always shown: chat and

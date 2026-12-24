@@ -104,6 +104,7 @@ void C4GraphicsSystem::FinishDrawing()
 {
 	if (!C4Application::Instance().isEditor)
 	{
+		C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::Output);
 		C4Application::Instance().FullScreen.pSurface->PageFlip();
 	}
 	lastFrame = C4TimeMilliseconds::Now();
@@ -115,6 +116,8 @@ void C4GraphicsSystem::FinishDrawing()
 void C4GraphicsSystem::OnSec1Timer()
 {
 	PerformanceMonitor.OnSec1Timer();
+	// Only a few textures are changed during the game. Reading them again is rarely needed.
+	C4Application::Instance().TexMgr.ReleaseShadows(10000);
 	RenderFPS = cRenderFPS;
 	cRenderFPS = 0;
 }
@@ -149,6 +152,7 @@ void C4GraphicsSystem::Execute()
 	{
 		return;
 	}
+	C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::Interface);
 	C4Shader::UpdateFrameTime();
 	C4Application::Instance().pDraw->BeginGlassFrame();
 

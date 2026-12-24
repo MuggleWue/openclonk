@@ -36,6 +36,7 @@
 #include "game/C4GraphicsSystem.h"
 #include "game/C4Viewport.h"
 #include "graphics/C4Draw.h"
+#include "graphics/C4DrawGL.h"
 #include "graphics/C4GraphicsResource.h"
 #include "graphics/C4Surface.h"
 #include "graphics/StdPNG.h"
@@ -933,7 +934,10 @@ bool C4Application::GameTick()
 	case C4AS_Game:
 		// Game
 		if (C4Game::Active().IsRunning)
+		{
+			C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::Simulation);
 			sim_advanced = C4Game::Active().Execute();
+		}
 		C4DebugControl::Get().OnAfterGameTick();
 		if (C4Game::Active().IsRunning)
 			ProcessGameFrameDebugActions();
@@ -1446,6 +1450,16 @@ void C4Application::OnDisplayChanged()
 	UpdateUIScale(pWindow->pSurface->Wdt, pWindow->pSurface->Hgt);
 	if (UIScale != fPreviousUIScale || HUDScale != fPreviousHUDScale || !(SafeInsets == PreviousInsets))
 		OnResolutionChanged(pWindow->pSurface->Wdt, pWindow->pSurface->Hgt);
+}
+
+void C4Application::FreeMemory(bool is_in_background)
+{
+#ifndef USE_CONSOLE
+	const size_t textures = TexMgr.ReleaseShadows(0);
+	C4MaterialTextureCache::FreeMemory();
+	if (is_in_background && pGL) pGL->ReleaseScreenTextures();
+	LogSilentF("Released memory: %d MiB of textures", int(textures / (1024 * 1024)));
+#endif
 }
 
 void C4Application::UpdateLayout()

@@ -24,6 +24,7 @@
 
 #include "C4Version.h"
 #include "game/C4Application.h"
+#include "game/C4GraphicsSystem.h"
 #include "graphics/C4DrawGL.h"
 #include "gui/C4Gui.h"
 #include "gui/C4MouseControl.h"
@@ -39,6 +40,7 @@
 #include "platform/C4AppIOS.h"
 #endif
 
+#include <atomic>
 #include <utility>
 
 #ifndef __APPLE__
@@ -127,6 +129,7 @@ static void UpdateSoundPaused()
 // there is no time later: Android stops the main thread as soon as the app is in the
 // background, and iOS suspends the app. OpenAL would keep playing in its own thread.
 static bool returned_from_background = false; // for FlushMessages
+static std::atomic<bool> memory_is_low{false}; // also for FlushMessages
 
 static bool SDLCALL WatchBackground(void *, SDL_Event *event)
 {
@@ -135,8 +138,12 @@ static bool SDLCALL WatchBackground(void *, SDL_Event *event)
 		if (in_background) return true;
 		in_background = true;
 #ifdef OC_PLATFORM_IOS
-		// Nothing may be left to draw, see FlushMessages.
-		if (SDL_GL_GetCurrentContext()) glFinish();
+		// Nothing may be left to draw, see FlushMessages. The system ends the largest apps first.
+		if (SDL_GL_GetCurrentContext())
+		{
+			C4Application::Instance().FreeMemory(true);
+			glFinish();
+		}
 #endif
 		UpdateSoundPaused();
 		C4Application::Instance().TouchGestures.CancelAll();
@@ -155,7 +162,10 @@ static bool SDLCALL WatchBackground(void *, SDL_Event *event)
 		LogSilent(LogAppResumed);
 	}
 	else if (event->type == SDL_EVENT_LOW_MEMORY)
+	{
 		LogSilent("WARNING: the system is low on memory");
+		memory_is_low = true;
+	}
 	return true;
 }
 
@@ -364,9 +374,12 @@ bool C4AbstractApp::FlushMessages()
 	if (returned_from_background)
 	{
 		returned_from_background = false;
+		if (C4Application::Instance().pGL) C4Application::Instance().pGL->RestoreScreenTextures();
+		C4Application::Instance().GraphicsSystem.PerformanceMonitor.OnReturn();
 		// The device may have been folded or unfolded in the meantime.
 		C4Application::Instance().OnDisplayChanged();
 	}
+	if (memory_is_low.exchange(false)) C4Application::Instance().FreeMemory(false);
 	if (C4Game::HasActive()) C4Game::Active().MultiMouse.Poll();
 	return true;
 }

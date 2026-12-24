@@ -1179,6 +1179,14 @@ void C4MaterialTextureCache::ClearSurfaces()
 		kv.second.Surface.reset();
 }
 
+void C4MaterialTextureCache::FreeMemory()
+{
+	auto &st = GetMatTexCache();
+	std::lock_guard<std::mutex> lk(st.mtx);
+	st.entries.clear();
+	st.completed_dirs.clear();
+}
+
 void C4MaterialTextureCache::Shutdown()
 {
 	auto &st = GetMatTexCache();

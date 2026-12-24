@@ -149,6 +149,7 @@ public:
 	// Borders in screen pixels that notches or system bars may cover. Backgrounds and the game are
 	// drawn there, but no controls or texts. Always empty without touch control.
 	const C4SafeInsets &GetSafeInsets() const { return SafeInsets; }
+	void FreeMemory(bool is_in_background); // on mobile systems, which end large apps
 	void OnDisplayChanged(); // the safe area or the density may have changed, but not necessarily the size
 	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
 	void OnKeyboardLayoutChanged() override;

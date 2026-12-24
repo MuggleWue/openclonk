@@ -18,6 +18,7 @@
 #ifndef INC_StdSurface2
 #define INC_StdSurface2
 
+#include "platform/C4TimeMilliseconds.h"
 #include "lib/C4Rect.h"
 #include "lib/StdBuf.h"
 #include <memory>
@@ -184,7 +185,11 @@ public:
 private:
 	// CPU shadow buffer used on GLES, where glGetTexImage is unavailable.
 	// C4TexRef pixels use the engine's packed ARGB representation.
+	// It is released when it was not used for a while; Lock then reads the texture.
 	std::unique_ptr<unsigned char[]> pixelShadow;
+	bool shadowReleased{false};
+	C4TimeMilliseconds shadowTime; // of the last use
+	void ReadTexture(unsigned char *pixels) const;
 	void CreateTexture(const void *initial_pixels = nullptr);
 	friend class C4TexMgr;
 };
@@ -231,6 +236,7 @@ public:
 	static bool TryGet(const std::string &key, C4CachedMaterialTexture &rOut);
 	static void Store(const std::string &key, C4CachedMaterialTexture entry);
 	static void ClearSurfaces();
+	static void FreeMemory(); // the next round loads the files again
 	static void Shutdown();
 };
 
@@ -277,6 +283,10 @@ public:
 
 	void IntLock();   // do an internal lock
 	void IntUnlock(); // undo internal lock
+
+	// Releases the copies of textures in the main memory that were not used for the given time.
+	// Returns the size in bytes.
+	size_t ReleaseShadows(uint32_t idle_milliseconds);
 };
 
 #endif

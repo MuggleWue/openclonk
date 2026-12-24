@@ -454,6 +454,8 @@ set(OC_GUI_SOURCES
 	src/graphics/C4DrawGL.h
 	src/graphics/C4Glass.cpp
 	src/graphics/C4Glass.h
+	src/graphics/C4PictureBuffer.cpp
+	src/graphics/C4PictureBuffer.h
 	src/graphics/C4DrawMeshGL.cpp
 	src/landscape/fow/C4FoWBeam.cpp
 	src/landscape/fow/C4FoWBeam.h

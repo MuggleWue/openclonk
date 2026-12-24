@@ -89,6 +89,8 @@ the local network. The iPhone Duo stays closed there: a script cannot unfold it.
 | Background | iOS ends apps that draw in the background, so the engine stops until the app is back |
 | Sound | OpenAL Soft as a framework inside the app (its license, the LGPL, asks for it to be replaceable); follows the silent mode and pauses during calls |
 | Player picture | `src/platform/C4ImagePickerIOS.mm`, without a permission |
+| Output | The engine draws into a texture (`C4PictureBuffer`) and that one on the screen, so glass surfaces can read what is behind them on the graphics chip. Copying from the window made Apple's driver pass every pixel through the processor. For tests on a PC: `OPENCLONK_PICTURE_BUFFER=1` |
+| Memory | On a low-memory warning and in the background the app frees copies of textures and buffers that can be made again (`C4Application::FreeMemory`), as iOS ends the largest apps first |
 | Exit | iOS apps do not quit themselves, so the home screen has no Exit |
 
 ## Games in the same Wi-Fi

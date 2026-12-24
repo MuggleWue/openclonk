@@ -409,6 +409,7 @@ void C4Viewport::Draw(C4TargetFacet &cgo0, bool draw_game, bool draw_overlay)
 
 void C4Viewport::DrawWorld(C4TargetFacet &cgo, bool draw_game, C4ViewProjection *mapping)
 {
+	C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::World);
 	// Preserve plane order across images. Sky, light map, terrain and the
 	// screen-space overlay each have a single pass for the whole viewport.
 	const auto &land = C4Landscape::Active();
@@ -444,6 +445,7 @@ void C4Viewport::DrawWorld(C4TargetFacet &cgo, bool draw_game, C4ViewProjection 
 		// Update FoW
 		if (FoW)
 		{
+			C4PerformanceMonitor::Timer light_timer(C4PerformanceMonitor::Light);
 			// Viewport region in landscape coordinates
 			const FLOAT_RECT vpRect = { cgo.TargetX, cgo.TargetX + cgo.Wdt, cgo.TargetY, cgo.TargetY + cgo.Hgt };
 			// Region in which the light is calculated

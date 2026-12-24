@@ -80,6 +80,34 @@ void CStdGLCtx::DeleteFramebuffers()
 	ProjectionFrameBuf = 0;
 }
 
+bool CStdGLCtx::BindPicture()
+{
+#if !defined(OC_PLATFORM_IOS) && !defined(OC_PLATFORM_SAILFISH)
+	// For tests on a desktop
+	static const char *const wanted = std::getenv("OPENCLONK_PICTURE_BUFFER");
+	if (!wanted || std::strcmp(wanted, "1")) return false;
+#endif
+	C4Rect size;
+	return pWindow && pWindow->GetSize(&size) && Picture.Bind(size.Wdt, size.Hgt);
+}
+
+void CStdGLCtx::PresentPicture()
+{
+	if (!pWindow || !Picture.GetFramebuffer()) return;
+	C4PictureBuffer::Placement placement;
+	GLuint window_framebuffer = 0;
+	int width = 0, height = 0;
+#ifdef OC_PLATFORM_SAILFISH
+	placement = C4Sailfish::PlacePicture(width, height);
+#else
+	SDL_GetWindowSizeInPixels(pWindow->window, &width, &height);
+#endif
+#ifdef OC_PLATFORM_IOS
+	window_framebuffer = static_cast<GLuint>(SDL_GetNumberProperty(SDL_GetWindowProperties(pWindow->window), SDL_PROP_WINDOW_UIKIT_OPENGL_FRAMEBUFFER_NUMBER, 0));
+#endif
+	Picture.Present(window_framebuffer, width, height, placement);
+}
+
 void CStdGLCtx::UseProgram(GLuint prog)
 {
 	if (CurrentProgram != prog)
@@ -103,9 +131,7 @@ CStdGLCtx::CStdGLCtx(): pWindow(0), this_context(contexts.end()) { ctx = nullptr
 void CStdGLCtx::Clear(bool multisample_change)
 {
 	DeleteFramebuffers();
-#ifdef OC_PLATFORM_SAILFISH
-	if (ctx) C4Sailfish::DestroyFramebuffer();
-#endif
+	if (ctx) Picture.Clear();
 	Deselect();
 	DepthSliceCount = 0;
 	DepthSliceIndex = 0;
@@ -148,6 +174,9 @@ bool CStdGLCtx::Init(C4Window * pWindow, C4AbstractApp *)
 	{
 		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
 	}
+#ifdef OC_PLATFORM_IOS
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0); // C4PictureBuffer has the depth buffer
+#endif
 	ctx = SDL_GL_CreateContext(pWindow->window);
 #ifndef OC_PLATFORM_GLES
 	if (!ctx)
@@ -206,9 +235,7 @@ bool CStdGLCtx::Select(bool verbose)
 	C4Application::Instance().pGL->FlushSprites();
 	if (!SDL_GL_MakeCurrent(pWindow->window, static_cast<SDL_GLContext>(ctx)))
 		return C4Application::Instance().pGL->Error(FormatString("SDL_GL_MakeCurrent: %s", SDL_GetError()).c_str());
-#ifdef OC_PLATFORM_SAILFISH
-	C4Sailfish::BindFramebuffer();
-#endif
+	BindPicture();
 	SelectCommon();
 	// update clipper - might have been done by UpdateSize
 	// however, the wrong size might have been assumed
@@ -244,17 +271,12 @@ bool CStdGLCtx::PageFlip()
 		glUseProgram(0);
 		CurrentProgram = 0;
 	}
-#ifdef OC_PLATFORM_SAILFISH
-	C4Sailfish::PresentFramebuffer();
-#endif
+	PresentPicture();
 	// flush GL buffer
 	glFlush();
 	if (!pWindow) return false;
 	SDL_GL_SwapWindow(pWindow->window);
-#ifdef OC_PLATFORM_SAILFISH
-	C4Sailfish::BindFramebuffer();
-	C4Application::Instance().pGL->UpdateClipper(); // restores the GL viewport
-#endif
+	if (BindPicture()) C4Application::Instance().pGL->UpdateClipper(); // restores the GL viewport
 	DepthBufferNeedsClear = true;
 	DepthSliceIndex = 0;
 	C4Shader::UpdateFrameTime();

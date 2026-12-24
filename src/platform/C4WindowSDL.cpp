@@ -131,6 +131,10 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+#ifdef OC_PLATFORM_IOS
+	// Every frame is drawn anew, so the system does not have to keep the last one.
+	SDL_GL_SetAttribute(SDL_GL_RETAINED_BACKING, 0);
+#endif
 	SetGLContextAttributes(prefer_gles);
 	int samples = ClampMultiSamples(C4Config::Active().Graphics.MultiSampling);
 	// Draw at the full resolution of high-DPI screens. The UI is scaled to the

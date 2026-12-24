@@ -8,6 +8,7 @@
 #ifndef INC_C4Sailfish
 #define INC_C4Sailfish
 
+#include "graphics/C4PictureBuffer.h"
 #include "lib/C4Rect.h"
 
 #include <SDL3/SDL.h>
@@ -28,11 +29,8 @@ namespace C4Sailfish
 	float GetDisplayScale(); // pixels per density-independent point
 	C4SafeInsets GetSafeInsets(); // parts of the picture that the camera or round corners may cover, in pixels
 
-	// Makes the texture the target for everything drawn to the screen. The context must be current.
-	void BindFramebuffer();
-	// Shows the texture. Call SDL_GL_SwapWindow afterwards.
-	void PresentFramebuffer();
-	void DestroyFramebuffer(); // before the context is destroyed
+	// How to show the next frame on the screen, which has the given size
+	C4PictureBuffer::Placement PlacePicture(int &width, int &height);
 
 	void TurnFinger(SDL_TouchFingerEvent &event);
 	void TurnMousePosition(float &x, float &y);

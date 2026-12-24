@@ -226,104 +226,9 @@ namespace
 
 	/* The turned picture */
 
-	GLuint framebuffer = 0, color_texture = 0, depth_buffer = 0, present_program = 0, present_array = 0;
-	GLint uniform_x = -1, uniform_y = -1;
-	int framebuffer_width = 0, framebuffer_height = 0;
-
 	// How far the picture is moved up so that the keyboard does not cover the text field
 	float shift = 0;
 	int wanted_shift = 0;
-
-	GLuint CompileShader(GLenum type, const char *source)
-	{
-		const GLuint shader = glCreateShader(type);
-		glShaderSource(shader, 1, &source, nullptr);
-		glCompileShader(shader);
-		GLint success = 0;
-		glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-		if (success) return shader;
-		char message[1024] = "";
-		glGetShaderInfoLog(shader, sizeof(message), nullptr, message);
-		LogF("ERROR: Screen shader: %s", message);
-		glDeleteShader(shader);
-		return 0;
-	}
-
-	bool CreatePresentProgram()
-	{
-		// One triangle that covers the screen. The uniforms turn screen positions (0 to 1, from the top left)
-		// into positions in the picture.
-		const GLuint vertex = CompileShader(GL_VERTEX_SHADER, R"(#version 300 es
-			uniform highp vec3 pictureX, pictureY;
-			out highp vec2 position;
-			void main()
-			{
-				vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-				gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
-				vec3 screen = vec3(corner.x, 1.0 - corner.y, 1.0);
-				position = vec2(dot(pictureX, screen), 1.0 - dot(pictureY, screen));
-			})");
-		const GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, R"(#version 300 es
-			precision mediump float;
-			uniform sampler2D picture;
-			in highp vec2 position;
-			out vec4 color;
-			void main()
-			{
-				color = position.y < 0.0 ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(texture(picture, position).rgb, 1.0);
-			})");
-		if (vertex && fragment)
-		{
-			present_program = glCreateProgram();
-			glAttachShader(present_program, vertex);
-			glAttachShader(present_program, fragment);
-			glLinkProgram(present_program);
-			GLint success = 0;
-			glGetProgramiv(present_program, GL_LINK_STATUS, &success);
-			if (!success)
-			{
-				glDeleteProgram(present_program);
-				present_program = 0;
-			}
-		}
-		if (vertex) glDeleteShader(vertex);
-		if (fragment) glDeleteShader(fragment);
-		if (!present_program) return false;
-		uniform_x = glGetUniformLocation(present_program, "pictureX");
-		uniform_y = glGetUniformLocation(present_program, "pictureY");
-		glUseProgram(present_program);
-		glUniform1i(glGetUniformLocation(present_program, "picture"), 0);
-		glUseProgram(0);
-		glGenVertexArrays(1, &present_array);
-		return true;
-	}
-
-	bool CreateFramebuffer()
-	{
-		framebuffer_width = GetGameWidth();
-		framebuffer_height = GetGameHeight();
-		if (!present_program && !CreatePresentProgram()) return false;
-		glGenTextures(1, &color_texture);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, color_texture);
-		glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, framebuffer_width, framebuffer_height);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glBindTexture(GL_TEXTURE_2D, 0);
-		glGenRenderbuffers(1, &depth_buffer);
-		glBindRenderbuffer(GL_RENDERBUFFER, depth_buffer);
-		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, framebuffer_width, framebuffer_height);
-		glBindRenderbuffer(GL_RENDERBUFFER, 0);
-		glGenFramebuffers(1, &framebuffer);
-		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color_texture, 0);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_buffer);
-		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) return true;
-		Log("ERROR: The picture for the screen could not be created.");
-		return false;
-	}
 
 	/* D-Bus: keyboard and display */
 
@@ -785,54 +690,20 @@ C4SafeInsets C4Sailfish::GetSafeInsets()
 	return result;
 }
 
-void C4Sailfish::BindFramebuffer()
+C4PictureBuffer::Placement C4Sailfish::PlacePicture(int &width, int &height)
 {
-	if (!window) return;
-	if (framebuffer && (framebuffer_width != GetGameWidth() || framebuffer_height != GetGameHeight())) DestroyFramebuffer();
-	if (!framebuffer && !CreateFramebuffer()) return;
-	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-}
-
-void C4Sailfish::PresentFramebuffer()
-{
-	if (!window || !framebuffer || !present_program) return;
 	UpdateShift();
-	const GLenum depth = GL_DEPTH_ATTACHMENT;
-	glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &depth);
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
-	glViewport(0, 0, screen_width, screen_height);
-	glDisable(GL_BLEND);
-	glDisable(GL_DEPTH_TEST);
-	glDisable(GL_SCISSOR_TEST);
-	glDisable(GL_CULL_FACE);
-	glUseProgram(present_program);
+	width = screen_width;
+	height = screen_height;
 	// Matches TurnFinger
 	const float offset = shift / GetGameHeight();
 	switch (GetTurns())
 	{
-	case 0: glUniform3f(uniform_x, 1, 0, 0); glUniform3f(uniform_y, 0, 1, offset); break;
-	case 1: glUniform3f(uniform_x, 0, 1, 0); glUniform3f(uniform_y, -1, 0, 1 + offset); break;
-	case 2: glUniform3f(uniform_x, -1, 0, 1); glUniform3f(uniform_y, 0, -1, 1 + offset); break;
-	case 3: glUniform3f(uniform_x, 0, -1, 1); glUniform3f(uniform_y, 1, 0, offset); break;
+	case 1: return {{0, 1, 0}, {-1, 0, 1 + offset}};
+	case 2: return {{-1, 0, 1}, {0, -1, 1 + offset}};
+	case 3: return {{0, -1, 1}, {1, 0, offset}};
+	default: return {{1, 0, 0}, {0, 1, offset}};
 	}
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, color_texture);
-	glBindVertexArray(present_array);
-	glDrawArrays(GL_TRIANGLES, 0, 3);
-	glBindVertexArray(0);
-	glBindTexture(GL_TEXTURE_2D, 0);
-	glUseProgram(0);
-	glEnable(GL_BLEND);
-}
-
-void C4Sailfish::DestroyFramebuffer()
-{
-	if (framebuffer) glDeleteFramebuffers(1, &framebuffer);
-	if (color_texture) glDeleteTextures(1, &color_texture);
-	if (depth_buffer) glDeleteRenderbuffers(1, &depth_buffer);
-	if (present_array) glDeleteVertexArrays(1, &present_array);
-	if (present_program) glDeleteProgram(present_program);
-	framebuffer = color_texture = depth_buffer = present_array = present_program = 0;
 }
 
 void C4Sailfish::TurnFinger(SDL_TouchFingerEvent &event)

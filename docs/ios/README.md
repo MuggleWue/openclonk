@@ -43,6 +43,10 @@ The workflow "TestFlight" builds the app for every new version on `master` (`Ver
 hand from the Actions page. `tools/ios/build.sh device --archive` builds it and `tools/ios/upload.sh`
 signs and sends it. Apple keeps the certificate, so there is none to store or renew.
 
+GitHub cancels a job when it finds no free machine with Xcode 27 within about 15 minutes. Run it again,
+or start the workflow by hand with the runner `macos-26`. That build comes from Xcode 26 and lacks the
+full screen on the iPhone Duo; Apple is to accept such builds until April 2027.
+
 Set up once:
 
 1. Create the identifier `io.github.mugglewue.openclonk` in the developer account and an app with it in

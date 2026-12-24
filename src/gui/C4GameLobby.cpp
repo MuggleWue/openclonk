@@ -746,6 +746,19 @@ namespace C4GameLobby
 		return true;
 	}
 
+	void MainDlg::TakeState(MainDlg &rFrom)
+	{
+		pChatBox->CopyText(*rFrom.pChatBox);
+		pEdt->SetText(rFrom.pEdt->GetText(), false);
+		if (checkReady && rFrom.checkReady) checkReady->SetChecked(rFrom.checkReady->GetChecked());
+		eCountdownState = rFrom.eCountdownState;
+		if (eCountdownState && btnRun) btnRun->SetText(LoadResStr("IDS_DLG_CANCEL"));
+		pGameOptionButtons->SetCountdown(IsCountdown());
+		pPlayerList->SetMode(rFrom.pPlayerList->GetMode());
+		pRightTab->SelectSheet(rFrom.pRightTab->GetActiveSheetIndex(), false);
+		UpdateRightTab();
+	}
+
 	void MainDlg::UpdatePassword()
 	{
 		// if the password setting has changed, make sure the buttons reflect this change

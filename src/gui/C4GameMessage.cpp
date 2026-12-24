@@ -134,7 +134,12 @@ void C4GameMessage::Draw(C4TargetFacet &cgo, int32_t iPlayer)
 		// are GUI coordinates, but smaller for dialogue boxes with a portrait (like the tutorial guide).
 		// Everything is drawn in screen pixels (Application.pDraw is not zoomed here).
 		const float zoom = cgo.Zoom * (PictureDef ? C4GM_DialogueScale : 1.0f);
-		const float view_wdt = cgo.Wdt * cgo.Zoom / zoom, view_hgt = cgo.Hgt * cgo.Zoom / zoom; // viewport size in message units
+		// Notches and system bars at the edges of the screen are left out.
+		const C4SafeInsets &insets = C4Application::Instance().GetSafeInsets();
+		const float view_x = std::max<float>(cgo.X, insets.Left), view_y = std::max<float>(cgo.Y, insets.Top);
+		const float view_right = std::min<float>(cgo.X + cgo.Wdt * cgo.Zoom, C4GUI::GetScreenPixelWdt() - insets.Right);
+		const float view_bottom = std::min<float>(cgo.Y + cgo.Hgt * cgo.Zoom, C4GUI::GetScreenPixelHgt() - insets.Bottom);
+		const float view_wdt = (view_right - view_x) / zoom, view_hgt = (view_bottom - view_y) / zoom; // viewport size in message units
 		int32_t iTextWdt,iTextHgt;
 		std::string sText;
 		float x,y,wdt;
@@ -166,8 +171,8 @@ void C4GameMessage::Draw(C4TargetFacet &cgo, int32_t iPlayer)
 			iTextWdt = static_cast<int32_t>(iTextWdt * zoom); iTextHgt = static_cast<int32_t>(iTextHgt * zoom);
 			sText = Text;
 		}
-		float iDrawX = cgo.X + x * zoom;
-		float iDrawY = cgo.Y + y * zoom;
+		float iDrawX = view_x + x * zoom;
+		float iDrawY = view_y + y * zoom;
 		// draw message
 		if (PictureDef)
 		{

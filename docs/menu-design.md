@@ -66,11 +66,35 @@ Inter is distributed under the SIL Open Font License 1.1. The unmodified font fi
 
 ## Compact phone layouts
 
-- When the shortest screen side is below 720 dp, automatic engine UI scaling uses the display pixel density so GUI units remain density-independent. Editor scaling, explicit user scaling and the separate HUD scale remain unchanged.
+- When the shortest screen side is below 720 dp, and on touch devices of any size, automatic engine UI scaling uses the display pixel density so GUI units remain density-independent. Editor scaling, explicit user scaling and the separate HUD scale remain unchanged.
 - The shared compact mode is determined from full-screen bounds, never from an individual button or panel rectangle. Phone layouts use at least 52 GUI units for primary touch targets and 48 for form fields; compact tabs and icon actions are at least 48.
 - Lists and details are side by side. Action bars use a single row whenever the measured labels and icons fit and wrap otherwise instead of being compressed below the touch-target minimum.
 - Settings and credits use scrollable content on compact screens. Keyboard, gamepad and touch focus must remain visible; focused controls are scrolled into view. Long form labels move above their controls on narrow pages.
 - Hotkey letters and key names are not shown on touch screens.
+
+## Screen sizes, notches and foldable devices
+
+- Every screen must work from 640x340 to large tablets, in any shape between a phone in landscape and an upright split-screen window. On touch devices, one GUI unit is one density-independent point on phones and tablets alike; if fewer than 640x340 units (menus) or 760x360 units (HUD) fit, everything is scaled down instead of overlapping (`C4Application::UpdateUIScale`).
+- **Safe area:** notches, camera holes, rounded corners and system bars are left out by `C4GUI::Screen::GetSafeInsets` (GUI units) and `C4Application::GetSafeInsets` (pixels). Backgrounds reach the edge of the screen; texts and controls never do. Use `GetSafeRect` instead of the screen size to place something, and never place anything at the bare edge. Full-screen dialogs, dialogs, context menus, ingame menus and the windows of `GUI` scripts already do this, so scripts keep using percentages and `em`.
+- **The size can change at any time**, by folding, unfolding, turning or resizing a window. Startup screens and the lobby are created again (`C4Startup::RebuildDialog`, `C4Network2::RebuildLobby`); return what has to be kept from `GetSubscreen` or take it over in `TakeState`. Other dialogs are moved back onto the screen; those that can change their size override `AdaptsToScreenSize` and `OnScreenSizeChanged`. The game goes on without a pause, and held touches are released.
+- **Title row:** buttons next to the title show their caption only if it fits beside the symbol, and never below it.
+- **Test** with `OPENCLONK_TOUCH=1` and `tools/oc_ctl.py resize 2034x1398 --scale 3 --safe-area 0,0,84,34`, which changes the running game like folding does. Look at German texts at these sizes:
+
+| Device | Pixels | Scale | Safe area (left, top, right, bottom) |
+| --- | --- | --- | --- |
+| iPhone SE | 1334x750 | 2 | 0,0,0,0 |
+| iPhone 18 Pro | 2622x1206 | 3 | 62,0,62,21 |
+| iPhone 18 Pro Max | 2868x1320 | 3 | 62,0,62,20 |
+| iPhone Duo, closed | 2034x1398 | 3 | 84,0,0,34 |
+| iPhone Duo, open | 2853x2007 | 3 | 0,0,84,20 |
+| iPad mini | 2316x1512 | 2 | 0,0,0,20 |
+| iPad Pro 13" | 2752x2064 | 2 | 0,24,0,20 |
+| iPad, half of the screen | 1376x2064 | 2 | 0,24,0,20 |
+| Foldable, open | 2184x1968 | 2.6 | 0,0,0,0 |
+| Foldable, closed | 2376x1080 | 2.6 | 40,0,0,0 |
+| Outer display of a flip phone | 1048x948 | 2.3 | 0,0,0,0 |
+
+The safe areas of the iPhone 18 Pro Max, the closed iPhone Duo and the iPad mini are measured in the simulator, the others are estimates. The side of a camera depends on how the device is turned. The engine writes the values of the current device into the log ("Display: ...").
 
 ## Component rules
 
@@ -117,7 +141,7 @@ Android uses the system animator duration scale; a value of zero disables the no
 - `src/gui/C4HelpDlg.cpp` shows the help, `src/gui/C4HelpContent.cpp` reads it from `planet/System.ocg/Help*.txt`.
 - `planet/Objects.ocd/HUD.ocd/` contains the HUD.
 - `tools/icon/render_symbols.py` draws the icon sheets and all symbols of the game; `--check` lists pictures that differ from the script, `--preview file.png` writes an overview. Pictures that menus draw larger than their own size, such as ranks and awards, need a version with enough pixels for a list row on a phone (about 130).
-- `docs/android/menu-design.md` records Android-specific integration notes. iOS/iPadOS and SailfishOS shells are not yet implemented; their future native layers must reuse this document and the shared engine implementation rather than creating a divergent menu style.
+- `docs/android/menu-design.md` records Android-specific integration notes. On iOS/iPadOS all menus are drawn by the engine; only the photo picker and the save dialog come from the system and bring its own Liquid Glass (see `docs/ios/README.md`). On SailfishOS, only the keyboard comes from the system (see `docs/sailfishos/README.md`).
 
 ## Research sources
 

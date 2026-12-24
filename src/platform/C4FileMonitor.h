@@ -22,14 +22,14 @@
 #include "network/C4InteractiveThread.h"
 #include "platform/StdScheduler.h"
 
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
 #import <CoreFoundation/CoreFoundation.h>
 #import <CoreServices/CoreServices.h>
 #import "platform/ObjectiveCAssociated.h"
 #endif
 
 class C4FileMonitor: public StdSchedulerProc, public C4InteractiveThread::Callback
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
 , public ObjectiveCAssociated
 #endif
 {
@@ -81,7 +81,7 @@ private:
 	TreeWatch *pWatches;
 
 	void HandleNotify(const char *szDir, const struct _FILE_NOTIFY_INFORMATION *pNotify);
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) && !defined(OC_PLATFORM_IOS)
 	FSEventStreamRef eventStream;
 	FSEventStreamContext context;
 	void StartStream();

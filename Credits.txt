@@ -31,8 +31,7 @@ Tobias Zwick (Newton)
 <Mobile Versions>
 This version is a fork of OpenClonk, www.openclonk.org
 MuggleWue
-Android: initiative, direction and ongoing development of the app
-iOS / iPadOS and SailfishOS: in preparation
+Android, iPhone, iPad and SailfishOS: initiative, direction and ongoing development of the app
 Homepage: https://github.com/MuggleWue/openclonk
 
 <Special Thanks to Contributors>

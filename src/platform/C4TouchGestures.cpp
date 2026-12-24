@@ -22,6 +22,9 @@
 #include "object/C4ObjectMenu.h"
 #include "player/C4Player.h"
 #include "player/C4PlayerList.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 
 #include <cmath>
 #include <utility>
@@ -37,6 +40,8 @@ constexpr float kSelectionStepPt = 44.0f;
 constexpr float kAimMarkerPt = 34.0f;
 constexpr float kJumpButtonPt = 34.0f;      // radius
 constexpr float kJumpButtonEdgePt = 76.0f;  // from its centre to the edges of the screen
+constexpr float kJumpButtonGapPt = 12.0f;   // from its rim to a notch or system bar
+constexpr float kMovementWidthPt = 400.0f;  // at most: thumbs do not get longer on tablets
 constexpr float kJumpButtonSlackPt = 6.0f;  // touches just beside it count, too
 constexpr float kSteerPt = 24.0f;           // the finger or the stick has to move this far to take over the aim
 constexpr uint64_t kTapMs = 280;
@@ -127,8 +132,11 @@ C4TouchGestures::Finger *C4TouchGestures::FindRole(Role role)
 
 bool C4TouchGestures::IsMovementArea(float x, float y) const
 {
-	if (C4Config::Active().Controls.TouchMirrored) x = width_ - x;
-	return x < width_ * 0.38f && y > height_ * 0.28f;
+	const C4SafeInsets &insets = C4Application::Instance().GetSafeInsets();
+	const bool mirrored = C4Config::Active().Controls.TouchMirrored;
+	if (mirrored) x = width_ - x;
+	const float edge = mirrored ? insets.Right : insets.Left;
+	return x < edge + std::min((width_ - insets.Left - insets.Right) * 0.38f, Points(kMovementWidthPt)) && y > height_ * 0.28f;
 }
 
 float C4TouchGestures::GetDisplayScale()
@@ -152,8 +160,11 @@ bool C4TouchGestures::GetJumpButton(float &x, float &y, float &radius)
 	const float scale = GetDisplayScale();
 	const C4Rect out = viewport->GetOutputRect();
 	radius = kJumpButtonPt * scale;
-	x = controls.TouchMirrored ? out.x + kJumpButtonEdgePt * scale : out.x + out.Wdt - kJumpButtonEdgePt * scale;
-	y = out.y + out.Hgt - kJumpButtonEdgePt * scale;
+	const C4SafeInsets &insets = C4Application::Instance().GetSafeInsets();
+	const auto from_edge = [scale, &radius](int32_t inset) { return std::max(kJumpButtonEdgePt * scale, inset + radius + kJumpButtonGapPt * scale); };
+	x = controls.TouchMirrored ? out.x + from_edge(insets.Left) : out.x + out.Wdt - from_edge(insets.Right);
+	// the scenario title and the clock are below it
+	y = out.y + out.Hgt - insets.Bottom - kJumpButtonEdgePt * scale;
 	return true;
 }
 
@@ -163,7 +174,11 @@ void C4TouchGestures::HandleFingerEvent(const SDL_TouchFingerEvent &event)
 	SDL_Window *window = SDL_GetWindowFromID(event.windowID);
 	if (!window) return;
 	int width = 0, height = 0;
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::GetGameSize(width, height); // see C4Sailfish::TurnFinger
+#else
 	SDL_GetWindowSizeInPixels(window, &width, &height);
+#endif
 	if (width <= 0 || height <= 0) return;
 	Phase phase;
 	switch (event.type)

@@ -113,7 +113,6 @@ static struct MobileVersionsList : public PersonList
 		add_line(LoadResStr("IDS_ABOUT_FORK"), false);
 		add_line(FormatString("<c f7f76f>%s</c>", developer).c_str(), false);
 		add_line(LoadResStr("IDS_ABOUT_MOBILE_ANDROID"), false);
-		add_line(LoadResStr("IDS_ABOUT_MOBILE_PLANNED"), false);
 		add_line(FormatString("Homepage: %s", HomepageURL).c_str(), false);
 	}
 
@@ -123,7 +122,6 @@ static struct MobileVersionsList : public PersonList
 		out << LoadResStr("IDS_ABOUT_FORK") << "\n";
 		out << developer << "\n";
 		out << LoadResStr("IDS_ABOUT_MOBILE_ANDROID") << "\n";
-		out << LoadResStr("IDS_ABOUT_MOBILE_PLANNED") << "\n";
 		out << "Homepage: " << HomepageURL << "\n";
 		return out.str();
 	}

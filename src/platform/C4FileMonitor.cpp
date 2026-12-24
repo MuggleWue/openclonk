@@ -237,7 +237,7 @@ void C4FileMonitor::HandleNotify(const char *szDir, const _FILE_NOTIFY_INFORMATI
 	C4Application::Instance().InteractiveThread.PushEvent(Ev_FileChange, new std::string(std::move(Path)));
 }
 
-#elif not defined(__APPLE__)
+#elif !defined(__APPLE__) || defined(OC_PLATFORM_IOS)
 
 // Stubs
 C4FileMonitor::C4FileMonitor(ChangeNotify pCallback)

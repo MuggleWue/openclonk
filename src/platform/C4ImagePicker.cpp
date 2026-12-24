@@ -10,7 +10,11 @@
 
 #include <SDL3/SDL.h>
 
-#ifdef OC_PLATFORM_ANDROID
+#if defined(OC_PLATFORM_IOS)
+
+// See C4ImagePickerIOS.mm
+
+#elif defined(OC_PLATFORM_ANDROID)
 
 #include <jni.h>
 
@@ -75,9 +79,10 @@ void C4ImagePicker::Cancel()
 	is_active = false;
 }
 
-#elif defined(OC_PLATFORM_WEB)
+#elif defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_SAILFISH)
 
 // SDL has no file dialog here. The web client starts scenarios directly and has no player selection.
+// On SailfishOS, C4StartupPortraitDlg shows a list of pictures of its own instead.
 namespace
 {
 	bool is_active = false;

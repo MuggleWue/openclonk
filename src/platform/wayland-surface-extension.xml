@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The parts of Qt's Wayland extensions that SailfishOS uses to tell an app whether
+     it is visible, and an app to tell in which orientation it draws. -->
+<protocol name="surface_extension">
+  <interface name="qt_surface_extension" version="1">
+    <request name="get_extended_surface">
+      <arg name="id" type="new_id" interface="qt_extended_surface"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+  <interface name="qt_extended_surface" version="1">
+    <event name="onscreen_visibility">
+      <arg name="visible" type="int"/>
+    </event>
+    <event name="set_generic_property">
+      <arg name="name" type="string"/>
+      <arg name="value" type="array"/>
+    </event>
+    <event name="close"/>
+    <request name="update_generic_property">
+      <arg name="name" type="string"/>
+      <arg name="value" type="array"/>
+    </request>
+    <request name="set_content_orientation_mask">
+      <arg name="orientation" type="int"/>
+    </request>
+    <request name="set_window_flags">
+      <arg name="flags" type="int"/>
+    </request>
+    <request name="raise"/>
+    <request name="lower"/>
+  </interface>
+  <!-- Opens a link in the browser, also from inside the sandbox of an app -->
+  <interface name="qt_windowmanager" version="1">
+    <event name="hints">
+      <arg name="show_is_fullscreen" type="int"/>
+    </event>
+    <event name="quit"/>
+    <request name="open_url">
+      <arg name="remaining" type="uint"/>
+      <arg name="url" type="string"/>
+    </request>
+  </interface>
+</protocol>

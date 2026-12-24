@@ -39,6 +39,9 @@
 #include "landscape/C4Sky.h"
 #include "network/C4Network2.h"
 #include "object/C4GameObjects.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 
 static const int MAX_BACKGROUND_FPS = 5;
 
@@ -81,6 +84,11 @@ bool C4GraphicsSystem::StartDrawing()
 	{
 		return false;
 	}
+
+#ifdef OC_PLATFORM_SAILFISH
+	// a network game goes on in the background, but nobody sees it
+	if (C4Sailfish::IsInBackground()) return false;
+#endif
 
 	// if the window is not focused, draw no more than MAX_BACKGROUND_FPS frames per second
 	if (!C4Application::Instance().Active && (C4TimeMilliseconds::Now() - lastFrame) < 1000 / MAX_BACKGROUND_FPS)
@@ -536,7 +544,7 @@ void C4GraphicsSystem::FlashMessage(const char *message)
 	FlashMessageTime = FlashMessageText.size() * 2;
 	// Initial position
 	FlashMessageX = -1;
-	FlashMessageY = 10;
+	FlashMessageY = 10 + C4GUI::Screen::GetScreenS()->GetSafeInsets().Top;
 	// Stay below the inventory bar
 	FlashMessageY += static_cast<int32_t>(5 * C4Application::Instance().GraphicsResource.FontRegular.GetFontHeight() * C4Application::Instance().GetHUDScale() / C4GUI::GetZoom());
 	// More than one viewport: try to stay below portraits etc.

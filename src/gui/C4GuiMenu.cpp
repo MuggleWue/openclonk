@@ -541,7 +541,8 @@ namespace C4GUI
 		// get open pos
 		int32_t iX = GetClientRect().x + pSelEntry->GetBounds().x + pSelEntry->GetBounds().Wdt;
 		int32_t iY = GetClientRect().y + pSelEntry->GetBounds().y + pSelEntry->GetBounds().Hgt/2;
-		int32_t iScreenWdt = GetScreen()->GetBounds().Wdt, iScreenHgt = GetScreen()->GetBounds().Hgt;
+		const C4Rect rcSafe = GetScreen()->GetSafeRect();
+		int32_t iScreenWdt = rcSafe.x + rcSafe.Wdt, iScreenHgt = rcSafe.y + rcSafe.Hgt;
 		if (iY + pSubmenu->GetBounds().Hgt >= iScreenHgt)
 		{
 			// bottom too narrow: open to top, if height is sufficient

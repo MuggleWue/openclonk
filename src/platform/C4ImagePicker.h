@@ -11,7 +11,7 @@
 #include <string>
 
 // Lets the player choose one of their own pictures with the means of the system: the photo picker on
-// Android, the file dialog elsewhere. The app sees nothing but the chosen picture and needs no permission.
+// Android, iPhone and iPad, the file dialog elsewhere. The app sees nothing but the chosen picture and needs no permission.
 // The result arrives later: call Poll in the main thread until it is no longer Pending.
 namespace C4ImagePicker
 {

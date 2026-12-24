@@ -1782,9 +1782,15 @@ struct ServerState
 				SendError(fd, id_prefix, "resize requires positive 'width' and 'height'");
 				return;
 			}
+#ifndef _WIN32
+			// Pretend to be another display: its scale in percent and its safe area in points, see C4Window
+			if (auto scale = req.GetInt("scale")) setenv("OPENCLONK_DISPLAY_SCALE", FormatString("%f", *scale / 100.0).c_str(), 1);
+			if (const std::string safe = req.GetString("safe_area", ""); !safe.empty()) setenv("OPENCLONK_SAFE_AREA", safe.c_str(), 1);
+#endif
 			C4Application::Instance().SetVideoMode(static_cast<int>(*w), static_cast<int>(*h),
 			                         C4Config::Active().Graphics.RefreshRate, C4Config::Active().Graphics.Monitor, false);
 			C4Application::Instance().SyncVideoMode();
+			C4Application::Instance().OnDisplayChanged();
 			std::ostringstream os;
 			os << "{" << id_prefix << "\"ok\":true,\"width\":" << *w << ",\"height\":" << *h << "}";
 			SendLine(fd, os.str());

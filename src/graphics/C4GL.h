@@ -10,8 +10,12 @@
 
 #include <cstdint>
 
-#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID)
+#ifdef OC_PLATFORM_GLES
+#ifdef OC_PLATFORM_IOS
+#include <OpenGLES/ES3/gl.h>
+#else
 #include <GLES3/gl3.h>
+#endif
 
 // Object labels are optional. The identifiers are absent from the GLES3 core header.
 constexpr GLenum GL_BUFFER = 0x82E0;

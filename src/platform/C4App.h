@@ -125,7 +125,7 @@ private:
 	const void *text_input_control{nullptr}; // GUI control the text input is meant for; only for comparison
 	bool text_input_open{false}; // the text input has been opened for that control
 public:
-	// Touch control; active on Android (or with OPENCLONK_TOUCH=1).
+	// Touch control; active on phones and tablets (or with OPENCLONK_TOUCH=1).
 	C4TouchGestures TouchGestures;
 protected:
 	std::unique_ptr<C4StdInProc> pInProc;

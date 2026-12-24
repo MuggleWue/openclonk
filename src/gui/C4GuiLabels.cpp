@@ -285,6 +285,38 @@ namespace C4GUI
 		if (fDoUpdate) UpdateSize();
 	}
 
+	void MultilineLabel::CopyLines(const MultilineLabel &rFrom)
+	{
+		// Join the lines that were broken for the other width.
+		std::string sParagraph;
+		CStdFont *pParagraphFont = nullptr;
+		uint32_t dwParagraphClr = 0;
+		const auto flush = [&]() { if (pParagraphFont) Lines.AppendLines(sParagraph.c_str(), pParagraphFont, dwParagraphClr); };
+		CStdFont *pFont; uint32_t dwClr; bool fNewParagraph;
+		for (int32_t i = 0; const char *szLine = rFrom.Lines.GetLine(i, &pFont, &dwClr, &fNewParagraph); ++i)
+		{
+			if (fNewParagraph || !pParagraphFont)
+			{
+				flush();
+				sParagraph = szLine;
+				pParagraphFont = pFont;
+				dwParagraphClr = dwClr;
+				continue;
+			}
+			while (*szLine == ' ') ++szLine;
+			sParagraph += ' ';
+			sParagraph += szLine;
+		}
+		flush();
+		UpdateSize();
+	}
+
+	void TextWindow::CopyText(const TextWindow &rFrom)
+	{
+		if (pLogBuffer && rFrom.pLogBuffer) pLogBuffer->CopyLines(*rFrom.pLogBuffer);
+		ScrollToBottom();
+	}
+
 	void MultilineLabel::Clear(bool fDoUpdate)
 	{
 		// forward to line buffer

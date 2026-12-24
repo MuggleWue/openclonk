@@ -120,6 +120,7 @@ void SetActiveLogFilePath(const char *szPath)
 #endif
 }
 
+#ifndef OC_PLATFORM_IOS // see C4AppIOS.mm
 bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 {
 	if (!szSourcePath) return false;
@@ -150,11 +151,18 @@ bool ExportLogFile(const char *szSourcePath, std::string *szTargetPath)
 	std::string name = GetFilename(szSourcePath);
 	name = name.substr(0, name.rfind(".log")) + "-export.log";
 	std::string target_path = C4Config::Active().AtUserDataPath(name.c_str());
+#ifdef OC_PLATFORM_SAILFISH
+	// Other apps cannot see the directory of the app.
+	if (const char *home = getenv("HOME"))
+		if (std::string downloads = std::string(home) + "/Downloads"; DirectoryExists(downloads.c_str()))
+			target_path = downloads + "/" + name;
+#endif
 	if (!CopyFile(szSourcePath, target_path.c_str(), false)) return false;
 	*szTargetPath = target_path;
 	return true;
 #endif
 }
+#endif
 
 bool RestartApplication(std::vector<const char *> parameters)
 {

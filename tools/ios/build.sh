@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Build the OpenClonk app for iPhone and iPad. Needs a Mac with Xcode, CMake,
+# Ninja and python3. See docs/ios/README.md.
+#
+# Usage:
+#   tools/ios/build.sh [simulator|device] [--project-only]
+#
+#   simulator       app for the simulator (default)
+#   device          app for real devices, as an unsigned OpenClonk.ipa, or
+#                   signed if OC_IOS_TEAM is set
+#   --project-only  prepare everything, but build the app in Xcode
+#
+# Optional environment:
+#   OC_IOS_TEAM         Team ID of your Apple developer account, for signing
+#   OC_IOS_BUNDLE_ID    identifier of the app (default: org.openclonk.app)
+#   OC_IOS_ARCH, OC_IOS_DEPLOYMENT_TARGET: see build_dependencies.sh
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PLATFORM=simulator
+PROJECT_ONLY=
+for arg in "$@"; do
+	case "$arg" in
+		simulator|device) PLATFORM="$arg" ;;
+		--project-only) PROJECT_ONLY=1 ;;
+		*) echo "Unknown argument: $arg" >&2; exit 1 ;;
+	esac
+done
+ARCH="${OC_IOS_ARCH:-arm64}"
+export OC_IOS_DEPLOYMENT_TARGET="${OC_IOS_DEPLOYMENT_TARGET:-16.3}"
+OUT="$ROOT/build/ios"
+PREFIX="${OC_IOS_PREFIX:-$OUT/prefix-$PLATFORM-$ARCH}"
+if [ "$PLATFORM" = device ]; then SDK=iphoneos; else SDK=iphonesimulator; fi
+
+OC_IOS_PREFIX="$PREFIX" "$ROOT/tools/ios/build_dependencies.sh" "$PLATFORM"
+
+echo "=== Host tools and game data"
+cmake -G Ninja -S "$ROOT" -B "$OUT/host-tools" -DC4GROUP_TOOL_ONLY=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_LTO=OFF
+cmake --build "$OUT/host-tools" --target c4group oc-licenses-into-code
+python3 "$ROOT/tools/android/pack_game_data.py" --c4group "$OUT/host-tools/c4group" --directory "$OUT/data/game"
+
+echo "=== Xcode project"
+SIGNING=(-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE=Automatic)
+if [ -n "${OC_IOS_TEAM:-}" ]; then
+	SIGNING+=(-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM="$OC_IOS_TEAM")
+fi
+cmake -G Xcode -S "$ROOT" -B "$OUT/$PLATFORM" \
+	-DCMAKE_SYSTEM_NAME=iOS \
+	-DCMAKE_OSX_SYSROOT="$SDK" \
+	-DCMAKE_OSX_ARCHITECTURES="$ARCH" \
+	-DCMAKE_OSX_DEPLOYMENT_TARGET="$OC_IOS_DEPLOYMENT_TARGET" \
+	-DCMAKE_PREFIX_PATH="$PREFIX" \
+	-DCMAKE_FRAMEWORK_PATH="$PREFIX/Frameworks" \
+	-DCMAKE_FIND_ROOT_PATH="$PREFIX;$(xcrun --sdk "$SDK" --show-sdk-path)" \
+	-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+	-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
+	-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
+	-DOPENSSL_USE_STATIC_LIBS=ON \
+	-DAudio_TK=OpenAL \
+	-DCMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION=NO \
+	-DIMPORT_NATIVE_TOOLS="$OUT/host-tools/NativeToolsExport.cmake" \
+	-DOC_IOS_GAME_DATA="$OUT/data/game" \
+	-DOC_IOS_BUNDLE_ID="${OC_IOS_BUNDLE_ID:-org.openclonk.app}" \
+	"${SIGNING[@]}"
+if [ -n "$PROJECT_ONLY" ]; then
+	echo "=== Open $OUT/$PLATFORM/openclonk.xcodeproj in Xcode"
+	exit 0
+fi
+
+echo "=== App"
+XCODE_ARGS=(-project "$OUT/$PLATFORM/openclonk.xcodeproj" -scheme openclonk -configuration RelWithDebInfo
+	-sdk "$SDK" -destination "generic/platform=$([ "$PLATFORM" = device ] && echo iOS || echo 'iOS Simulator')"
+	-derivedDataPath "$OUT/$PLATFORM/DerivedData" ONLY_ACTIVE_ARCH=NO)
+if [ "$PLATFORM" = simulator ]; then
+	XCODE_ARGS+=(CODE_SIGN_IDENTITY=-)
+elif [ -n "${OC_IOS_TEAM:-}" ]; then
+	XCODE_ARGS+=(-allowProvisioningUpdates)
+else
+	XCODE_ARGS+=(CODE_SIGNING_ALLOWED=NO)
+fi
+xcodebuild "${XCODE_ARGS[@]}" -quiet build
+
+APP="$OUT/$PLATFORM/RelWithDebInfo-$SDK/OpenClonk.app"
+for file in game/System.ocg game/Music.ocg de.lproj/InfoPlist.strings Frameworks/OpenALSoft.framework; do
+	if [ ! -e "$APP/$file" ]; then
+		echo "$file is missing in $APP:" >&2
+		ls -R "$APP" | head -60 >&2
+		exit 1
+	fi
+done
+if [ "$PLATFORM" = device ]; then
+	rm -rf "$OUT/ipa" "$OUT/OpenClonk.ipa"
+	mkdir -p "$OUT/ipa/Payload"
+	cp -R "$APP" "$OUT/ipa/Payload/"
+	(cd "$OUT/ipa" && zip -qry "$OUT/OpenClonk.ipa" Payload)
+	rm -rf "$OUT/ipa"
+	echo "=== $OUT/OpenClonk.ipa"
+else
+	echo "=== $APP"
+fi

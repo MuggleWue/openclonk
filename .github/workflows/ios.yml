@@ -1,0 +1,88 @@
+name: iOS
+
+# The app for iPhone and iPad: the libraries are built from source (and
+# cached), then the app for the simulator and for devices.
+on:
+  push:
+    # Other branches are built for their pull request (runners with a Mac are scarce)
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # One job for everything: runners with this Xcode are scarce.
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Choose the newest Xcode
+        # Apps get the full screen of new devices, such as the iPhone Duo, only if they are
+        # built with a recent SDK. (The links next to the real folders hide previews.)
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | grep -vi 'beta\|candidate' | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+          echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: brew install ninja libpng jpeg-turbo
+      - name: Restore libraries
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: build/ios/prefix-*
+          key: ios-deps-${{ env.XCODE_BUILD }}-${{ hashFiles('tools/ios/build_dependencies.sh', 'tools/android/build_dependencies.sh') }}
+      - name: Build libraries
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          for platform in simulator device; do
+            OC_IOS_PREFIX="$PWD/build/ios/prefix-$platform-arm64" tools/ios/build_dependencies.sh $platform
+          done
+      - name: Save libraries
+        # Right away: they are worth keeping even if the app does not build
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: build/ios/prefix-*
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+      - name: Build the app for devices
+        run: tools/ios/build.sh device
+      - name: Upload the app
+        # Not signed: it has to be signed before a device accepts it (docs/ios/README.md)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: OpenClonk-iOS-unsigned
+          path: build/ios/OpenClonk.ipa
+          retention-days: 30
+      - name: Build the app for the simulator
+        id: app
+        run: tools/ios/build.sh simulator
+      - name: Test in the simulator
+        timeout-minutes: 75
+        run: python3 tools/ios/simulator_test.py --screenshots build/ios/screenshots --checksum 7:1:625545
+      - name: Build the server for the network game
+        id: server
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: |
+          cmake -G Ninja -S . -B build/server -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF
+          cmake --build build/server --target openclonk-server c4group
+      - name: Network game between Mac and iPhone
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        timeout-minutes: 40
+        run: python3 tools/ios/network_test.py build/server
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-screenshots
+          path: build/ios/screenshots
+          if-no-files-found: ignore
+          retention-days: 14

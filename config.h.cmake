@@ -65,8 +65,14 @@
 #ifndef USE_CONSOLE
 #cmakedefine OC_PLATFORM_WEB 1
 #cmakedefine OC_PLATFORM_ANDROID 1
-/* GLES3 render path platforms (Web, Android): no desktop GL / Epoxy */
-#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID)
+#cmakedefine OC_PLATFORM_IOS 1
+#cmakedefine OC_PLATFORM_SAILFISH 1
+/* Phones and tablets: touch control, no desktop */
+#if defined(OC_PLATFORM_ANDROID) || defined(OC_PLATFORM_IOS) || defined(OC_PLATFORM_SAILFISH)
+#define OC_PLATFORM_MOBILE 1
+#endif
+/* GLES3 render path platforms (Web, Android, iOS): no desktop GL / Epoxy */
+#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID) || defined(OC_PLATFORM_IOS)
 #define OC_PLATFORM_GLES 1
 #endif
 
@@ -87,7 +93,9 @@
 
 /* Path to data directory (the server needs it too) */
 #cmakedefine WITH_APPDIR_INSTALLATION 1
-#ifdef WITH_APPDIR_INSTALLATION
+#ifdef OC_PLATFORM_SAILFISH
+#define OC_SYSTEM_DATA_DIR "/usr/share/harbour-openclonk/game"
+#elif defined(WITH_APPDIR_INSTALLATION)
 #define OC_SYSTEM_DATA_DIR "../share/games/openclonk"
 #else
 #define OC_SYSTEM_DATA_DIR "${CMAKE_INSTALL_PREFIX}/share/games/openclonk"

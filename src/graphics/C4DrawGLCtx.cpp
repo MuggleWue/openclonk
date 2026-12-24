@@ -24,6 +24,9 @@
 #include "game/C4Application.h"
 #include "platform/C4App.h"
 #include "platform/C4Window.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 
 #ifndef USE_CONSOLE
 #include <SDL3/SDL.h>
@@ -100,6 +103,9 @@ CStdGLCtx::CStdGLCtx(): pWindow(0), this_context(contexts.end()) { ctx = nullptr
 void CStdGLCtx::Clear(bool multisample_change)
 {
 	DeleteFramebuffers();
+#ifdef OC_PLATFORM_SAILFISH
+	if (ctx) C4Sailfish::DestroyFramebuffer();
+#endif
 	Deselect();
 	DepthSliceCount = 0;
 	DepthSliceIndex = 0;
@@ -200,6 +206,9 @@ bool CStdGLCtx::Select(bool verbose)
 	C4Application::Instance().pGL->FlushSprites();
 	if (!SDL_GL_MakeCurrent(pWindow->window, static_cast<SDL_GLContext>(ctx)))
 		return C4Application::Instance().pGL->Error(FormatString("SDL_GL_MakeCurrent: %s", SDL_GetError()).c_str());
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::BindFramebuffer();
+#endif
 	SelectCommon();
 	// update clipper - might have been done by UpdateSize
 	// however, the wrong size might have been assumed
@@ -235,10 +244,17 @@ bool CStdGLCtx::PageFlip()
 		glUseProgram(0);
 		CurrentProgram = 0;
 	}
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::PresentFramebuffer();
+#endif
 	// flush GL buffer
 	glFlush();
 	if (!pWindow) return false;
 	SDL_GL_SwapWindow(pWindow->window);
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::BindFramebuffer();
+	C4Application::Instance().pGL->UpdateClipper(); // restores the GL viewport
+#endif
 	DepthBufferNeedsClear = true;
 	DepthSliceIndex = 0;
 	C4Shader::UpdateFrameTime();

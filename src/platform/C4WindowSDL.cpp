@@ -20,7 +20,13 @@
 #include "config/C4Config.h"
 #include "c4group/C4Language.h"
 #include "platform/C4Window.h"
+#ifdef OC_PLATFORM_SAILFISH
+#include "platform/C4Sailfish.h"
+#endif
 #include <SDL3/SDL.h>
+#ifdef OC_PLATFORM_ANDROID
+#include <jni.h>
+#endif
 
 static_assert(MK_SHIFT == SDL_KMOD_SHIFT);
 static_assert(MK_CONTROL == SDL_KMOD_CTRL);
@@ -58,6 +64,11 @@ static void SetMultisamplingAttributes(int samples)
 
 static int ClampMultiSamples(int requested)
 {
+#ifdef OC_PLATFORM_IOS
+	// The window has a framebuffer object here, and OpenGL ES cannot copy the picture for the glass
+	// effects from one with multisampling. The screens have so many pixels that edges look smooth anyway.
+	return 0;
+#endif
 	int samples = 0;
 	for (int s = 2; s <= 16; s *= 2)
 		if (s <= requested)
@@ -67,7 +78,7 @@ static int ClampMultiSamples(int requested)
 
 static bool ShouldPreferGLES()
 {
-#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID) || defined(OC_PREFER_GLES)
+#if defined(OC_PLATFORM_GLES) || defined(OC_PLATFORM_SAILFISH) || defined(OC_PREFER_GLES)
 	return true;
 #else
 	const char *env = std::getenv("OPENCLONK_GLES");
@@ -106,6 +117,26 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 #endif
 /*	    SDL_GL_MULTISAMPLEBUFFERS,
 	    SDL_GL_MULTISAMPLESAMPLES,*/
+#ifdef OC_PLATFORM_SAILFISH
+	// The game is drawn into a texture (see C4Sailfish.h), so the window needs neither depth nor multisampling.
+	SetGLContextAttributes(true);
+	SetMultisamplingAttributes(0);
+	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+	window = C4Sailfish::CreateGameWindow(Title);
+	if (!window)
+	{
+		Log(SDL_GetError());
+		return nullptr;
+	}
+	C4Config::Active().Graphics.MultiSampling = 0;
+	SDL_SetPointerProperty(SDL_GetWindowProperties(window), "C4Window", this);
+	Active = true;
+	SDL_HideCursor();
+	return this;
+#else
 	const bool prefer_gles = ShouldPreferGLES();
 	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
@@ -179,6 +210,7 @@ C4Window * C4Window::Init(WindowKind windowKind, C4AbstractApp * pApp, const cha
 	Active = true;
 	SDL_HideCursor();
 	return this;
+#endif
 }
 
 bool C4Window::ReInit(C4AbstractApp* pApp)
@@ -191,6 +223,9 @@ bool C4Window::ReInit(C4AbstractApp* pApp)
 
 void C4Window::Clear()
 {
+#ifdef OC_PLATFORM_SAILFISH
+	if (window) C4Sailfish::WindowDestroyed();
+#endif
 	if (window) SDL_DestroyWindow(window);
 	window = nullptr;
 
@@ -206,6 +241,9 @@ void C4Window::Clear()
 void C4Window::EnumerateMultiSamples(std::vector<int>& samples, int min_expected) const
 {
 	samples.clear();
+#if defined(OC_PLATFORM_IOS) || defined(OC_PLATFORM_SAILFISH)
+	return; // see ClampMultiSamples and Init
+#endif
 	GLint max_samples = 0;
 	if (SDL_GL_GetCurrentContext())
 	{
@@ -230,7 +268,11 @@ bool C4Window::RestorePosition(const char *, const char *, bool) { return true; 
 bool C4Window::GetSize(C4Rect * pRect)
 {
 	pRect->x = pRect->y = 0;
+#ifdef OC_PLATFORM_SAILFISH
+	C4Sailfish::GetGameSize(pRect->Wdt, pRect->Hgt);
+#else
 	SDL_GetWindowSizeInPixels(window, &pRect->Wdt, &pRect->Hgt);
+#endif
 	return true;
 }
 
@@ -246,8 +288,58 @@ float C4Window::GetDisplayScale()
 	if (const char *scale_env = std::getenv("OPENCLONK_DISPLAY_SCALE"))
 		if (const float scale = std::strtof(scale_env, nullptr); scale > 0.0f)
 			return scale;
+#ifdef OC_PLATFORM_SAILFISH
+	return C4Sailfish::GetDisplayScale();
+#endif
+	if (display_scale > 0.0f) return display_scale;
 	const float scale = window ? SDL_GetWindowDisplayScale(window) : 0.0f;
 	return scale > 0.0f ? scale : 1.0f;
+}
+
+void C4Window::UpdateDisplayScale()
+{
+#ifdef OC_PLATFORM_ANDROID
+	// SDL reads the density only once, but the displays of a foldable device can differ.
+	JNIEnv *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+	jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+	if (!env || !activity) return;
+	jclass clazz = env->GetObjectClass(activity);
+	jmethodID method = clazz ? env->GetMethodID(clazz, "getDisplayScale", "()F") : nullptr;
+	const float scale = method ? env->CallFloatMethod(activity, method) : 0.0f;
+	if (env->ExceptionCheck())
+		env->ExceptionClear();
+	else
+		display_scale = scale;
+	if (clazz) env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+#endif
+}
+
+C4SafeInsets C4Window::GetSafeInsets()
+{
+	C4SafeInsets result;
+	// Lets notches be tested on a desktop: left, top, right, bottom in density-independent points.
+	if (const char *insets_env = std::getenv("OPENCLONK_SAFE_AREA"))
+	{
+		if (std::sscanf(insets_env, "%d,%d,%d,%d", &result.Left, &result.Top, &result.Right, &result.Bottom) != 4) return {};
+		const float scale = GetDisplayScale();
+		for (int32_t *inset : {&result.Left, &result.Top, &result.Right, &result.Bottom})
+			*inset = std::max<int32_t>(0, std::lround(*inset * scale));
+		return result;
+	}
+#ifdef OC_PLATFORM_SAILFISH
+	return C4Sailfish::GetSafeInsets();
+#endif
+	SDL_Rect safe;
+	int width = 0, height = 0;
+	if (!window || !SDL_GetWindowSafeArea(window, &safe) || !SDL_GetWindowSize(window, &width, &height)) return result;
+	const float density = GetPixelDensity();
+	const auto to_pixels = [density](int points) { return std::max<int32_t>(0, std::lround(points * density)); };
+	result.Left = to_pixels(safe.x);
+	result.Top = to_pixels(safe.y);
+	result.Right = to_pixels(width - safe.x - safe.w);
+	result.Bottom = to_pixels(height - safe.y - safe.h);
+	return result;
 }
 
 void C4Window::SetSize(unsigned int X, unsigned int Y)
@@ -281,12 +373,19 @@ void C4Window::HandleSDLEvent(SDL_WindowEvent &e)
 	switch (e.type)
 	{
 	case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+#ifdef OC_PLATFORM_SAILFISH
+		break; // The window always fills the screen; the event has the size of the unturned screen.
+#endif
 		// Drawable size in pixels, as returned by GetSize. Ignore events that don't change the
 		// size (e.g. already applied by C4AbstractApp::SyncVideoMode).
 		if (C4Application::Instance().pWindow && C4Application::Instance().pWindow->pSurface
 		    && C4Application::Instance().pWindow->pSurface->Wdt == e.data1 && C4Application::Instance().pWindow->pSurface->Hgt == e.data2)
 			break;
 		C4Application::Instance().OnResolutionChanged(e.data1, e.data2);
+		break;
+	case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+	case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+		if (C4Application::Instance().pWindow == this) C4Application::Instance().OnDisplayChanged();
 		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		// The system does not report the fingers lifted from now on.

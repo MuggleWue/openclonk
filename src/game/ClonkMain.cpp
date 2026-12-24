@@ -24,7 +24,7 @@
 #include "C4Version.h"
 #include "network/C4Network2.h"
 
-#if defined(OC_PLATFORM_ANDROID)
+#if defined(OC_PLATFORM_MOBILE)
 #include <SDL3/SDL_main.h>
 #endif
 
@@ -336,7 +336,7 @@ static void restart(char * argv[])
 	execlp(argv[0], argv[0], static_cast<char *>(nullptr));
 }
 
-int main (int argc, char * argv[])
+static int RunEngine(int argc, char * argv[])
 {
 	if (!geteuid())
 	{
@@ -384,5 +384,15 @@ int main (int argc, char * argv[])
 	// Return exit code
 	if (!Application.Game.GameOver) return C4XRV_Aborted;
 	return C4XRV_Completed;
+}
+
+int main (int argc, char * argv[])
+{
+	const int result = RunEngine(argc, argv);
+#ifdef OC_PLATFORM_IOS
+	// iOS apps never return from the event loop; SDL would leave a black screen.
+	exit(result);
+#endif
+	return result;
 }
 #endif

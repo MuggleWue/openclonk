@@ -1379,7 +1379,21 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		rcSearch = C4Rect(iInnerX, y, iInnerWdt-iSortWdt-C4GUI_FormLabelSpacing, iFieldHgt);
 		rcSort = C4Rect(iInnerX+iInnerWdt-iSortWdt, y, iSortWdt, iFieldHgt);
 	}
-	C4GUI::AddFormFieldRow(this, rcSearch, LoadResStr("IDS_NET_MSSEARCH"), szSearchTip, pSearchFieldEdt, C4GUI::FormVariant::Panel);
+	if (rcSearch.Wdt < 190)
+	{
+		// narrow: a symbol instead of the label, and a shorter box for the sorting
+		constexpr int32_t iSymbolSize = 24;
+		rcSort.Wdt = std::min(rcSort.Wdt, iInnerWdt/2);
+		rcSort.x = iInnerX+iInnerWdt-rcSort.Wdt;
+		rcSearch.Wdt = rcSort.x-C4GUI_FormLabelSpacing-rcSearch.x;
+		AddElement(new C4GUI::Icon(C4Rect(rcSearch.x, rcSearch.y+(rcSearch.Hgt-iSymbolSize)/2, iSymbolSize, iSymbolSize), StartupSymbol::AsIcon(StartupSymbol::Search)));
+		pSearchFieldEdt->SetBounds(C4Rect(rcSearch.x+iSymbolSize+6, rcSearch.y, rcSearch.Wdt-iSymbolSize-6, rcSearch.Hgt));
+		pSearchFieldEdt->SetFormStyle(C4GUI::FormVariant::Panel);
+		pSearchFieldEdt->SetToolTip(szSearchTip);
+		AddElement(pSearchFieldEdt);
+	}
+	else
+		C4GUI::AddFormFieldRow(this, rcSearch, LoadResStr("IDS_NET_MSSEARCH"), szSearchTip, pSearchFieldEdt, C4GUI::FormVariant::Panel);
 	pSortComboBox = new C4GUI::ComboBox(rcSort);
 	pSortComboBox->SetFont(&font);
 	pSortComboBox->SetFormStyle(C4GUI::FormVariant::Panel);
@@ -1395,7 +1409,10 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 		int32_t x = iInnerX;
 		if (fCompact)
 		{
-			const int32_t iCheckW = (iInnerWdt-8)/2;
+			// share the row so that the longer text gets more room
+			const auto text_width = [&font](const char *szText) { int32_t w = 0, h = 0; font.GetTextExtent(szText, w, h, true); return w; };
+			const int32_t iCompatibleW = text_width(LoadResStr("IDS_MODS_FILTER_COMPATIBLE")), iPlayableW = text_width(LoadResStr("IDS_MODS_FILTER_PLAYABLE"));
+			int32_t iCheckW = (iInnerWdt-8+iCompatibleW-iPlayableW)/2;
 			auto addCheckbox = [&](C4GUI::CheckBox **checkbox, const char *szText, const char *szTooltip)
 			{
 				*checkbox = new C4GUI::CheckBox(C4Rect(x, y, iCheckW, iFieldHgt), szText, true);
@@ -1404,6 +1421,7 @@ C4StartupModsDlg::C4StartupModsDlg() : C4StartupDlg(LoadResStr("IDS_DLG_MODS")),
 				(*checkbox)->SetToolTip(szTooltip);
 				AddElement(*checkbox);
 				x += iCheckW+8;
+				iCheckW = iInnerWdt-8-iCheckW;
 			};
 			addCheckbox(&filters.showCompatible, LoadResStr("IDS_MODS_FILTER_COMPATIBLE"), LoadResStr("IDS_MODS_FILTER_COMPATIBLE_DESC"));
 			addCheckbox(&filters.showPlayable, LoadResStr("IDS_MODS_FILTER_PLAYABLE"), LoadResStr("IDS_MODS_FILTER_PLAYABLE_DESC"));

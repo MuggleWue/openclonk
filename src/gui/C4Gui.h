@@ -645,6 +645,7 @@ namespace C4GUI
 
 		void AddLine(const char *szLine, CStdFont *pFont, uint32_t dwClr, bool fDoUpdate, bool fMakeReadableOnBlack, CStdFont *pCaptionFont); // add line of text
 		void Clear(bool fDoUpdate);                     // clear lines
+		void CopyLines(const MultilineLabel &rFrom);    // append the text of another label
 
 		friend class TextWindow;
 	};
@@ -1186,6 +1187,7 @@ namespace C4GUI
 		bool HasFocus() { return pParent && pParent->IsFocused(this); }
 		bool HasDrawFocus();
 		virtual bool WantsTextInput() const { return false; }
+		virtual bool IsPasswordInput() const { return false; } // the typed text is not shown
 
 		friend class Dialog; friend class ListBox;
 	};
@@ -1460,6 +1462,7 @@ namespace C4GUI
 
 	public:
 		bool WantsTextInput() const override { return true; }
+		bool IsPasswordInput() const override { return cPasswordMask != 0; }
 		void MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam) override; // input: mouse movement or buttons
 
 		const char *GetText() { return Text.c_str(); }
@@ -1892,6 +1895,7 @@ namespace C4GUI
 		{ if (pLogBuffer) pLogBuffer->AddLine(szText, pFont, dwClr, fDoUpdate, fMakeReadableOnBlack, pCaptionFont); }
 		void ScrollToBottom() // set scrolling to bottom range
 		{ if (pClientWindow) pClientWindow->ScrollToBottom(); }
+		void CopyText(const TextWindow &rFrom); // take over the text of another window, which may have had another width
 		void ClearText(bool fDoUpdate)
 		{ if (pLogBuffer) pLogBuffer->Clear(fDoUpdate); }
 		int32_t GetScrollPos()
@@ -2344,6 +2348,9 @@ namespace C4GUI
 
 		// for custom placement procedures; should call SetPos
 		virtual bool DoPlacement(Screen *pOnScreen, const C4Rect &rPreferredDlgRect)  { return false; }
+		// Whether the dialog lays itself out again in OnScreenSizeChanged. Others only get a new position.
+		virtual bool AdaptsToScreenSize() { return IsFullscreenDialog(); }
+		virtual void OnScreenSizeChanged() {}
 
 		// true for dialogs drawn externally
 		bool IsExternalDrawDialog() override { return false; }
@@ -2393,6 +2400,7 @@ namespace C4GUI
 	protected:
 		Label *pFullscreenTitle, *pSubTitle; // subtitle to be put in upper-right corner
 		int32_t iDlgMarginX, iDlgMarginY; // dialog margin set by screen size
+		const C4SafeInsets SafeInsets; // of the screen the dialog was made for
 
 		const char *GetID() override { return nullptr; } // no ID needed, because it's never created as a window
 
@@ -2415,10 +2423,11 @@ namespace C4GUI
 		bool IsFullscreenDialog() override { return true; }
 		bool DoPlacement(Screen *pOnScreen, const C4Rect &rPreferredDlgRect) override  { return true; } // fullscreen dlg already placed
 
-		int32_t GetMarginTop() override { return (HasUpperBoard() ? C4UpperBoardHeight : C4GUI_FullscreenDlg_TitleHeight) + iDlgMarginY; }
-		int32_t GetMarginLeft() override { return iDlgMarginX; }
-		int32_t GetMarginRight() override { return iDlgMarginX; }
-		int32_t GetMarginBottom() override { return iDlgMarginY; }
+		// Backgrounds reach the edges of the screen, contents stay in its safe area.
+		int32_t GetMarginTop() override { return (HasUpperBoard() ? C4UpperBoardHeight : C4GUI_FullscreenDlg_TitleHeight) + iDlgMarginY + SafeInsets.Top; }
+		int32_t GetMarginLeft() override { return std::max(iDlgMarginX, SafeInsets.Left); }
+		int32_t GetMarginRight() override { return std::max(iDlgMarginX, SafeInsets.Right); }
+		int32_t GetMarginBottom() override { return std::max(iDlgMarginY, SafeInsets.Bottom); }
 		void UpdateOwnPos() override; // called when element bounds were changed externally
 
 		// helper func: draw facet to screen background
@@ -2767,6 +2776,8 @@ namespace C4GUI
 		C4Rect PreferredDlgRect; // rectangle in which dialogs should be placed
 		float fZoom{1.0f};
 		C4Rect rcPixelBounds; // screen size in pixels
+		C4SafeInsets SafeInsets, SafePixelInsets;
+		void PlaceDialog(Dialog *pDlg);
 
 		static Screen *pScreen; // static singleton var
 
@@ -2794,6 +2805,11 @@ namespace C4GUI
 
 		void Init(int32_t tx, int32_t ty, int32_t twdt, int32_t thgt, float zoom = 1.0f); // size in screen pixels
 		void SetPixelBounds(const C4Rect &rcPixels, float zoom); // set size in screen pixels; GUI coordinates are pixels/zoom
+		void SetSafeInsets(const C4SafeInsets &insets); // in screen pixels; call SetPixelBounds afterwards
+		const C4SafeInsets &GetSafeInsets() const { return SafeInsets; } // in GUI coordinates
+		C4Rect GetSafeRect() const; // the part of the screen that nothing covers
+		C4Rect GetLargestDialogSize(); // of the open dialogs that keep their size when the screen changes
+		bool HasDialogAboveScreen(); // whether another dialog than the fullscreen one is open
 		void Clear();
 
 		void Render(bool fDoBG);                 // render to pDraw
@@ -2834,7 +2850,7 @@ namespace C4GUI
 		bool ShowRemoveDlg(Dialog *pDlg); // show dialog, and flag it to delete itself when closed; return immediately
 
 		void CloseAllDialogs(bool fWithOK); // close all dialogs on the screen; top dlgs first
-		void SetPreferredDlgRect(const C4Rect &rtNewPref) { PreferredDlgRect = rtNewPref; }
+		void SetPreferredDlgRect(const C4Rect &rtNewPref) { PreferredDlgRect = rtNewPref; PreferredDlgRect.Intersect(GetSafeRect()); }
 		Dialog *GetDialog(C4Window * pWindow); // get console dialog
 		void DoContext(ContextMenu *pNewCtx, Element *pAtElement, int32_t iX, int32_t iY); // open context menu (closes any other contextmenu)
 		void AbortContext(bool fByUser) { if (pContext) pContext->Abort(fByUser); } // close context menu
@@ -3007,6 +3023,8 @@ namespace C4GUI
 	// shortcut for GUI screen size (in GUI coordinates, i.e. screen pixels divided by GetZoom())
 	inline int32_t GetScreenWdt() { return Screen::GetScreenS()->GetBounds().Wdt; }
 	inline int32_t GetScreenHgt() { return Screen::GetScreenS()->GetBounds().Hgt; }
+	// the part of it that no notch or system bar covers
+	inline C4Rect GetSafeRect() { return Screen::GetScreenS()->GetSafeRect(); }
 	// GUI screen size in screen pixels
 	inline int32_t GetScreenPixelWdt() { return Screen::GetScreenS()->GetPixelBounds().Wdt; }
 	inline int32_t GetScreenPixelHgt() { return Screen::GetScreenS()->GetPixelBounds().Hgt; }

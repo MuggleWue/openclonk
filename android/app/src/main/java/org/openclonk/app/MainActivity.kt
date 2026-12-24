@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import org.libsdl.app.SDLActivity
+import org.libsdl.app.SDLSurface
 import java.io.File
 import java.io.IOException
 
@@ -56,6 +57,11 @@ class MainActivity : SDLActivity() {
     // Called by C4ImagePicker.cpp
     fun pickPicture() = picturePicker.start()
     fun pickedPicture(): String? = picturePicker.takeResult()
+
+    // Called by C4Window::UpdateDisplayScale: the two displays of a foldable device can differ
+    fun getDisplayScale(): Float = resources.displayMetrics.densityDpi / 160f
+
+    override fun createSDLSurface(context: Context): SDLSurface = GameSurface(context)
 
     fun setActiveLogPath(path: String) {
         try {

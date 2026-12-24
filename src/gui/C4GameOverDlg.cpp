@@ -120,8 +120,8 @@ void C4GoalDisplay::SetGoals(const C4IDList &rAllGoals, const C4IDList &rFulfill
 
 bool C4GameOverDlg::is_shown = false;
 
-C4GameOverDlg::C4GameOverDlg() : C4GUI::Dialog( (C4GUI::GetScreenWdt() < 800) ? (C4GUI::GetScreenWdt()-10) : std::min<int32_t>(C4GUI::GetScreenWdt()-150, 800),
-		    (C4GUI::GetScreenHgt() < 600) ? (C4GUI::GetScreenHgt()-10) : std::min<int32_t>(C4GUI::GetScreenHgt()-150, 600),
+C4GameOverDlg::C4GameOverDlg() : C4GUI::Dialog( (C4GUI::GetSafeRect().Wdt < 800) ? (C4GUI::GetSafeRect().Wdt-10) : std::min<int32_t>(C4GUI::GetSafeRect().Wdt-150, 800),
+		    (C4GUI::GetSafeRect().Hgt < 600) ? (C4GUI::GetSafeRect().Hgt-10) : std::min<int32_t>(C4GUI::GetSafeRect().Hgt-150, 600),
 		    LoadResStr("IDS_TEXT_EVALUATION"),
 		    false)
 {

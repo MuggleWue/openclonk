@@ -30,8 +30,8 @@ multi-year project). Instead:
 
 ## Touch gestures
 
-The left 38 % of the screen below the inventory is the **movement side**, the
-rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
+The left 38 % of the screen below the inventory, but at most 400 points, is the
+**movement side**, the rest is the **action side** (swapped with Settings > Controls > Mirror). Distances
 are density-independent points.
 
 | Gesture | Movement side | Action side |
@@ -61,6 +61,8 @@ its own circle, never pairs up with another finger, and is hidden while a menu
 is open or the scenario has disabled jumping. Dragging up on the movement side
 also jumps. Settings > Controls turns the button off
 (`TouchJumpButton` in the configuration); mirroring moves it to the other corner.
+Both sides and the button keep clear of notches and system bars and follow the screen
+when the device is folded or unfolded, which also releases all held touches.
 
 On the HUD, tap an inventory slot to select it, the chest next to the slots for
 the exchange menu, the card of a Clonk to switch to it, the pill at the
@@ -324,20 +326,7 @@ tools/android/build_dependencies.sh
 
 ## iOS/iPadOS and SailfishOS
 
-Not started. Both reuse the same approach (engine stays C++, SDL platform
-layer): iOS via SDL3's iOS backend (Objective-C app shell instead of
-Kotlin), SailfishOS via its Qt/Silica shell. The touch gesture layer is
-platform-independent and can be enabled there with the same
-`C4TouchGestures` mechanism. The search for games in the same Wi-Fi is part of
-the engine, too, but the app shells need permission for it: iOS/iPadOS the entitlement
-`com.apple.developer.networking.multicast` (Apple has to approve it) and
-`NSLocalNetworkUsageDescription`
-([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)),
-SailfishOS the Sailjail permission `Internet`. Sound needs OpenAL Soft on both
-(on SailfishOS with the Sailjail permission `Audio`). For the player picture, `C4ImagePicker`
-needs one more implementation each: `PHPickerViewController` on iOS/iPadOS (no
-permission needed) and `ImagePickerPage` of `Sailfish.Pickers` on SailfishOS (Sailjail
-permission `Pictures`); moving and cropping the picture is part of the engine. The shared engine menu design is already
-platform-independent; future native shells must follow `docs/menu-design.md`
-and use native Liquid Glass materials where available instead of creating a
-separate visual language.
+The app for iPhone and iPad shares the engine, the libraries and the game data with
+this one; see [docs/ios/README.md](../ios/README.md).
+
+So does the app for SailfishOS; see [docs/sailfishos/README.md](../sailfishos/README.md).

@@ -135,14 +135,15 @@ void C4LoaderScreen::DrawProgress(C4Facet &cgo, int32_t progress)
 
 	// One surface at the bottom center, so that the artwork stays visible
 	const int32_t margin = 20, padding = 18, spacing = 8, bar_height = 10;
-	const int32_t wdt = std::min<int32_t>(cgo.Wdt - 2 * margin, 560);
+	const C4SafeInsets &insets = C4GUI::Screen::GetScreenS()->GetSafeInsets();
+	const int32_t wdt = std::min<int32_t>(cgo.Wdt - insets.Left - insets.Right - 2 * margin, 560);
 	const int32_t text_wdt = wdt - 2 * padding;
 	if (text_wdt <= 0) return;
 	std::string title = C4Game::Active().ScenarioTitle;
 	C4Markup::StripMarkup(title);
 	const int32_t title_height = title.empty() ? 0 : title_font.GetLineHeight() + spacing / 2;
 	const int32_t hgt = 2 * padding + title_height + text_font.GetLineHeight() + spacing + bar_height;
-	const int32_t x = cgo.X + (cgo.Wdt - wdt) / 2, y = cgo.Y + cgo.Hgt - margin - hgt;
+	const int32_t x = cgo.X + insets.Left + (cgo.Wdt - insets.Left - insets.Right - wdt) / 2, y = cgo.Y + cgo.Hgt - std::max(margin, insets.Bottom) - hgt;
 
 	// The loading screen is drawn outside of the regular frames
 	draw->BeginGlassFrame();

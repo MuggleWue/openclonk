@@ -184,6 +184,7 @@ protected:
 
 	// for custom placement procedures; should call SetPos
 	bool DoPlacement(C4GUI::Screen *pOnScreen, const C4Rect &rPreferredDlgRect) override;
+	bool AdaptsToScreenSize() override { return true; }
 
 	void OnClosed(bool fOK) override;    // callback when dlg got closed
 	void OnShown() override;             // callback when shown - should not delete the dialog

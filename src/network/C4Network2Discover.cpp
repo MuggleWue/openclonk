@@ -16,6 +16,8 @@
 #include "C4Include.h"
 #include "network/C4Network2Discover.h"
 
+#include <chrono>
+
 // *** C4Network2IODiscoverBase
 //
 // Quick discovery guide, originally by Luchs:
@@ -31,6 +33,11 @@
 // c = 4, to the network and also directly to the client: Wi-Fi repeats lost packets only if they
 // are sent to a single device.
 //
+// iPhones and iPads neither send nor receive multicasts and broadcasts without a permission that Apple
+// gives only on request. They send these bytes to every address in the network instead, which the other
+// engines cannot tell from a broadcast. As an iPhone does not hear the search of others either, it
+// repeats its c = 4 regularly while it hosts a game.
+//
 // The client then asks the reference server for the game. The reference tells the release of the
 // host, so games of other releases are listed, but cannot be joined.
 
@@ -39,6 +46,13 @@ struct C4Network2IODiscoverReply
 	char c;
 	uint16_t Port;
 };
+
+#ifdef OC_PLATFORM_IOS
+const bool C4NetSendToEachAddress = true;
+#else
+const bool C4NetSendToEachAddress = false;
+#endif
+const int C4NetSendToEachInterval = 10; // seconds; a few hundred tiny packets each time
 
 bool C4Network2IODiscoverBase::Init(uint16_t iPort)
 {
@@ -74,6 +88,25 @@ bool C4Network2IODiscoverBase::SendToLocalNetwork(const void *pData, size_t iSiz
 		for (const auto &host : GetBroadcastAddresses())
 			if (Send(C4NetIOPacket(pData, iSize, false, C4NetIO::addr_t(host, iDiscoveryPort).AsIPv6())))
 				fSent = true;
+	if (C4NetSendToEachAddress && SendToEachAddress(pData, iSize))
+		fSent = true;
+	return fSent;
+}
+
+bool C4Network2IODiscoverBase::SendToEachAddress(const void *pData, size_t iSize)
+{
+	const int64_t now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	if (now < iNextSendToEach) return fSentToEach;
+	const auto hosts = GetNeighborAddresses();
+	bool fSent = false;
+	// The system may drop some packets if there are too many at once, so start somewhere else each time
+	const size_t first = iFirstAddress += 97;
+	for (size_t i = 0; i < hosts.size(); ++i)
+		if (Send(C4NetIOPacket(pData, iSize, false, C4NetIO::addr_t(hosts[(first + i) % hosts.size()], iDiscoveryPort).AsIPv6())))
+			fSent = true;
+	// Without success (no Wi-Fi yet, or the player is still being asked for permission), try again next time
+	iNextSendToEach = fSent ? now + C4NetSendToEachInterval : 0;
+	fSentToEach = fSent;
 	return fSent;
 }
 
@@ -95,6 +128,22 @@ bool C4Network2IODiscover::Announce()
 	// Announce our presence
 	C4Network2IODiscoverReply Reply = { 4, iRefServerPort };
 	return SendToLocalNetwork(&Reply, sizeof(Reply));
+}
+
+bool C4Network2IODiscover::Execute(int iMaxTime, pollfd *fds)
+{
+	if (C4NetSendToEachAddress && fEnabled && C4TimeMilliseconds::Now() >= tNextAnnounce)
+	{
+		Announce();
+		tNextAnnounce = C4TimeMilliseconds::Now() + C4NetSendToEachInterval * 1000;
+	}
+	return C4Network2IODiscoverBase::Execute(iMaxTime, fds);
+}
+
+C4TimeMilliseconds C4Network2IODiscover::GetNextTick(C4TimeMilliseconds tNow)
+{
+	if (!C4NetSendToEachAddress) return C4Network2IODiscoverBase::GetNextTick(tNow);
+	return fEnabled ? tNextAnnounce : tNow + 1000;
 }
 
 // *** C4Network2IODiscoverClient

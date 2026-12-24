@@ -27,8 +27,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # CI turns it off on some platforms to get results faster.)
 option(ENABLE_LTO "Use link-time optimization for release builds" ON)
 # Android: the NDK clang rejects the IPO probe flags (e.g. -fuse-ld=gold);
-# LTO also makes linking slow, so keep it off like on the Web platform.
-if(ENABLE_LTO AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
+# LTO also makes linking slow, so keep it off like on the Web platform and iOS.
+if(ENABLE_LTO AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
 	include(CheckIPOSupported)
 	check_ipo_supported(RESULT result OUTPUT output)
 	if(result)

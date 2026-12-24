@@ -131,7 +131,7 @@ private func InitializeMenu()
 {
 	var menu_width = 20; // in percentage of whole screen
 	var meny_offset = 5; // in em, below the inventory bar
-	var menu_height = 6; // in em, should correspond to six lines of text
+	var menu_height = 6; // in em, should correspond to six lines of text; grows with longer texts
 	var menu_scale = 80; // size of the text and decoration relative to the HUD, in percent
 	if (HasTouchControl(GetOwner()))
 	{
@@ -144,7 +144,7 @@ private func InitializeMenu()
 	prop_menu =
 	{
 		Target = this,
-		Style = GUI_Multiple,
+		Style = GUI_Multiple | GUI_FitChildren,
 		Scale = menu_scale,
 		Decoration = GUI_MenuDeco,
 		Left = Format("%d%%", 50 - menu_width),
@@ -170,6 +170,7 @@ private func InitializeMenu()
 		// 'Right' will be set on update
 		Target = this,
 		ID = 2,
+		Style = GUI_FitChildren, // no scroll bar on narrow displays
 		Text = nil,
 	};	
 	prop_next =

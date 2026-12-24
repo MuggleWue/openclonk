@@ -52,6 +52,9 @@ class C4StartupCard : public C4GUI::Button
 {
 public:
 	C4StartupCard(StartupSymbol::Type symbol, const char *title, const char *description, const C4Rect &bounds, std::function<void()> action, bool primary = false);
+	const char *GetText() const { return sText.c_str(); }
+	// Cards next to each other have titles of the same size, so that the widest one fits
+	void SetWidestTitle(const std::string &title) { widest_title = title; }
 
 protected:
 	void DrawElement(C4TargetFacet &cgo) override;
@@ -59,7 +62,7 @@ protected:
 
 private:
 	StartupSymbol::Type symbol;
-	std::string description;
+	std::string description, widest_title;
 	std::function<void()> action;
 	bool primary;
 };

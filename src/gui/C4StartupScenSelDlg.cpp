@@ -744,6 +744,15 @@ bool C4ScenarioListLoader::Scenario::LoadCustom(C4Group &rGrp, bool fNameLoaded,
 	return true;
 }
 
+bool C4ScenarioListLoader::FreePlay::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)
+{
+	if (!Scenario::LoadCustom(rGrp, fNameLoaded, fIconLoaded)) return false;
+	// same name and symbol as on the home screen
+	sName = LoadResStrNoAmp("IDS_NAV_SANDBOX");
+	iIconIndex = C4StartupScenSel_Icon_FreePlay;
+	return true;
+}
+
 bool C4ScenarioListLoader::Scenario::GetAchievement(int32_t idx, C4Facet *out_facet, const char **out_description)
 {
 	// return true and fill output parameters if player got the indexed achievement
@@ -857,12 +866,11 @@ bool C4ScenarioListLoader::Folder::Start()
 	return C4StartupScenSelDlg::pInstance->OpenFolder(this);
 }
 int
-#ifdef _MSC_VER
-__cdecl
-#endif
 EntrySortFunc(const void *pEl1, const void *pEl2)
 {
 	C4ScenarioListLoader::Entry *pEntry1 = *(C4ScenarioListLoader::Entry * const *) pEl1, *pEntry2 = *(C4ScenarioListLoader::Entry * const *) pEl2;
+	// free play is always at the top
+	if (pEntry1->IsFreePlay() != pEntry2->IsFreePlay()) return pEntry1->IsFreePlay() ? -1 : +1;
 	// sort folders before scenarios
 	bool fS1 = !pEntry1->GetIsFolder(), fS2 = !pEntry2->GetIsFolder();
 	if (fS1 != fS2) return fS1-fS2;
@@ -1159,6 +1167,16 @@ bool C4ScenarioListLoader::RegularFolder::DoLoadContents(C4ScenarioListLoader *p
 			++iCountLoaded;
 		}
 	}
+	// free play is offered next to the folders
+	if (!pParent && pLoader->OffersFreePlay())
+	{
+		const std::string sSandbox = C4StartupSandboxDlg::FindSandbox();
+		if (!sSandbox.empty())
+		{
+			auto *pFreePlay = new FreePlay(pLoader, this);
+			if (!pFreePlay->Load(nullptr, &sSandbox, fLoadEx)) delete pFreePlay;
+		}
+	}
 	// done, success
 	fContentsLoaded = true;
 	return true;
@@ -1172,7 +1190,7 @@ void C4ScenarioListLoader::RegularFolder::Merge(const char *szPath)
 // ------------------------------------
 // C4ScenarioListLoader
 
-C4ScenarioListLoader::C4ScenarioListLoader(const C4ScenarioParameters &Achievements) : Achievements(Achievements), pCurrFolder(nullptr),
+C4ScenarioListLoader::C4ScenarioListLoader(const C4ScenarioParameters &Achievements, bool fOfferFreePlay) : Achievements(Achievements), fOfferFreePlay(fOfferFreePlay), pCurrFolder(nullptr),
 		iLoading(0), iProgress(0), iMaxProgress(0), fAbortThis(false), fAbortPrevious(false)
 {
 }
@@ -1342,6 +1360,9 @@ void C4StartupScenarioIcon::DrawElement(C4TargetFacet &cgo)
 		return;
 	case C4StartupScenSel_DefaultIcon_SavegamesFolder:
 		symbol(StartupSymbol::Save);
+		return;
+	case C4StartupScenSel_Icon_FreePlay:
+		symbol(StartupSymbol::SandCastle);
 		return;
 	}
 	if (Inside<int32_t>(iScenarioIndex, C4StartupScenSel_DefaultIcon_FirstNumber, C4StartupScenSel_DefaultIcon_LastNumber))
@@ -1690,7 +1711,7 @@ void C4StartupScenSelDlg::OnShown()
 	UpdateAchievements();
 	// init file list
 	fIsInitialLoading = true;
-	if (!pScenLoader) pScenLoader = std::make_unique<C4ScenarioListLoader>(Achievements);
+	if (!pScenLoader) pScenLoader = std::make_unique<C4ScenarioListLoader>(Achievements, fStartNetworkGame);
 	pScenLoader->Load(std::string());
 	C4ScenarioListLoader::Entry *pRestoreEntry = nullptr;
 	std::string lastPlayed = C4Startup::TakeLastPlayedScenario();
@@ -1821,7 +1842,7 @@ void C4StartupScenSelDlg::UpdateList(C4ScenarioListLoader::Entry *pSelectEntry)
 		for (C4ScenarioListLoader::Entry *pEnt = pScenLoader->GetFirstEntry(); pEnt; pEnt = pEnt->GetNext())
 		{
 			if (pEnt->IsHidden()) continue; // no UI entry at all for hidden items
-			if (!fStartNetworkGame && C4StartupSandboxDlg::IsSandbox(pEnt->GetEntryFilename())) continue; // has a screen of its own
+			if (!pEnt->IsFreePlay() && C4StartupSandboxDlg::IsSandbox(pEnt->GetEntryFilename())) continue; // has a place of its own
 			if (!SLen(searchBar->GetText()) || SSearchNoCase(pEnt->GetName().c_str(), searchBar->GetText()))
 			{
 				ScenListItem *pEntItem = new ScenListItem(pScenSelList, pEnt);
@@ -2069,7 +2090,7 @@ bool C4StartupScenSelDlg::KeyRename()
 	if (IsRenaming()) return false;
 	// forward to selected scenario list item
 	ScenListItem *pSel = GetSelectedItem();
-	if (!pSel) return false;
+	if (!pSel || pSel->GetEntry()->IsFreePlay()) return false;
 	return pSel->KeyRename();
 }
 
@@ -2081,7 +2102,7 @@ bool C4StartupScenSelDlg::KeyDelete()
 	AbortRenaming();
 	// delete selected item: Confirmation first
 	ScenListItem *pSel = GetSelectedItem();
-	if (!pSel) return false;
+	if (!pSel || pSel->GetEntry()->IsFreePlay()) return false;
 	C4ScenarioListLoader::Entry *pEnt = pSel->GetEntry();
 	std::string sWarning = FormatString(LoadResStr("IDS_MSG_PROMPTDELETE"), FormatString("%s %s", pEnt->GetTypeName(), pEnt->GetName().c_str()).c_str(), pEnt->GetEntryFilename().c_str());
 	GetScreen()->ShowRemoveDlg(new C4GUI::ConfirmationDialog(sWarning.c_str(), LoadResStr("IDS_MNU_DELETE"),

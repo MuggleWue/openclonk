@@ -52,13 +52,6 @@
 #include <sstream>
 #include <vector>
 
-#if !defined(OC_PLATFORM_WEB)
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-using SocketFd = SOCKET;
-static constexpr SocketFd kInvalidSocket = INVALID_SOCKET;
-#else
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
@@ -68,8 +61,6 @@ static constexpr SocketFd kInvalidSocket = INVALID_SOCKET;
 #include <unistd.h>
 using SocketFd = int;
 static constexpr SocketFd kInvalidSocket = -1;
-#endif
-#endif
 
 namespace {
 
@@ -640,38 +631,22 @@ private:
 	}
 };
 
-#if !defined(OC_PLATFORM_WEB)
-
 void CloseSocketFd(SocketFd fd)
 {
 	if (fd == kInvalidSocket) return;
-#ifdef _WIN32
-	closesocket(fd);
-#else
 	close(fd);
-#endif
 }
 
 bool SetNonBlocking(SocketFd fd)
 {
-#ifdef _WIN32
-	u_long mode = 1;
-	return ioctlsocket(fd, FIONBIO, &mode) == 0;
-#else
 	int flags = fcntl(fd, F_GETFL, 0);
 	if (flags < 0) return false;
 	return fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0;
-#endif
 }
 
 bool WouldBlock()
 {
-#ifdef _WIN32
-	int err = WSAGetLastError();
-	return err == WSAEWOULDBLOCK;
-#else
 	return errno == EAGAIN || errno == EWOULDBLOCK;
-#endif
 }
 
 struct ClientConn
@@ -755,9 +730,7 @@ struct ServerState
 	{
 		while (!c.write_buf.empty())
 		{
-#ifdef _WIN32
-			int n = send(c.fd, c.write_buf.data(), static_cast<int>(c.write_buf.size()), 0);
-#elif defined(__APPLE__)
+#ifdef __APPLE__
 			ssize_t n = send(c.fd, c.write_buf.data(), c.write_buf.size(), 0);
 #else
 			ssize_t n = send(c.fd, c.write_buf.data(), c.write_buf.size(), MSG_NOSIGNAL);
@@ -1768,6 +1741,7 @@ struct ServerState
 				offset = std::min<int64_t>(offset, time - *client_time);
 				time = std::max<int64_t>(*client_time + offset, 0);
 			}
+			touch.SetVisible(req.GetBool("visible", true));
 			touch.HandleFinger(phase->second, static_cast<uint64_t>(req.GetInt("finger").value_or(0)), float(*x), float(*y),
 			                   screen.Wdt, screen.Hgt, float(req.GetInt("scale").value_or(100)) / 100.0f, uint64_t(time));
 			SendLine(fd, "{" + id_prefix + "\"ok\":true}");
@@ -1782,11 +1756,9 @@ struct ServerState
 				SendError(fd, id_prefix, "resize requires positive 'width' and 'height'");
 				return;
 			}
-#ifndef _WIN32
 			// Pretend to be another display: its scale in percent and its safe area in points, see C4Window
 			if (auto scale = req.GetInt("scale")) setenv("OPENCLONK_DISPLAY_SCALE", FormatString("%f", *scale / 100.0).c_str(), 1);
 			if (const std::string safe = req.GetString("safe_area", ""); !safe.empty()) setenv("OPENCLONK_SAFE_AREA", safe.c_str(), 1);
-#endif
 			C4Application::Instance().SetVideoMode(static_cast<int>(*w), static_cast<int>(*h),
 			                         C4Config::Active().Graphics.RefreshRate, C4Config::Active().Graphics.Monitor, false);
 			C4Application::Instance().SyncVideoMode();
@@ -1813,8 +1785,6 @@ ServerState &State()
 	return s;
 }
 
-#endif // !OC_PLATFORM_WEB
-
 } // namespace
 
 C4DebugControl &C4DebugControl::Get()
@@ -1836,23 +1806,10 @@ void C4DebugControl::SetEndpoint(const std::string &ep)
 bool C4DebugControl::Start()
 {
 	if (endpoint.empty()) return true;
-#if defined(OC_PLATFORM_WEB)
-	Log("ERROR: --control-socket is not supported on WebAssembly builds");
-	return false;
-#else
 	auto &st = State();
 	if (st.listen_fd != kInvalidSocket) return true;
 
 	const bool is_tcp = (endpoint.rfind("tcp:", 0) == 0);
-#ifdef _WIN32
-	if (!is_tcp)
-	{
-		LogF("ERROR: --control-socket on Windows requires tcp:<host>:<port> (got '%s')", endpoint.c_str());
-		return false;
-	}
-	WSADATA wsa;
-	WSAStartup(MAKEWORD(2, 2), &wsa);
-#endif
 
 	if (is_tcp)
 	{
@@ -1904,7 +1861,6 @@ bool C4DebugControl::Start()
 		LogF("OCDEBUG_CONTROL: listening on %s", endpoint.c_str());
 		return true;
 	}
-#ifndef _WIN32
 	else
 	{
 		sockaddr_un addr{};
@@ -1942,15 +1898,10 @@ bool C4DebugControl::Start()
 		LogF("OCDEBUG_CONTROL: listening on %s", endpoint.c_str());
 		return true;
 	}
-#else
-	return false;
-#endif
-#endif
 }
 
 void C4DebugControl::Shutdown()
 {
-#if !defined(OC_PLATFORM_WEB)
 	auto &st = State();
 	for (const auto &req : st.pending_screens)
 		st.SendError(req.fd, req.id_prefix, "engine shutting down before screen capture completed");
@@ -1986,19 +1937,15 @@ void C4DebugControl::Shutdown()
 		CloseSocketFd(st.listen_fd);
 		st.listen_fd = kInvalidSocket;
 	}
-#ifndef _WIN32
 	if (!st.unix_path.empty())
 	{
 		unlink(st.unix_path.c_str());
 		st.unix_path.clear();
 	}
-#endif
-#endif
 }
 
 void C4DebugControl::Poll(const char *app_state_name, int32_t render_frame)
 {
-#if !defined(OC_PLATFORM_WEB)
 	auto &st = State();
 	st.app_state_name = app_state_name;
 	st.render_frame = render_frame;
@@ -2093,11 +2040,7 @@ void C4DebugControl::Poll(const char *app_state_name, int32_t render_frame)
 		bool alive = true;
 		while (true)
 		{
-#ifdef _WIN32
-			int n = recv(st.clients[i].fd, buf, static_cast<int>(sizeof(buf)), 0);
-#else
 			ssize_t n = recv(st.clients[i].fd, buf, sizeof(buf), 0);
-#endif
 			if (n > 0)
 			{
 				st.clients[i].read_buf.append(buf, static_cast<size_t>(n));
@@ -2166,12 +2109,10 @@ void C4DebugControl::Poll(const char *app_state_name, int32_t render_frame)
 		else
 			++i;
 	}
-#endif
 }
 
 void C4DebugControl::OnAfterGameTick()
 {
-#if !defined(OC_PLATFORM_WEB)
 	auto &st = State();
 	if (!st.pending_step.active) return;
 
@@ -2203,12 +2144,11 @@ void C4DebugControl::OnAfterGameTick()
 		// Keep stepping rapidly without waiting for real-time tick delay
 		C4Application::Instance().NextTick();
 	}
-#endif
 }
 
 void C4DebugControl::OnBeforePageFlip(C4Surface *surface, int32_t render_frame)
 {
-#if !defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
+#ifndef USE_CONSOLE
 	auto &st = State();
 	st.render_frame = render_frame;
 	if (st.pending_screens.empty() || !surface) return;
@@ -2247,7 +2187,7 @@ void C4DebugControl::OnBeforePageFlip(C4Surface *surface, int32_t render_frame)
 
 void C4DebugControl::OnAfterDraw()
 {
-#if !defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
+#ifndef USE_CONSOLE
 	auto &st = State();
 	if (st.pending_worlds.empty() || C4Application::Instance().isEditor || !C4Game::Active().IsRunning) return;
 

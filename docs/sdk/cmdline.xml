@@ -5,14 +5,14 @@
 <doc>
   <title>Command Line Parameters</title>
   <h>Command Line Parameters</h>
-  <text>The installation directory of OpenClonk contains various executable program files. Usually programs are started with a double click or from a start menu without additional parameters. When starting programs from a command line shell or script file (batch file), additional command line parameters can be specified.</text>
+  <text>OpenClonk is an app for phones and tablets, which has no command line. These parameters are for the test build on Linux, which is only meant for development, and for the headless server (openclonk-server).</text>
   <part>
-    <h id="Clonk">openclonk.exe (Windows) openclonk (Linux) Openclonk (Mac)</h>
+    <h id="Clonk">openclonk</h>
     <text>The engine. The main program of the game. Without startup parameters, the game starts in fullscreen (player mode) and shows the startup menu. The following command line parameters are recognized:</text>
     <dl>
       <dt id="editor">--editor</dt>
       <dd>
-        <text>Starts in editor mode (also called developer mode or windowed mode). In editor mode, scenarios can be edited and saved. The game will also start in editor mode if a scenario (*.ocs) and no --fullscreen is specified.</text>
+        <text>Starts in developer mode, without a menu. The game will also start in this mode if a scenario (*.ocs) and no --fullscreen is specified.</text>
       </dd>
       <dt id="fullscreen">--fullscreen</dt>
       <dd>
@@ -20,7 +20,7 @@
       </dd>
       <dt id="config">--config=Filename</dt>
       <dd>
-        <text>Loads and saves the configuration from the specified file instead of the default configuration file or the Windows registry.</text>
+        <text>Loads and saves the configuration from the specified file instead of the default configuration file.</text>
       </dd>
       <dt id="unthrottled">--unthrottled</dt>
       <dd>
@@ -40,7 +40,7 @@
       </dd>
       <dt id="hidden-window">--hidden-window</dt>
       <dd>
-        <text>Creates a hidden 1x-scale background window (and sets SDL_HINT_MAC_BACKGROUND_APP=1 on macOS) so automated UI and world screenshot captures run without stealing focus, showing a window, or interfering with desktop work.</text>
+        <text>Creates a hidden 1x-scale background window so automated UI and world screenshot captures run without stealing focus, showing a window, or interfering with other work.</text>
       </dd>
       <dt id="save-at-frame">--save-at-frame=N:Filename</dt>
       <dd>
@@ -90,7 +90,7 @@
       </dd>
       <dt id="clonkp">[open]clonk://&lt;<em>Address</em>&gt;/</dt>
       <dd>
-        <text>Same as --join if an address is specified. If "update" is specified as an address, this will cause the engine to perform an update check instead.</text>
+        <text>Same as --join if an address is specified.</text>
       </dd>
       <dt id="tcpport">--tcpport=&lt;<em>Port Number</em>&gt;</dt>
       <dd>
@@ -108,13 +108,9 @@
       <dd>
         <text>For network hosts: sets the network game comment. This setting will be stored in the configuration.</text>
       </dd>
-      <dt id="update">--update</dt>
-      <dd>
-        <text>Performs an update check at program start.</text>
-      </dd>
       <dt id="recdump">--recdump=&lt;<em>Filename</em>&gt;</dt>
       <dd>
-        <text>Only for replay of recorded games: Before the replay is started, all replay data (player controls) are dumped into a file called &lt;<em>File name</em>&gt; in the Clonk folder. If the file name extension is .txt, the controls will be dumped in text mode, otherwise binary. The replay file must be specified separately as a scenario file (e.g. openclonk.exe Records.ocf/Record001.ocs --recdump=CtrlRec.txt).</text>
+        <text>Only for replay of recorded games: Before the replay is started, all replay data (player controls) are dumped into a file called &lt;<em>File name</em>&gt; in the Clonk folder. If the file name extension is .txt, the controls will be dumped in text mode, otherwise binary. The replay file must be specified separately as a scenario file (e.g. openclonk Records.ocf/Record001.ocs --recdump=CtrlRec.txt).</text>
       </dd>
       <dt id="startup">--startup=&lt;<em>Name</em>&gt;</dt>
       <dd>
@@ -130,21 +126,17 @@
       </dd>
       <dt id="ocd">*.ocd</dt>
       <dd>
-        <text>If the started scenario does not specify any required definitions (File extension .ocd), and no definitions are supplied in the registry, definitions can be specified via command line.</text>
+        <text>If the started scenario does not specify any required definitions (File extension .ocd), and no definitions are supplied in the configuration, definitions can be specified via command line.</text>
       </dd>
       <dt id="ocp">*.ocp</dt>
       <dd>
-        <text>Player files (File extension .ocp) can be specified in the command line. If no player files are given, the config values are used. By specifying a non-existant player (like doesnotexist.ocp), the game can be started without players (e.g. in order to just edit landscapes in developer mode).</text>
-      </dd>
-      <dt id="ocu">*.ocu</dt>
-      <dd>
-        <text>If the filename of an update package (extension .ocu) is passed to the engine, then the program will attempt to apply that update package to the local installation.</text>
+        <text>Player files (File extension .ocp) can be specified in the command line. If no player files are given, the config values are used. By specifying a non-existant player (like doesnotexist.ocp), the game can be started without players.</text>
       </dd>
     </dl>
   </part>
   <part>
-    <h id="C4Group">c4group.exe (Windows) c4group (Linux) c4group (Mac)</h>
-    <text>This command line program is used for processing group files. A list of command line options is available by starting the program without parameters via command line (<em>not</em> by double clicking).</text>
+    <h id="C4Group">c4group</h>
+    <text>This command line program is used for processing group files. A list of command line options is available by starting the program without parameters via command line.</text>
   </part>
   <author>Sven2</author><date>2007-02</date>
   <author>Günther</author><date>2011</date>

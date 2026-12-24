@@ -1,1 +1,3 @@
 Learn the touch gestures step by step: walk, jump, dig, pick up, throw, grab things and use menus. Every exercise moves on by itself once you have done it.
+
+Goal: at the end, dig out 3 gold nuggets and throw them into the lorry.

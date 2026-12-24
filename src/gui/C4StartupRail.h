@@ -18,7 +18,9 @@ namespace StartupSymbol
 		Home, Play, Learn, Network, Players, Mods, Settings, About, Exit, Notes, Editor,
 		Record, Games, Chat, Comment, League, Lock, Unlock, Update, Clock, Join, Star, Folder, Book, Save, Warning,
 		Picture, Cube, Package, Group, Check, Question, Search, Next,
-		Paw, Leaf, Cart, Tool, Sword, Flag, SandCastle, Plus, Minus, Rotate
+		Paw, Leaf, Cart, Tool, Sword, Flag, SandCastle, Plus, Minus, Rotate,
+		// Touch gestures
+		Tap, Hold, DragSide, DragUp, DragDown, HoldDrag, Stick, Swipe, TwoFingers, ThreeFingers
 	};
 	// Line symbol in the given square
 	void Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr);

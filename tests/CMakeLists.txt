@@ -30,8 +30,6 @@ if(OC_FETCH_GTEST)
 		URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
 		DOWNLOAD_EXTRACT_TIMESTAMP ON
 	)
-	# Link the C runtime the same way as the rest of the project on MSVC
-	set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 	set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 	FetchContent_MakeAvailable(googletest)
 	foreach(_target gtest gtest_main gmock gmock_main)
@@ -78,7 +76,7 @@ if (GTEST_FOUND AND GMOCK_FOUND)
         "math/StdMeshQuaternionTest.cpp"
         )
 
-    if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND HARFBUZZ_FOUND)
+    if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND HARFBUZZ_FOUND)
         create_test(TextShapingTest
             SOURCES
             "graphics/TextShapingTest.cpp"
@@ -98,6 +96,8 @@ if (GTEST_FOUND AND GMOCK_FOUND)
         C4GroupStringTest.cpp
         C4HelpContentTest.cpp
         ../src/gui/C4HelpContent.cpp
+        C4HelpSceneTest.cpp
+        ../src/gui/C4HelpScene.cpp
         C4InputValidationTest.cpp
         C4NetIOTest.cpp
         ../src/network/C4Network2Discover.cpp
@@ -119,9 +119,6 @@ if (GTEST_FOUND AND GMOCK_FOUND)
     target_link_libraries(tests PRIVATE openclonk-common gtest gmock libmisc libc4script)
     if(UNIX AND NOT APPLE)
 	    target_link_libraries(tests PRIVATE rt)
-    endif()
-    if(WIN32)
-        target_link_libraries(tests PRIVATE winmm)
     endif()
     add_test(NAME tests COMMAND tests)
 

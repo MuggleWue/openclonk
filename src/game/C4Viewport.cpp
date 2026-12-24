@@ -114,15 +114,10 @@ bool C4Viewport::UpdateOutputSize(int32_t new_width, int32_t new_height)
 	}
 	else
 	{
-#if defined(WITH_QT_EDITOR)
-		// Never query the window - size is always passed from Qt.
-		return false;
-#else
 		if (!pWindow->GetSize(&rect))
 		{
 			return false;
 		}
-#endif
 	}
 	OutX = rect.x;
 	OutY = rect.y;
@@ -414,6 +409,7 @@ void C4Viewport::Draw(C4TargetFacet &cgo0, bool draw_game, bool draw_overlay)
 
 void C4Viewport::DrawWorld(C4TargetFacet &cgo, bool draw_game, C4ViewProjection *mapping)
 {
+	C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::World);
 	// Preserve plane order across images. Sky, light map, terrain and the
 	// screen-space overlay each have a single pass for the whole viewport.
 	const auto &land = C4Landscape::Active();
@@ -449,6 +445,7 @@ void C4Viewport::DrawWorld(C4TargetFacet &cgo, bool draw_game, C4ViewProjection 
 		// Update FoW
 		if (FoW)
 		{
+			C4PerformanceMonitor::Timer light_timer(C4PerformanceMonitor::Light);
 			// Viewport region in landscape coordinates
 			const FLOAT_RECT vpRect = { cgo.TargetX, cgo.TargetX + cgo.Wdt, cgo.TargetY, cgo.TargetY + cgo.Hgt };
 			// Region in which the light is calculated
@@ -1376,12 +1373,7 @@ void C4ViewportList::RecalculateViewports()
 
 	// Redraw flag
 	C4Application::Instance().GraphicsSystem.InvalidateBg();
-#ifdef _WIN32
-	// reset mouse clipping
-	ClipCursor(nullptr);
-#else
 	// StdWindow handles this.
-#endif
 	// reset GUI dlg pos
 	C4Application::Instance().pGUI->SetPreferredDlgRect(C4Rect(int32_t(ViewportArea.X / gui_zoom), int32_t(ViewportArea.Y / gui_zoom), int32_t(ViewportArea.Wdt / gui_zoom), int32_t(ViewportArea.Hgt / gui_zoom)));
 

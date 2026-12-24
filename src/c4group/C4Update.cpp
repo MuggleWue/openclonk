@@ -23,11 +23,6 @@
 
 C4Config *GetCfg();
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#include <direct.h>
-#endif
-
 // helper
 bool C4Group_CopyEntry(C4Group *pFrom, C4Group *pTo, const char *strItemName)
 {
@@ -43,25 +38,7 @@ bool C4Group_CopyEntry(C4Group *pFrom, C4Group *pTo, const char *strItemName)
 bool C4Group_ApplyUpdate(C4Group &hGroup, unsigned long ParentProcessID)
 {
 	// Wait for parent process to terminate (so we can safely replace the executable)
-#ifdef _WIN32
-	if(ParentProcessID)
-	{
-		HANDLE ParentProcess = OpenProcess(SYNCHRONIZE, FALSE, ParentProcessID);
-		if(ParentProcess)
-		{
-			// If we couldn't find a handle then either
-			// a) the process terminated already, which is great.
-			// b) OpenProcess() failed, which is not so great. But let's still try to do
-			//    the update.
-			printf("Waiting for parent process to terminate...");
-			uint32_t res = WaitForSingleObject(ParentProcess, 10000);
-			if(res == WAIT_TIMEOUT)
-				fprintf(stderr, "Parent process did not terminate after 10 seconds. Continuing...");
-		}
-	}
-#else
 	// We could use waitpid on Unix, but we don't need that functionality there anyway...
-#endif
 
 	// Process object update group (GRPUP_Entries.txt found)
 	C4UpdatePackage Upd;
@@ -509,9 +486,7 @@ bool C4UpdatePackage::DoUpdate(C4Group *pGrpFrom, C4GroupEx *pGrpTo, const char 
 	}
 	else
 	{
-#ifdef _WIN32
-		OutputDebugString(GetWideChar(FormatString("updating %s\\%s\n", pGrpTo->GetFullName().c_str(), strFileName).c_str()));
-#elif defined(_DEBUG)
+#ifdef _DEBUG
 		printf("updating %s\\%s\n", pGrpTo->GetFullName().c_str(), strFileName);
 #endif
 		if (!C4Group_CopyEntry(pGrpFrom, pGrpTo, strFileName))

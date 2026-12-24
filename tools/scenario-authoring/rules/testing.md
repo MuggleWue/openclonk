@@ -5,7 +5,7 @@
 ## Choose the smallest meaningful tier
 
 1. **Structural + syntax check**: `python3 tools/scenario-authoring/check.py path/MyScenario.ocs --syntax` (grammar only; does not link unknown symbols).
-2. **Live iteration (`tools/oc_ctl.py`, default for authoring & debugging)**: keep one hidden (`--mode hidden`) or shared Qt editor (`--mode editor`) session open, edit `.ocs`/`.ocd` files on disk, hot-reload in-place, step frames, inspect state/UI, and capture screenshots without restarting.
+2. **Live iteration (`tools/oc_ctl.py`, default for authoring & debugging)**: keep one hidden (`--mode hidden`) or visible (`--mode visible`) session open, edit `.ocs`/`.ocd` files on disk, hot-reload in-place, step frames, inspect state/UI, and capture screenshots without restarting.
 3. **One-shot sweeps (`tools/oc_run.py`)**: isolated headless determinism/sync checks (`--frames`, `--quit-on-gameover`) or scripted batch `world:`/`screen:` captures.
 4. **Reusable fixture suites (`run_tests.py`)**: frame-scheduled `SAAssert` / `SATestRun` scenarios for repeatable regression tests.
 
@@ -18,9 +18,9 @@ Configure once with `python3 tools/worktree_setup.py`, then build `ninja -C buil
 ## Live iteration loop (`tools/oc_ctl.py`)
 
 ```sh
-python3 tools/oc_ctl.py start --replace --mode hidden --paused --seed 1 path/MyScenario.ocs  # or --mode editor
+python3 tools/oc_ctl.py start --replace --mode hidden --paused --seed 1 path/MyScenario.ocs  # or --mode visible
 python3 tools/oc_ctl.py batch '[{"cmd":"step","frames":30},{"cmd":"context"},{"cmd":"world","path":"build/map.png"}]'
-python3 tools/oc_ctl.py reload MyObj --kind def        # hot-reload one .ocd (live planet/ works on macOS too)
+python3 tools/oc_ctl.py reload MyObj --kind def        # hot-reload one .ocd
 python3 tools/oc_ctl.py reload --kind scenario         # clean in-place reset to frame 0 after editing Map.c/Script.c
 python3 tools/oc_ctl.py camera --obj 1431 --zoom 3.5 && python3 tools/oc_ctl.py screen build/closeup.png
 python3 tools/oc_ctl.py gui && python3 tools/oc_ctl.py click --label "Shovel"  # C4GUI & in-game script menus; also: key --state down|up

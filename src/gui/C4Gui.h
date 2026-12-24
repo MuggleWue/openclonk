@@ -2388,9 +2388,6 @@ namespace C4GUI
 
 		ContextHandler *GetContextHandler() override // always use own context handler only (no fall-through to screen)
 		{ return pContextHandler; }
-#ifdef _WIN32
-		static bool RegisterWindowClass(HINSTANCE hInst); // registers WNDCLASS for console mode dialogs
-#endif
 		friend class Screen;
 	};
 

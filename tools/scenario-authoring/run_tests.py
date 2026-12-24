@@ -70,7 +70,7 @@ def run(args):
         raise ValueError('Parent .ocf dependencies exist; set --context-root to the outermost required .ocf (or an ancestor)')
     if args.output.resolve().is_relative_to(context): raise ValueError('Output must be outside the copied context tree')
     if not 1<=args.timeout<=600: raise ValueError('Timeout must be 1..600 seconds')
-    default=REPO/('build-authoring-headless/openclonk-server' if args.mode=='headless' else ('build/openclonk.app/Contents/MacOS/openclonk' if sys.platform=='darwin' else 'build/openclonk'))
+    default=REPO/('build-authoring-headless/openclonk-server' if args.mode=='headless' else 'build/openclonk')
     engine=(args.engine or default).resolve()
     if not engine.is_file(): raise ValueError('Engine missing: '+str(engine))
     if args.player and (not args.player.exists() or args.player.suffix.lower()!='.ocp'): raise ValueError('Invalid player profile')

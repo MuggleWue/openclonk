@@ -32,12 +32,6 @@ union SDL_Event;
 class C4StdInProc;
 
 const char* KeycodeToString(C4KeyCode code);
-#ifdef __APPLE__
-// Mac virtual key code (as in NSEvent.keyCode) to key code; 0 if unknown
-C4KeyCode MacVirtualKeyToKeyCode(unsigned int mac_key);
-// Converts a key code saved by the former Cocoa frontend; other codes are returned unchanged
-C4KeyCode ConvertCocoaKeyCode(C4KeyCode code);
-#endif
 
 
 class C4AbstractApp : public StdScheduler
@@ -68,7 +62,6 @@ public:
 private:
 	static volatile std::sig_atomic_t QuitRequested;
 public:
-	void ProcessQtEvents();
 	C4Window * pWindow{nullptr};
 	bool fQuitMsgReceived{false}; // if true, a quit message has been received and the application should terminate
 
@@ -92,19 +85,6 @@ public:
 	const char *GetLastError() { return sLastError.c_str(); }
 	void Error(const char * m) { sLastError = m; }
 
-#ifdef _WIN32
-private:
-	HINSTANCE hInstance{nullptr};
-
-public:
-	void SetInstance(HINSTANCE hInst) { hInstance = hInst; }
-	HINSTANCE GetInstance() const { return hInstance; }
-#endif
-
-#if defined(OC_PLATFORM_WEB)
-	// The browser build runs engine callbacks on a single cooperative thread.
-	bool AssertMainThread() { return true; }
-#else
 public:
 	bool AssertMainThread()
 	{
@@ -113,7 +93,6 @@ public:
 		return is_main;
 	}
 	std::thread::id MainThread{std::this_thread::get_id()};
-#endif
 
 public:
 	void HandleSDLEvent(SDL_Event& event);

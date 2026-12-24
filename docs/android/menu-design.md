@@ -8,7 +8,7 @@ The authoritative rules for all OpenClonk menus are in the shared [menu design g
 - Folding or unfolding the device must not restart the activities: `configChanges` in the manifest lists everything that changes then, `smallestScreenSize` included. The two displays can differ in density, and SDL reads it only once, so the engine asks `MainActivity.getDisplayScale` after every change.
 - `GameSurface` reports notches and visible system bars to the engine as safe area. SDL would add the strips for system gestures, which cover nothing.
 - The back button closes the topmost menu. Without an open menu it opens the player menu (`C4TouchGestures::HandleBackButton`).
-- Test phone layouts on a desktop as described under "Screen sizes, notches and foldable devices" in the shared guidelines, or with `OPENCLONK_TOUCH=1 OPENCLONK_DISPLAY_SCALE=2.6` and a window of 2400x1080.
+- Test phone layouts with the test build for Linux as described under "Screen sizes, notches and foldable devices" in the shared guidelines, or with `OPENCLONK_TOUCH=1 OPENCLONK_DISPLAY_SCALE=2.6` and a window of 2400x1080.
 
 ## Crash logging
 

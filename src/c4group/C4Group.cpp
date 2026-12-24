@@ -28,10 +28,6 @@
 #include "lib/C4InputValidation.h"
 #include <zlib.h>
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
-
 namespace
 {
 	bool HasC4GroupExtension(const std::string &name)
@@ -86,11 +82,7 @@ namespace
 
 	bool AtomicReplaceFile(const char *src_temp, const char *dst_target)
 	{
-#ifdef _WIN32
-		return MoveFileExW(GetWideChar(src_temp), GetWideChar(dst_target), MOVEFILE_REPLACE_EXISTING) != 0;
-#else
 		return std::rename(src_temp, dst_target) == 0;
-#endif
 	}
 }
 

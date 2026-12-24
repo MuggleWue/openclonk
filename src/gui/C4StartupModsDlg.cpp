@@ -24,7 +24,6 @@
 #include "lib/C4InputValidation.h"
 #include "lib/SHA1.h"
 #include "game/C4Application.h"
-#include "gui/C4UpdateDlg.h"
 #include "game/C4Game.h"
 #include "graphics/C4GraphicsResource.h"
 #include "graphics/C4Draw.h"
@@ -2373,21 +2372,6 @@ void C4StartupModsDlg::OnConfirmRemoveMod(C4GUI::Element *element)
 	if (!EraseDirectory(mod.path.c_str()))
 	{
 		std::string errorMessage;
-#ifdef _WIN32
-		auto dw = GetLastError();
-		LPSTR messageBuffer = nullptr;
-		size_t size = FormatMessageA(
-			FORMAT_MESSAGE_ALLOCATE_BUFFER |
-			FORMAT_MESSAGE_FROM_SYSTEM |
-			FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL,
-			dw,
-			MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-			(LPSTR)&messageBuffer,
-			0, NULL);
-
-		errorMessage = std::string("||") + std::string(messageBuffer, size);
-#endif
 		C4Application::Instance().pGUI->ShowMessageModal((std::string(LoadResStr("IDS_MODS_NOUNINSTALL_REMOVEFAILED")) + errorMessage).c_str(), LoadResStr("IDS_MODS_NOUNINSTALL"), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 	}
 	else

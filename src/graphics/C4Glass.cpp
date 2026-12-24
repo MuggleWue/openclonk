@@ -19,6 +19,7 @@
 
 #include "config/C4Config.h"
 #include "game/C4Application.h"
+#include "game/C4PerformanceMonitor.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4DrawGL.h"
 #include "graphics/C4Shader.h"
@@ -155,6 +156,7 @@ struct C4GlassRenderer::Impl
 	C4Shader blur, glass;
 	Texture textures[TextureCount];
 	unsigned int vao{0};
+	int screen_wdt{0}, screen_hgt{0}; // that the textures are made for
 	bool failed{false};
 	bool stale{true};
 	int layer{-1};         // that is being drawn, -1 before the first backdrop of a frame
@@ -162,7 +164,8 @@ struct C4GlassRenderer::Impl
 	unsigned int captured[MaxLayers]{}; // frame of the last capture, 0 if there is none
 
 	bool Prepare();
-	bool Resize(int wdt, int hgt);
+	void Resize(int wdt, int hgt);
+	void Allocate(Texture &texture, int wdt, int hgt);
 	void Pass(const Texture &from, const Texture &to, bool upsample);
 	bool Capture(C4Surface *target);
 	void FreeTextures();
@@ -207,31 +210,39 @@ void C4GlassRenderer::Impl::FreeTextures()
 		if (texture.id) glDeleteTextures(1, &texture.id);
 		texture = Texture();
 	}
+	screen_wdt = screen_hgt = 0;
 	std::fill(std::begin(captured), std::end(captured), 0);
 	stale = true;
 }
 
-bool C4GlassRenderer::Impl::Resize(int wdt, int hgt)
+void C4GlassRenderer::Impl::Resize(int wdt, int hgt)
 {
-	if (textures[Copy].id && textures[Copy].wdt == wdt && textures[Copy].hgt == hgt) return true;
+	if (screen_wdt == wdt && screen_hgt == hgt) return;
 	FreeTextures();
+	screen_wdt = wdt;
+	screen_hgt = hgt;
 	const int divisors[Up4 + 1] = {1, 4, 8, 16, 8, 4};
-	for (int i = 0; i < TextureCount; ++i)
+	// Copy is as large as the screen and only made if it is needed.
+	for (int i = Down4; i < TextureCount; ++i)
 	{
-		auto &texture = textures[i];
-		texture.wdt = std::max(1, wdt / divisors[std::min<int>(i, Up4)]);
-		texture.hgt = std::max(1, hgt / divisors[std::min<int>(i, Up4)]);
-		glGenTextures(1, &texture.id);
-		glBindTexture(GL_TEXTURE_2D, texture.id);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, texture.wdt, texture.hgt, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		// No mipmaps are ever provided.
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+		const int divisor = divisors[std::min<int>(i, Up4)];
+		Allocate(textures[i], std::max(1, wdt / divisor), std::max(1, hgt / divisor));
 	}
-	return true;
+}
+
+void C4GlassRenderer::Impl::Allocate(Texture &texture, int wdt, int hgt)
+{
+	texture.wdt = wdt;
+	texture.hgt = hgt;
+	glGenTextures(1, &texture.id);
+	glBindTexture(GL_TEXTURE_2D, texture.id);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, wdt, hgt, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	// No mipmaps are ever provided.
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
 }
 
 void C4GlassRenderer::Impl::Pass(const Texture &from, const Texture &to, bool upsample)
@@ -254,20 +265,28 @@ bool C4GlassRenderer::Impl::Capture(C4Surface *target)
 	if (layer == MaxLayers - 1) return true;
 	auto *gl = C4Application::Instance().pGL;
 	gl->FlushSprites();
-	if (!Resize(target->Wdt, target->Hgt)) return false;
+	Resize(target->Wdt, target->Hgt);
 	++layer;
 	stale = false;
 	const unsigned int age = frame - captured[layer];
 	if (captured[layer] && (age < CaptureInterval || (age == CaptureInterval && (frame + layer) % CaptureInterval)))
 		return true;
 
-	// Copies from the current framebuffer; the driver resolves multisampling.
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, textures[Copy].id);
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, textures[Copy].wdt, textures[Copy].hgt);
-
 	GLint previous = 0;
 	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
+	Texture screen;
+	if (const C4PictureBuffer *picture = gl->LeavePicture(previous))
+		screen = {picture->GetTexture(), picture->GetWidth(), picture->GetHeight()};
+	else
+	{
+		// Copies from the current framebuffer; the driver resolves multisampling.
+		if (!textures[Copy].id) Allocate(textures[Copy], target->Wdt, target->Hgt);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, textures[Copy].id);
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, textures[Copy].wdt, textures[Copy].hgt);
+		screen = textures[Copy];
+	}
+
 	// Framebuffers are not shared between contexts, so do not keep one.
 	GLuint framebuffer = 0;
 	glGenFramebuffers(1, &framebuffer);
@@ -280,7 +299,7 @@ bool C4GlassRenderer::Impl::Capture(C4Surface *target)
 		gl->GetVAO(vao, array);
 		glBindVertexArray(array);
 		glDisable(GL_BLEND);
-		Pass(textures[Copy], textures[Down4], false);
+		Pass(screen, textures[Down4], false);
 		Pass(textures[Down4], textures[Down8], false);
 		Pass(textures[Down8], textures[Down16], false);
 		Pass(textures[Down16], textures[Up8], true);
@@ -320,6 +339,7 @@ bool C4GlassRenderer::Draw(C4Surface *target, float x, float y, float wdt, float
 {
 	auto *gl = C4Application::Instance().pGL;
 	if (!gl || !target || wdt <= 0 || hgt <= 0) return false;
+	C4PerformanceMonitor::Timer timer(C4PerformanceMonitor::Glass);
 	if (!gl->PrepareRendering(target)) return true; // nothing can be drawn at all
 	const C4Rect clip = gl->GetClipRect();
 	if (clip.Wdt <= 0 || clip.Hgt <= 0) return true;
@@ -368,6 +388,11 @@ bool C4GlassRenderer::Draw(C4Surface *target, float x, float y, float wdt, float
 	glBindVertexArray(0);
 	call.Finish();
 	return true;
+}
+
+void C4GlassRenderer::ReleaseTextures()
+{
+	impl->FreeTextures();
 }
 
 void C4GlassRenderer::Clear()

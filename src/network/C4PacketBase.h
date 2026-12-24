@@ -50,9 +50,6 @@ struct C4NetFilenameAdapt
 	explicit C4NetFilenameAdapt(std::string &FileName) : FileName(FileName) { }
 	inline void CompileFunc(StdCompiler *pComp) const
 	{
-#ifdef _WIN32
-		pComp->Value(FileName);
-#else
 		std::string FileName2;
 		if (pComp->isSerializer())
 		{
@@ -65,7 +62,6 @@ struct C4NetFilenameAdapt
 			FileName = std::move(FileName2);
 			ReplaceChar(FileName, '\\', DirectorySeparator);
 		}
-#endif
 	}
 	template <class T> bool operator == (const T &rVal) const { return FileName == rVal; }
 	template <class T> C4NetFilenameAdapt &operator = (const T &rVal) { FileName = rVal; return *this; }

@@ -5,72 +5,33 @@ http://www.openclonk.org). It continues the original game with apps for mobile
 devices, a redesigned menu and further changes. All credits and licenses of
 OpenClonk still apply; see COPYING, TRADEMARK and Credits.txt.
 
+Platforms
+=========
+OpenClonk is an app for phones and tablets: Android, iPhone and iPad, and
+SailfishOS. There is no version for Windows, Linux, macOS or the browser, and no
+editor. How a computer is still used to build and test the apps is described
+below under "Test build on Linux".
+
 Requirements
 ============
-You should be able to build OpenClonk with any C++ compiler that supports
-ISO C++14. That said, on Windows, we recommend using Microsoft Visual C++
-2015 or higher; the Express edition will be sufficient. On Linux, you will
-be fine with GNU g++ 4.9 or later. Apple users should use a clang-based
-XCode version.
-
-To generate project files for your chosen build system, you will also have to
-install CMake from http://www.cmake.org/.
-
-Additionally, OpenClonk depends on a number of third-party libraries:
+The engine is written in C++20 and built with CMake (http://www.cmake.org/). It
+depends on a number of third-party libraries:
   - zlib (http://zlib.net/)
   - curl (https://curl.haxx.se/)
   - libpng (http://www.libpng.org/pub/png/libpng.html)
   - libjpeg-turbo (http://sourceforge.net/projects/libjpeg-turbo/files/)
   - FreeType (http://www.freetype.org/)
-  - Epoxy (https://github.com/anholt/libepoxy)
-  - OpenAL, preferably OpenAL Soft (https://openal-soft.org/)
-  - libogg and libvorbis (https://www.xiph.org/downloads/)
-  - Qt >= 5.7 (https://www.qt.io/download-open-source/)
-
-OS X Specific
-=============
-OpenClonk supports OS X versions 10.8 "Mountain Lion" and later.
-If you are using brew (https://github.com/mxcl/homebrew) or MacPorts
-(http://www.macports.org/), the packages you'll have to install are:
-    libjpeg, libpng, freetype, epoxy, libogg, libvorbis, openal-soft, sdl3
-(Without openal-soft, the deprecated OpenAL framework of macOS is used and
-sound effects such as reverb are disabled. SDL 3 is used for gamepad support.)
-
-On current macOS (including Apple Silicon), install the dependencies with
-Homebrew and build the native Cocoa application:
-
-    brew install cmake freetype libpng jpeg-turbo libepoxy libogg libvorbis freealut sdl2
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
-    cmake --build build --parallel 10
-    open build/openclonk.app
-
-The bundle includes packed game data and the non-system libraries. When
-Homebrew supplies SDL2 through sdl2-compat, SDL3 is bundled as well. The
-build ad-hoc signs the libraries and the completed app for local execution
-on Apple Silicon; this is not a notarized distribution build. Apple's
-OpenAL framework is used together with Homebrew's freealut.
-
-Qt5 is optional for the Qt editor; the native Cocoa game builds without it.
-The c4group, c4script, and openclonk-server tools are also built in build/.
-
-Linux Specific
-==============
-For building OpenClonk on Linux, you need the following libraries in addition
-to the ones listed above:
+  - HarfBuzz (https://harfbuzz.github.io/)
   - SDL 3 (https://www.libsdl.org/)
-  - libGL (http://www.mesa3d.org/)
-  - OpenAL Soft >= 1.13 (https://github.com/kcat/openal-soft)
-  - libxrandr
-Most distributions should provide these dependencies via their packaging
-system. At least gcc-4.9 is required.
+  - OpenAL Soft (https://openal-soft.org/)
+  - libogg and libvorbis (https://www.xiph.org/downloads/)
+  - Epoxy (https://github.com/anholt/libepoxy), not for Android, iPhone and iPad
+The build scripts of the apps download and build all of them.
 
-Windows Specific
-================
-In addition to the libraries above, you will need one more if you want to
-target Windows:
-  - OpenAL Soft (http://kcat.strangesoft.net/openal.html)
-To create an installer, you will also need the Nullsoft Install System
-(http://nsis.sourceforge.net/). To create the installer, build the "setup" target.
+Android
+=======
+The app is built with Android Studio or Gradle in the folder android. The first
+build also builds the libraries. See docs/android/README.md.
 
 iPhone and iPad
 ===============
@@ -84,11 +45,28 @@ The app for SailfishOS 5.1 or newer on 64-bit devices is built on Linux; the SDK
 SailfishOS is not needed. tools/sailfishos/build.sh builds the libraries, the game
 data and the RPM package. See docs/sailfishos/README.md for installing and testing.
 
-Packaging Notes for OpenClonk 9.0
-=================================
-In OpenClonk 9.0, the following dependencies changed:
-  - Epoxy replaces GLEW. This should resolve issues with Wayland.
-  - curl is a new dependency.
+Test build on Linux
+===================
+Some parts of the engine can still be built for a computer. They only serve to
+build and test the apps; they are neither packaged nor published:
+  - c4group packs the game data for the apps. The build scripts build it on
+    Linux or macOS.
+  - openclonk-server is the game without a picture. The automatic tests use it
+    to check that the game computes the same on every device, saves and loads
+    games and plays over the network. For the network test of the iPhone app, it
+    also runs on macOS.
+  - openclonk is the game in a window, on Linux only, to look at menus and
+    scenarios without a device (tools/oc_ctl.py).
+On Ubuntu, install the packages listed in .github/workflows/sanitizers.yml, and
+for the window also SDL 3, FreeType, HarfBuzz, Epoxy, OpenAL, libogg and
+libvorbis. Then run:
+
+    python3 tools/worktree_setup.py
+    ninja -C build openclonk openclonk-server c4group c4script tests aul_test \
+        StdMeshMath
+    ctest --test-dir build --output-on-failure
+
+With -DHEADLESS_ONLY=ON, CMake leaves out the window.
 
 Logging
 -------
@@ -101,8 +79,7 @@ shown at the left of the screen if this is turned on: Settings > Graphics > Show
 log during the game, or Options > Display in the player menu. Chat messages and
 answers to the player's own input, such as saving the game, are always shown.
 Open Settings > Log to view or reload the current log and to export the complete
-file. Desktop exports are written to OpenClonk-export.log in the user data
-directory. On Android, iPhone and iPad, a dialog of the system asks where to save
+file. On Android, iPhone and iPad, a dialog of the system asks where to save
 the file. On SailfishOS, it is saved in the Downloads folder.
 
 Network games are also written to a log of their own, OpenClonk-Network.log.
@@ -128,16 +105,24 @@ They are drawn by tools/icon/render_symbols.py (needs Python 3 and Pillow);
 change that script instead of the pictures. Pictures of things in the game,
 such as tools, animals or buildings, are not symbols and stay as they are.
 
+Title pictures
+--------------
+The pictures of the scenario folders and of most tutorials show the game's own
+models. The scenes are in tools/titles/scenes.json; tools/titles/render_titles.py
+(needs Python 3, Pillow, NumPy and the test build on Linux) takes the pictures
+with the engine in 1024x768, which is sharp on tablets, too. Change a scene and
+run the script instead of editing the pictures.
+
 Playing in the same Wi-Fi
 -------------------------
 Two or more devices in the same Wi-Fi or local network can play together, also
 without internet: one player chooses Network > New Wi-Fi game, the others see
 the game at the top of the list under Network and join it. All devices need the
 same version of OpenClonk; games of other versions are listed, but cannot be
-joined. Only the version number counts: Android, iPhone, iPad, SailfishOS and
-computers can play together, also if their builds were made from different
-commits. The network log notes such builds. If no game is found, check that the devices are not in a guest network
-and that a firewall does not block UDP port 11114 (search) and the ports 11111
+joined. Only the version number counts: Android, iPhone, iPad and SailfishOS can
+play together, also if their builds were made from different commits. The network
+log notes such builds. If no game is found, check that the devices are not in a
+guest network and that a firewall does not block UDP port 11114 (search) and the ports 11111
 to 11113 (game). The ports can be changed in Settings > Network. iPhone and iPad
 ask once whether OpenClonk may find devices on the local network; this can be
 changed later in the settings of the system, under Privacy & Security > Local
@@ -161,13 +146,21 @@ and run tools/help/update_help.py, which reads costs, values and makers from the
 object definitions and renders the pictures. With --check it only checks that no
 text is missing; CI does this as well.
 
+The section "Gestures" shows each touch gesture in an animated scene. The scenes are
+recorded from the game: tools/help/record_gestures.py plays tools/help/gestures.json
+on a small stage, operates the game with the same finger movements that the help
+draws, and writes the pictures (planet/Graphics.ocg/HelpTouch_*.jpg) and their times
+(planet/System.ocg/HelpScenes.txt). Run it again after changing the scenes, the
+gestures or how the Clonk looks; it needs the test build on Linux, ffmpeg, Pillow
+and NumPy. CI checks that no scene is missing.
+
 Free play (sandbox)
 -------------------
 Free Play on the home screen leads to the sandbox, a game without a task. Its own
 screen shows all options at a glance: shape and size of the map, landscape,
 goal and god mode. The options come from ParameterDefs.txt in
-planet/Tutorials.ocf/Sandbox.ocs. To play it with others, choose it under
-Network when starting a new game.
+planet/Tutorials.ocf/Sandbox.ocs. To play it with others, start a new
+game under Network: Free Play is the first entry of the list there.
 
 Menu design
 -----------
@@ -207,12 +200,10 @@ background; on iPhone and iPad, they also follow the silent mode. Unless a langu
 Program, the game follows the system language (German or English). On touch
 devices, Settings > Controls explains the gestures, mirrors them for
 left-handed players and turns the jump button off (while digging, the movement side
-sets the direction); the resolution and window mode are only offered on desktop
-systems. Name, color, Clonk style and picture of a player are changed in Players >
+sets the direction). Name, color, Clonk style and picture of a player are changed in Players >
 Properties. The picture can be any PNG or JPEG file (on Android, iPhone and iPad any
 photo of the photo library, on SailfishOS those in the folders Pictures and
 Downloads), which is then moved, enlarged, rotated and cropped in the game.
-The key assignment of a player is only offered there on desktop systems. On
-Android, the configuration is the file "config" in the user data
+On Android, the configuration is the file "config" in the user data
 directory of the app. On SailfishOS, configuration, players and logs are in
 ~/.local/share/org.openclonk/openclonk.

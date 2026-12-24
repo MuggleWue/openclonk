@@ -1214,14 +1214,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pFontSizeCombo->SetComboCB(new C4GUI::ComboBox_FillCallback<C4StartupOptionsDlg>(this, &C4StartupOptionsDlg::OnFontSizeComboFill, &C4StartupOptionsDlg::OnFontComboSelChange));
 		pGeneralPage->AddElement(pFontSizeCombo);
 		UpdateFontControls();
-#ifdef _WIN32
-		// MM timer
-		pCheck = new BoolConfig(form.CheckRow(true), LoadResStr("IDS_CTL_MMTIMER"), nullptr, &C4Config::Active().General.MMTimer, true, &C4Config::Active().Startup.HideMsgMMTimerChange);
-		pCheck->SetToolTip(LoadResStr("IDS_MSG_MMTIMER_DESC"));
-		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-		pCheck->SetFormStyle();
-		pGeneralPage->AddElement(pCheck);
-#endif
 		// reset configuration
 		form.Gap(2*C4GUI_FormRowSpacing);
 		const char *szBtnText = LoadResStr("IDS_BTN_RESETCONFIG");
@@ -1399,13 +1391,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pNetworkPage->AddElement(pModDatabaseServerCfg);
 		// connection
 		form.Section(LoadResStrNoAmp("IDS_CTL_CONNECTION"));
-#ifdef WITH_AUTOMATIC_UPDATE
-		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_AUTOMATICUPDATES"), nullptr, &C4Config::Active().Network.AutomaticUpdate, false);
-		pCheck->SetToolTip(LoadResStr("IDS_DESC_AUTOMATICUPDATES"));
-		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-		pCheck->SetFormStyle();
-		pNetworkPage->AddElement(pCheck);
-#endif
 		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_PACKETLOGGING"), nullptr, &C4Config::Active().Network.PacketLogging, false);
 		pCheck->SetToolTip(LoadResStr("IDS_DESC_PACKETLOGGING"));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
@@ -1536,9 +1521,6 @@ void C4StartupOptionsDlg::OnGfxResComboFill(C4GUI::ComboBox_FillCB *pFiller)
 	// fill with all possible resolutions
 	int32_t idx = 0, iXRes, iYRes, iBitDepth, iRefreshRate;
 	while (C4Application::Instance().GetIndexedDisplayMode(idx++, &iXRes, &iYRes, &iBitDepth, &iRefreshRate, C4Config::Active().Graphics.Monitor))
-#ifdef _WIN32 // why only WIN32?
-		if (iBitDepth == C4Draw::COLOR_DEPTH)
-#endif
 		{
 			std::string sGfxString = GetGfxResString(iXRes, iYRes);
 			if (!pFiller->FindEntry(sGfxString.c_str()))
@@ -1808,11 +1790,7 @@ void C4StartupOptionsDlg::UpdateFontControls()
 	pFontSizeCombo->SetText(sSize.c_str());
 }
 
-#ifdef _WIN32
-const char *DefaultFonts[] = { "Arial Unicode MS", "Comic Sans MS", C4DEFAULT_FONT_NAME, "Endeavour", "Verdana", nullptr };
-#else
 const char *DefaultFonts[] = { C4DEFAULT_FONT_NAME, "Endeavour", nullptr };
-#endif
 
 void C4StartupOptionsDlg::OnFontFaceComboFill(C4GUI::ComboBox_FillCB *pFiller)
 {

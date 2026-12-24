@@ -10,26 +10,12 @@ uniform sampler2D landscapeTex[2];
 uniform sampler2D scalerTex;
 uniform sampler2DArray materialTex;
 
-// Dimensions of the full landscape, including when metadata is tiled.
+// Dimensions of the full landscape.
 uniform vec2 resolution;
-#ifdef OC_PLATFORM_WEB
-// Tile origin in world pixels, followed by the border-inclusive texture size.
-uniform vec4 metadataTile;
-#endif
-
-// Use for either metadata surface when sampling from a world UV.
-vec2 landscapeMetadataCoord(vec2 worldUV)
-{
-#ifdef OC_PLATFORM_WEB
-	return (worldUV * resolution - metadataTile.xy) / metadataTile.zw;
-#else
-	return worldUV;
-#endif
-}
 
 // Center position
 uniform vec2 center;
-// Texture map (512x1 2D texture for Desktop GL 3.2 & GLES 3.0 compatibility)
+// Texture map (512x1 2D texture for GL 3.2 & GLES 3.0 compatibility)
 uniform sampler2D matMapTex;
 uniform float materialDepth;
 uniform vec2 materialSize;
@@ -86,8 +72,8 @@ slice(coordinate)
 slice(texture)
 {
 	// our pixel color (without/with interpolation)
-	vec4 landscapePx = texture(landscapeTex[0], landscapeMetadataCoord(centerCoo));
-	vec4 realLandscapePx = texture(landscapeTex[0], landscapeMetadataCoord(texCoo));
+	vec4 landscapePx = texture(landscapeTex[0], centerCoo);
+	vec4 realLandscapePx = texture(landscapeTex[0], texCoo);
 
 	// find scaler coordinate
 	vec2 scalerCoo = scalerOffset + mod(pixelCoo, vec2(1.0, 1.0)) * scalerPixel;
@@ -101,7 +87,7 @@ slice(texture)
 	// Get "second" landscape pixel
 	vec2 centerCoo2 = centerCoo + fullStep * floor(vec2(-0.5, -0.5) +
 	                                               scalerPx.gb * 255.0 / 64.0);
-	vec4 landscapePx2 = texture(landscapeTex[0], landscapeMetadataCoord(centerCoo2));
+	vec4 landscapePx2 = texture(landscapeTex[0], centerCoo2);
 
 }
 

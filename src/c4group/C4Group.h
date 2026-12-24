@@ -20,9 +20,6 @@
 #ifndef INC_C4Group
 #define INC_C4Group
 
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
 #include "c4group/CStdFile.h"
 
 #include <functional>

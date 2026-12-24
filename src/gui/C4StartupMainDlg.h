@@ -46,7 +46,6 @@ protected:
 
 	void OnLearnBtn(); // show the tutorials
 	void OnNetJoin(const std::string &rsHostAddress);
-	void OnEditorBtn(C4GUI::Control *btn); // callback: Editor
 
 	bool KeyEnterDown(); // return pressed -> reroute as space
 	bool KeyEnterUp(); // return released -> reroute as space

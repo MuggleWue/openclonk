@@ -10,6 +10,7 @@
 
 #include "game/C4Application.h"
 #include "game/C4Game.h"
+#include "game/C4GraphicsSystem.h"
 #include "object/C4GameObjects.h"
 #include "platform/C4Window.h"
 
@@ -76,6 +77,28 @@ bool C4PerformanceMonitor::IsMeasuring() const
 	return C4Application::Instance().Active && C4Game::HasActive() && C4Game::Active().IsRunning && !C4Game::Active().HaltCount;
 }
 
+C4PerformanceMonitor::Timer::Timer(Section section)
+	: previous(C4Application::Instance().GraphicsSystem.PerformanceMonitor.Enter(section)) {}
+
+C4PerformanceMonitor::Timer::~Timer()
+{
+	C4Application::Instance().GraphicsSystem.PerformanceMonitor.Enter(previous);
+}
+
+C4PerformanceMonitor::Section C4PerformanceMonitor::Enter(Section section)
+{
+	const auto now = Clock::now();
+	section_times[current] += now - section_start;
+	section_start = now;
+	return std::exchange(current, section);
+}
+
+void C4PerformanceMonitor::OnReturn()
+{
+	if (warmup != warmup_seconds) Interrupt();
+	section_start = Clock::now();
+}
+
 void C4PerformanceMonitor::Interrupt()
 {
 	EndDrop();
@@ -118,7 +141,7 @@ void C4PerformanceMonitor::OnSec1Timer()
 		if (!--warmup)
 		{
 			usual_fps = float(fps);
-			cpu_start = std::clock();
+			ResetTimes();
 		}
 		return;
 	}
@@ -169,8 +192,19 @@ void C4PerformanceMonitor::WriteSummary()
 		LogSilentF("%s %d s: average %d FPS, lowest %d FPS, frame time median %.1f ms, 95%% %.1f ms, 99%% %.1f ms, longest %.1f ms, %d drops, %d stalls, processor %d%% (%s)",
 		           TagSummary, int(seconds), int(frame_times.size() / seconds), int(min_fps), percentile(0.5f), percentile(0.95f), percentile(0.99f), frame_times.back(),
 		           int(drop_count), int(stall_count), int(cpu), C4Game::HasActive() ? GetScene().c_str() : "");
+		// A long output means that the graphics chip is the bottleneck: the main thread waits for it there.
+		const auto part = [this](Section section) { return std::chrono::duration<float, std::milli>(section_times[section]).count() / frame_times.size(); };
+		LogSilentF("%s time per frame: game logic %.1f ms, light %.1f ms, world %.1f ms, interface %.1f ms, glass %.1f ms, output %.1f ms, idle and other %.1f ms",
+		           TagSummary, part(Simulation), part(Light), part(World), part(Interface), part(Glass), part(Output), part(Other));
 	}
 	frame_times.clear();
 	seconds = drop_count = stall_count = 0;
+	ResetTimes();
+}
+
+void C4PerformanceMonitor::ResetTimes()
+{
 	cpu_start = std::clock();
+	section_start = Clock::now();
+	std::fill(std::begin(section_times), std::end(section_times), Clock::duration::zero());
 }

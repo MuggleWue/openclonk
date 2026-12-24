@@ -46,6 +46,9 @@ constexpr float kJumpButtonSlackPt = 6.0f;  // touches just beside it count, too
 constexpr float kSteerPt = 24.0f;           // the finger or the stick has to move this far to take over the aim
 constexpr uint64_t kTapMs = 280;
 constexpr uint64_t kUseDelayMs = 190;     // time to tell a fling from holding
+constexpr uint64_t kFlingMs = 350;        // a finger that is already on its way gets this long for the fling
+constexpr uint64_t kFlingRestMs = 100;    // unless it stops for this long
+constexpr float kFlingRestPt = 4.0f;      // a finger that moves less than this has stopped
 constexpr uint64_t kPickUpDelayMs = 380;
 constexpr uint64_t kSecondTapMs = 220;
 constexpr uint64_t kDoubleTapMs = 400;    // in menus, from lifting the finger to the second touch
@@ -235,9 +238,9 @@ void C4TouchGestures::FingerDown(uint64_t id, float x, float y)
 	*slot = Finger();
 	Finger &finger = *slot;
 	finger.id = id;
-	finger.x = finger.start_x = finger.step_x = x;
-	finger.y = finger.start_y = finger.step_y = y;
-	finger.down_time = event_time_;
+	finger.x = finger.start_x = finger.step_x = finger.travel_x = x;
+	finger.y = finger.start_y = finger.step_y = finger.travel_y = y;
+	finger.down_time = finger.travel_time = event_time_;
 	finger.role = Role::Finished;
 
 	// A paused game executes no controls, so any touch continues it.
@@ -322,6 +325,12 @@ void C4TouchGestures::FingerMove(Finger &finger, float x, float y)
 	finger.x = x;
 	finger.y = y;
 	if (Distance(finger.start_x, finger.start_y, x, y) > Points(kRestPt)) finger.moved = true;
+	if (Distance(finger.travel_x, finger.travel_y, x, y) > Points(kFlingRestPt))
+	{
+		finger.travel_x = x;
+		finger.travel_y = y;
+		finger.travel_time = event_time_;
+	}
 	switch (finger.role)
 	{
 	case Role::Movement: MoveMovement(finger); break;
@@ -565,6 +574,15 @@ void C4TouchGestures::AimUse(const Finger &finger) const
 		SetAim(finger.x, finger.y);
 }
 
+bool C4TouchGestures::MayFling(const Finger &finger, uint64_t time) const
+{
+	const uint64_t held = time - finger.down_time;
+	if (held < kUseDelayMs) return true;
+	if (held >= kFlingMs || time - finger.travel_time >= kFlingRestMs) return false;
+	// Fast enough to get far enough in time?
+	return Distance(finger.start_x, finger.start_y, finger.x, finger.y) >= Points(kFlingPt) * held / kFlingMs;
+}
+
 void C4TouchGestures::Fling(const Finger &finger)
 {
 	const float dx = finger.x - finger.start_x, dy = finger.y - finger.start_y;
@@ -593,7 +611,7 @@ void C4TouchGestures::EndAction(Finger &finger, bool cancel)
 	if (cancel) return;
 	if (finger.moved)
 	{
-		if (!finger.aiming && event_time_ - finger.down_time <= kUseDelayMs
+		if (!finger.aiming && MayFling(finger, event_time_)
 		    && Distance(finger.start_x, finger.start_y, finger.x, finger.y) >= Points(kFlingPt))
 			Fling(finger);
 		return;
@@ -828,7 +846,7 @@ void C4TouchGestures::OnTimer()
 			finger.step_y = finger.y;
 			Send({"PickUp"}, true);
 		}
-		else if (finger.role == Role::Action && !finger.using_item && !finger.aiming && held >= kUseDelayMs)
+		else if (finger.role == Role::Action && !finger.using_item && !finger.aiming && !MayFling(finger, now))
 		{
 			StartUse(finger);
 			if (!finger.using_item) finger.role = Role::Finished;
@@ -872,7 +890,7 @@ void C4TouchGestures::UpdateAim()
 
 void C4TouchGestures::Draw(C4Surface *surface) const
 {
-	if (!IsActive()) return;
+	if (!IsActive() || !visible_) return;
 	const auto circle = [&](float x, float y, float radius, uint32_t tint, uint32_t rim)
 	{ C4GUI::MenuDesign::DrawGlass(surface, x - radius, y - radius, 2 * radius, 2 * radius, tint, rim, radius); };
 	float x, y, radius;

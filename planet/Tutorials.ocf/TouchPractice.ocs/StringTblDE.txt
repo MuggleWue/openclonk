@@ -3,6 +3,20 @@ MsgTouchJump=Ziehe den #move#en Daumen nach oben, um zu springen. Schräg nach o
 MsgTouchDig=Halte die #act#e Seite gedrückt: Dein Clonk benutzt die Schaufel und gräbt dorthin, wo dein Finger ist. Ziehst du dabei den #move#en Daumen, gräbt er in diese Richtung. Kurzes Tippen benutzt einen Gegenstand einmal.
 MsgTouchPickUp=Vor dir liegen Steine. Lass den #move#en Daumen ruhig liegen, bis dein Clonk einen Stein aufhebt.
 MsgTouchThrow=Tippe oben auf den Stein, um ihn in die Hand zu nehmen. Wische dann auf der #act#en Seite schnell in eine Richtung, um ihn zu werfen. Nach unten wischen legt ihn ab.
+MsgTouchTarget=Jetzt mit Ziel: Wirf einen Stein in die Lore, auf die der Pfeil zeigt. Geh näher heran und wische auf der #act#en Seite schräg nach oben in ihre Richtung. Daneben? Heb den Stein auf und versuch es noch einmal.
 MsgTouchInteract=Stelle dich an die Lore und tippe kurz auf die #move#e Seite, um sie anzufassen. So betrittst du auch Gebäude und sprichst mit anderen.
 MsgTouchContents=Tippe oben neben dem Inventar auf die Kiste. Dort räumst du Dinge um, kaufst ein und stellst etwas her. Tippe daneben, um das Menü zu schließen.
-MsgTouchFree=Geschafft! Zwei Finger verschieben und zoomen die Ansicht, tippen mit zwei Fingern ist die zweite Funktion eines Gegenstands. Oben rechts ist das Spielermenü.
+MsgTouchView=Zwei Finger verschieben und zoomen die Ansicht. Tippen mit zwei Fingern ist die zweite Funktion eines Gegenstands. Oben rechts ist das Spielermenü. Probier es aus, gleich kommt deine Aufgabe.
+MsgTouchGold=Dein Ziel: Im Hügel rechts stecken 3 Goldklumpen. Grabe sie aus, heb sie auf und wirf sie in die Lore. Sind alle drei drin, hast du gewonnen!
+MsgGoldLoaded=Gold in der Lore: %d von %d
+MsgTutorialCompleted=Gewonnen! Das Gold ist in der Lore und du beherrschst die Touch-Steuerung. Weiter geht es mit der ersten Lernrunde.
+
+# Goal
+MsgGoalName=Belade die Lore mit Gold
+MsgGoalDescription=Grabe die 3 Goldklumpen aus dem Hügel und wirf sie in die Lore.
+
+# Dialogue options
+MsgNextTutorial=&Nächste Lernrunde
+MsgNextTutorialDesc=Die nächste Lernrunde starten.
+MsgRepeatRound=&Lernrunde wiederholen
+MsgRepeatRoundDesc=Diese Lernrunde wiederholen.

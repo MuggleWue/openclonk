@@ -149,6 +149,7 @@ public:
 	// Borders in screen pixels that notches or system bars may cover. Backgrounds and the game are
 	// drawn there, but no controls or texts. Always empty without touch control.
 	const C4SafeInsets &GetSafeInsets() const { return SafeInsets; }
+	void FreeMemory(bool is_in_background); // on mobile systems, which end large apps
 	void OnDisplayChanged(); // the safe area or the density may have changed, but not necessarily the size
 	static float CalculateHUDScale(int32_t iXRes, int32_t iYRes, int32_t iConfigScale, bool fEditor, float fPixelDensity = 1.0f);
 	void OnKeyboardLayoutChanged() override;
@@ -174,10 +175,6 @@ public:
 	int isEditor{false};
 	// set by ParseCommandLine (--android-native-menu): return to the native
 	// Android start screen instead of showing C4StartupMainDlg
-	// set by ParseCommandLine, for manually applying downloaded update packs
-	std::string IncomingUpdate;
-	// set by ParseCommandLine, for manually invoking an update check by command line or url
-	int CheckForUpdates{false};
 	// set by ParseCommandLine: run game ticks back to back without frame limiting (for benchmarks/profiling)
 	int Unthrottled{false};
 	// set by ParseCommandLine (--seed=N): use a fixed random seed for reproducible local games
@@ -272,12 +269,6 @@ private:
 	Duration simAccumulator{0};
 	TimePoint nextRenderTime{};
 	std::atomic<bool> bForceNextTick{false};
-#ifdef _WIN32
-	UINT winTimerResolution{0};
-	HANDLE hWaitableTimer{nullptr};
-	std::mutex timerMutex;
-	void ArmWaitableTimer(Duration waitUs);
-#endif
 
 	Duration ComputeWaitDuration() const;
 	Duration GetTargetRenderInterval() const;
@@ -286,9 +277,6 @@ public:
 	uint32_t GetGameTickDelay() const { return iGameTickDelay; }
 	void Set();
 
-#ifdef _WIN32
-	HANDLE GetEvent() override { return hWaitableTimer ? hWaitableTimer : CStdNotifyProc::GetEvent(); }
-#endif
 	bool Execute(int iTimeout, pollfd *) override;
 	C4TimeMilliseconds GetNextTick(C4TimeMilliseconds tNow) override;
 	bool IsLowPriority() override;

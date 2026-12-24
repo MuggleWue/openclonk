@@ -26,26 +26,18 @@
 #include <mutex>
 #include <random>
 #include <thread>
-#ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
-#endif
 
 class C4NetIOTest : public ::testing::Test
 {
 protected:
 	C4NetIOTest()
 	{
-#ifdef HAVE_WINSOCK
-		AcquireWinSock();
-#endif
 	}
 
 	~C4NetIOTest()
 	{
-#ifdef HAVE_WINSOCK
-		ReleaseWinSock();
-#endif
 	}
 };
 
@@ -239,11 +231,7 @@ TEST_F(C4NetIOTest, UDPMultiHomedHost)
 	probe_addr.sin_family = AF_INET;
 	probe_addr.sin_addr.s_addr = htonl(0x7f000002);
 	bool have_second_address = ::bind(probe, reinterpret_cast<sockaddr *>(&probe_addr), sizeof(probe_addr)) == 0;
-#ifdef _WIN32
-	closesocket(probe);
-#else
 	close(probe);
-#endif
 	if (!have_second_address)
 		GTEST_SKIP() << "127.0.0.2 is not a local address";
 
@@ -407,33 +395,20 @@ namespace
 		{
 			SOCKET s = ::socket(AF_INET, SOCK_DGRAM, 0);
 			if (s == INVALID_SOCKET) return false;
-#ifdef _WIN32
-			u_long nonblock = 1;
-			::ioctlsocket(s, FIONBIO, &nonblock);
-#else
 			::fcntl(s, F_SETFL, ::fcntl(s, F_GETFL, 0) | O_NONBLOCK);
-#endif
 			sockaddr_in addr = {};
 			addr.sin_family = AF_INET;
 			addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 			addr.sin_port = 0;
 			if (::bind(s, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0)
 			{
-#ifdef _WIN32
-				::closesocket(s);
-#else
 				::close(s);
-#endif
 				return false;
 			}
 			socklen_t len = sizeof(addr);
 			if (::getsockname(s, reinterpret_cast<sockaddr *>(&addr), &len) != 0)
 			{
-#ifdef _WIN32
-				::closesocket(s);
-#else
 				::close(s);
-#endif
 				return false;
 			}
 			outSock = s;
@@ -445,11 +420,7 @@ namespace
 		{
 			if (s != INVALID_SOCKET)
 			{
-#ifdef _WIN32
-				::closesocket(s);
-#else
 				::close(s);
-#endif
 				s = INVALID_SOCKET;
 			}
 		}

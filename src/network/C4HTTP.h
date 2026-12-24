@@ -20,14 +20,12 @@
 
 #include <map>
 
-#ifndef OC_PLATFORM_WEB
 #define CURL_STRICTER
 #include <curl/curl.h>
 // TODO: Replace the include with forward declaration once we stop supporting
 // ancient curl that typedefs these to void
 //typedef struct Curl_multi CURLM;
 //typedef struct Curl_easy CURL;
-#endif
 
 const int C4HTTPQueryTimeout = 10; // (s)
 // Answers that are bigger are not accepted
@@ -44,16 +42,10 @@ public:
 
 private:
 
-#ifndef OC_PLATFORM_WEB
 	CURLM *MultiHandle{nullptr};
 	CURL *CurlHandle{nullptr};
 	curl_slist *Headers{nullptr}; // of the running request
-#endif
 
-#ifdef STDSCHEDULER_USE_EVENTS
-	// event indicating network activity
-	HANDLE Event{nullptr};
-#endif
 	std::map<SOCKET, int> sockets;
 
 	// Address information
@@ -74,7 +66,6 @@ private:
 	class C4InteractiveThread *pNotify{nullptr};
 
 	// CURL callbacks
-#ifndef OC_PLATFORM_WEB
 	static size_t SWriteCallback(char *ptr, size_t size, size_t nmemb, void *userdata);
 	size_t WriteCallback(char *ptr, size_t realsize);
 	static int SProgressCallback(void *clientp, int64_t dltotal, int64_t dlnow, int64_t ultotal, int64_t ulnow);
@@ -82,7 +73,6 @@ private:
 	static int SSocketCallback(CURL *easy, SOCKET s, int what, void *userp, void *socketp);
 	void FinishRequest(); // free the request's handle and headers
 	int SocketCallback(CURL *easy, SOCKET s, int what, void *socketp);
-#endif
 
 protected:
 	StdCopyBuf ResultBin; // set if fBinary
@@ -96,11 +86,7 @@ public:
 
 	bool isBusy() const
 	{
-#ifdef OC_PLATFORM_WEB
-		return false;
-#else
 		return !!CurlHandle;
-#endif
 	}
 	bool isConnected() const { return iDownloadedSize + iTotalSize != 0; }
 	bool isSuccess() const { return fSuccess; }
@@ -126,11 +112,7 @@ public:
 	// StdScheduler interface
 	bool Execute(int iMaxTime = -1, pollfd * readyfds = nullptr) override;
 	C4TimeMilliseconds GetNextTick(C4TimeMilliseconds tNow) override;
-#ifdef STDSCHEDULER_USE_EVENTS
-	HANDLE GetEvent() override { return Event; }
-#else
 	void GetFDs(std::vector<struct pollfd> &) override;
-#endif
 
 };
 

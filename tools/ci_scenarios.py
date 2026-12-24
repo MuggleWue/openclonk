@@ -14,10 +14,7 @@ simulation is not deterministic.
 --once runs every scenario only once, for slow builds such as the sanitizer
 build in CI, where the comparison is not the point.
 
---write-values=<file> writes the sync value of every scenario to a file, so
-that tools/ci_compare_values.py can compare them between platforms.
-
-usage: ci_scenarios.py [--write-values=<file>] [--once] [--jobs=N] <build dir> [scenario name ...]
+usage: ci_scenarios.py [--once] [--jobs=N] <build dir> [scenario name ...]
 """
 import argparse
 import concurrent.futures
@@ -29,7 +26,7 @@ import sys
 import tempfile
 import time
 
-from ci_checksum import SRC, TIMEOUT_SCALE, WINDOWS, keep_log, provide_data
+from ci_checksum import SRC, TIMEOUT_SCALE, keep_log, provide_data
 
 TESTS = os.path.join(SRC, 'planet', 'Tests.ocf')
 FRAMES = 5000
@@ -135,14 +132,13 @@ def run(server, name, settings):
 
 def main():
 	parser = argparse.ArgumentParser(description='Run every test scenario twice and compare the sync values.')
-	parser.add_argument('--write-values', metavar='FILE', help='write "scenario sync value" lines to FILE')
 	parser.add_argument('--once', action='store_true', help='run every scenario only once, without comparing sync values (for slow builds)')
 	parser.add_argument('--jobs', type=int, default=os.cpu_count() or 2, help='number of servers to run at the same time')
 	parser.add_argument('build_dir')
 	parser.add_argument('scenarios', nargs='*')
 	options = parser.parse_args()
 	build_dir = os.path.abspath(options.build_dir)
-	server = os.path.join(build_dir, 'openclonk-server' + ('.exe' if WINDOWS else ''))
+	server = os.path.join(build_dir, 'openclonk-server')
 	provide_data(build_dir)
 	names = options.scenarios or sorted(e for e in os.listdir(TESTS) if e.endswith('.ocs'))
 	todo = []
@@ -154,7 +150,6 @@ def main():
 			todo.append((name, settings))
 	start = time.time()
 	failed = []
-	values = {}
 	# The runs are independent, so run them side by side. Both runs of a
 	# scenario are submitted one after the other, so that they finish at
 	# about the same time and the result can be printed right away.
@@ -177,27 +172,19 @@ def main():
 				which, message, text = (1, message1, text1) if not ok1 else (2, message2, text2)
 				print('%-28s FAILED (%.1fs): run %d: %s' % (name, seconds, which, message), flush=True)
 				failed.append((name, text))
-				values[name] = 'failed'
 				continue
 			if value1 != value2:
 				comparison = 'run 1: %s (%s)\n%30srun 2: %s (%s)' % (value1, details1, '', value2, details2)
 				if 'unstable' in settings:
 					print('%-28s ok (%.1fs): %s; sync values differ, known unstable: %s\n%30s%s' % (name, seconds, message1, settings['unstable'], '', comparison), flush=True)
-					values[name] = 'unstable'
 				else:
 					print('%-28s FAILED (%.1fs): %s, but the sync values differ\n%30s%s' % (name, seconds, message1, '', comparison), flush=True)
 					failed.append((name, None))
-					values[name] = 'unstable'
 				continue
-			values[name] = value1
 			print('%-28s ok (%.1fs): %s, sync value %s (%s)' % (name, seconds, message1, value1, details1), flush=True)
 	for name, text in failed:
 		if text is not None:
 			print('\n===== %s: end of log =====\n%s' % (name, text[-3000:]))
-	if options.write_values:
-		with open(options.write_values, 'w') as f:
-			for name in sorted(values):
-				f.write('%s %s\n' % (name, values[name]))
 	print('\n%d scenarios run %s, %d failed, %d skipped in %.0fs' % (len(todo), 'once' if options.once else 'twice', len(failed), len(names) - len(todo), time.time() - start))
 	sys.exit(1 if failed else 0)
 

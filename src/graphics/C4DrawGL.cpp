@@ -89,10 +89,6 @@ namespace
 		const char *msg_severity = MsgSeverityToStr(severity);
 
 		LogSilentF("  gl: %s severity %s %s: %s", msg_severity, msg_source, msg_type, message);
-#ifdef _WIN32
-		if (IsDebuggerPresent() && severity == GL_DEBUG_SEVERITY_HIGH_ARB)
-			BREAKPOINT_HERE;
-#endif
 	}
 }
 
@@ -150,6 +146,33 @@ void CStdGL::FillBG(uint32_t dwClr)
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	pCurrCtx->DepthBufferNeedsClear = false;
 	pCurrCtx->DepthSliceIndex = 0;
+}
+
+const C4PictureBuffer *CStdGL::LeavePicture(GLint framebuffer)
+{
+	if (!pCurrCtx || !framebuffer || pCurrCtx->Picture.GetFramebuffer() != static_cast<GLuint>(framebuffer)) return nullptr;
+	// Otherwise the graphics chips of phones write the depth of the whole screen to the memory and read it again.
+	if (IsGLES)
+	{
+		const GLenum attachment = GL_DEPTH_ATTACHMENT;
+		glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &attachment);
+	}
+	pCurrCtx->DepthBufferNeedsClear = true;
+	return &pCurrCtx->Picture;
+}
+
+void CStdGL::ReleaseScreenTextures()
+{
+	if (!pCurrCtx) return;
+	FlushSprites();
+	Glass.ReleaseTextures();
+	pCurrCtx->Picture.Clear();
+	ScreenTexturesReleased = true;
+}
+
+void CStdGL::RestoreScreenTextures()
+{
+	if (std::exchange(ScreenTexturesReleased, false) && pMainCtx) pMainCtx->Select();
 }
 
 bool CStdGL::UpdateClipper()
@@ -301,12 +324,6 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 
 	// create it
 	std::unique_ptr<CStdGLCtx> pCtx;
-#ifdef WITH_QT_EDITOR
-	auto app = dynamic_cast<C4Application*>(pApp);
-	if (app->isEditor)
-		pCtx = std::make_unique<CStdGLCtxQt>();
-	else
-#endif
 	pCtx = std::make_unique<CStdGLCtx>();
 	bool first_ctx = !pMainCtx;
 	if (first_ctx)
@@ -401,10 +418,6 @@ std::unique_ptr<CStdGLCtx> CStdGL::CreateContext(C4Window * pWindow, C4AbstractA
 	}
 	// creation selected the new context - switch back to previous context
 	RenderTarget = nullptr;
-#ifdef WITH_QT_EDITOR
-	// FIXME This is a hackfix for #1813 / #1956. The proper way to fix them would probably be to select a drawing context before invoking C4Player::FinalInit
-	if (!app->isEditor)
-#endif
 	pCurrCtx = nullptr;
 	// done
 	return pCtx;

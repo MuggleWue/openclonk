@@ -650,7 +650,7 @@ void StdMesh::UpdateVBO() const
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
 	C4Application::Instance().pGL->ObjectLabel(GL_BUFFER, vbo, -1, (Label + "/VBO").c_str());
 
-	// Upload via glBufferData directly (avoids synchronous glMapBuffer stalls on Windows GL drivers and works on WebGL).
+	// Upload via glBufferData directly (avoids synchronous glMapBuffer stalls).
 	if (total_vertices == 0)
 	{
 		glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_STATIC_DRAW);

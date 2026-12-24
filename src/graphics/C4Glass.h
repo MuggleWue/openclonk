@@ -48,6 +48,7 @@ public:
 	// Coordinates are in the current zoom. Returns false if the surface has to be
 	// drawn without shaders.
 	bool Draw(C4Surface *target, float x, float y, float wdt, float hgt, const C4GlassStyle &style);
+	void ReleaseTextures(); // until the next surface is drawn
 	void Clear();
 
 private:

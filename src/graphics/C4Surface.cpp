@@ -30,11 +30,6 @@
 #include "lib/StdColors.h"
 #include "platform/C4App.h"
 #include "platform/C4Window.h"
-#include "platform/StdRegistry.h"
-
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
 
 #ifdef USE_CONSOLE
 class CStdGLCtx {};
@@ -163,16 +158,7 @@ bool C4Surface::Create(int iWdt, int iHgt, int iFlags)
 {
 	Clear(); Default();
 	// check size
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (iWdt <= 0 || iHgt <= 0) return false;
-	if (C4Application::Instance().pDraw && (iWdt > C4Application::Instance().pDraw->MaxTexSize || iHgt > C4Application::Instance().pDraw->MaxTexSize))
-	{
-		LogF("  gl: Cannot allocate %dx%d surface (texture limit %d)", iWdt, iHgt, C4Application::Instance().pDraw->MaxTexSize);
-		return false;
-	}
-#else
 	if (!iWdt || !iHgt) return false;
-#endif
 	Wdt=iWdt; Hgt=iHgt;
 	// create texture: check gfx system
 	if (!C4Application::Instance().pDraw) return false;
@@ -185,13 +171,6 @@ bool C4Surface::Create(int iWdt, int iHgt, int iFlags)
 	// create texture
 	iTexSize = std::max(iWdt, iHgt);
 	texture = std::make_unique<C4TexRef>(iWdt, iHgt, iFlags);
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (!texture->texName)
-	{
-		Clear();
-		return false;
-	}
-#endif
 	// update clipping
 	NoClip();
 	// success
@@ -711,15 +690,8 @@ C4TexRef::C4TexRef(int iSizeX, int iSizeY, int iFlags, const void *initial_pixel
 	// create it!
 	// Reserve video memory (and upload initial pixels directly if provided)
 	CreateTexture(initial_pixels);
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-	if (!texName) return;
-#endif
 
-#ifdef OC_PLATFORM_WEB
-	const int deferredLockFlags = C4SF_Unlocked | C4SF_Streamed;
-#else
 	const int deferredLockFlags = C4SF_Unlocked;
-#endif
 	if ((iFlags & deferredLockFlags) == 0 && C4Application::Instance().pDraw)
 	{
 		texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(iSizeX) * iSizeY * C4Draw::COLOR_DEPTH_BYTES);
@@ -778,6 +750,8 @@ void C4TexRef::CreateTexture(const void *initial_pixels)
 			{
 				pixelShadow = std::make_unique<unsigned char[]>(pixelCount * C4Draw::COLOR_DEPTH_BYTES);
 				std::memcpy(pixelShadow.get(), initial_pixels, pixelCount * C4Draw::COLOR_DEPTH_BYTES);
+				shadowReleased = false;
+				shadowTime = C4TimeMilliseconds::Now();
 			}
 		}
 		else
@@ -805,6 +779,36 @@ void C4TexRef::CreateTexture(const void *initial_pixels)
 #endif
 }
 
+void C4TexRef::ReadTexture(unsigned char *pixels) const
+{
+#ifndef USE_CONSOLE
+	auto *gl = C4Application::Instance().pGL;
+	if (!gl->pCurrCtx) gl->pMainCtx->Select();
+	gl->FlushSprites();
+	GLint previous = 0;
+	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
+	GLuint framebuffer = 0;
+	glGenFramebuffers(1, &framebuffer);
+	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texName, 0);
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
+	{
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glReadPixels(0, 0, iSizeX, iSizeY, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		const size_t size = static_cast<size_t>(iSizeX) * iSizeY * 4;
+		for (size_t i = 0; i < size; i += 4)
+		{
+			const uint32_t argb = uint32_t(pixels[i + 3]) << 24 | uint32_t(pixels[i]) << 16 | uint32_t(pixels[i + 1]) << 8 | pixels[i + 2];
+			std::memcpy(pixels + i, &argb, sizeof(argb));
+		}
+	}
+	else
+		LogF("  gl: Could not read a texture of %dx%d", iSizeX, iSizeY);
+	glBindFramebuffer(GL_FRAMEBUFFER, previous);
+	glDeleteFramebuffers(1, &framebuffer);
+#endif
+}
+
 bool C4TexRef::LockForUpdate(C4Rect & rtUpdate)
 {
 	// already locked?
@@ -824,9 +828,6 @@ bool C4TexRef::LockForUpdate(C4Rect & rtUpdate)
 	// lock
 #ifndef USE_CONSOLE
 	// prepare texture data
-#ifdef OC_PLATFORM_WEB
-	if (!texName) return false;
-#endif
 	texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(rtUpdate.Wdt) * rtUpdate.Hgt * C4Draw::COLOR_DEPTH_BYTES);
 	texLock.Pitch = rtUpdate.Wdt * C4Draw::COLOR_DEPTH_BYTES;
 	LockSize = rtUpdate;
@@ -851,7 +852,10 @@ bool C4TexRef::Lock()
 		texLock.Pitch = iSizeX * C4Draw::COLOR_DEPTH_BYTES;
 		texLock.pBits = std::move(pixelShadow);
 		if (!texLock.pBits)
+		{
 			texLock.pBits = std::make_unique<unsigned char[]>(static_cast<size_t>(texLock.Pitch) * iSizeY);
+			if (shadowReleased) ReadTexture(texLock.pBits.get());
+		}
 		return true;
 	}
 #ifndef OC_PLATFORM_GLES
@@ -899,7 +903,9 @@ void C4TexRef::Unlock()
 				const bool shadowed = !(iFlags & C4SF_Streamed);
 				const bool full = LockSize.x == 0 && LockSize.y == 0 &&
 				                  LockSize.Wdt == iSizeX && LockSize.Hgt == iSizeY;
-				if (shadowed && !full && !pixelShadow)
+				// After a release, the texture itself has the content.
+				const bool update_shadow = shadowed && !full && !shadowReleased;
+				if (update_shadow && !pixelShadow)
 					pixelShadow = std::make_unique<unsigned char[]>(shadowPitch * iSizeY);
 
 				// Convert in short strips to bound upload staging for large surfaces.
@@ -911,7 +917,7 @@ void C4TexRef::Unlock()
 					for (int row = 0; row < rows; ++row)
 					{
 						const uint8_t *packed = texLock.pBits.get() + static_cast<size_t>(y + row) * texLock.Pitch;
-						if (shadowed && !full)
+						if (update_shadow)
 							std::memcpy(pixelShadow.get() + (LockSize.y + y + row) * shadowPitch + LockSize.x * 4,
 							            packed, rowBytes);
 						for (int x = 0; x < LockSize.Wdt; ++x)
@@ -924,8 +930,12 @@ void C4TexRef::Unlock()
 					glTexSubImage2D(GL_TEXTURE_2D, 0, LockSize.x, LockSize.y + y, LockSize.Wdt, rows,
 					                GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
 				}
+				shadowTime = C4TimeMilliseconds::Now();
 				if (shadowed && full)
+				{
 					pixelShadow = std::move(texLock.pBits);
+					shadowReleased = false;
+				}
 				else
 					texLock.pBits.reset();
 			}
@@ -999,6 +1009,20 @@ void C4TexMgr::UnregTex(C4TexRef *pTex)
 	Textures.remove(pTex);
 }
 
+size_t C4TexMgr::ReleaseShadows(uint32_t idle_milliseconds)
+{
+	size_t released = 0;
+	const auto now = C4TimeMilliseconds::Now();
+	for (C4TexRef *texture : Textures)
+	{
+		if (!texture->pixelShadow || !texture->texName || static_cast<uint32_t>(now - texture->shadowTime) < idle_milliseconds) continue;
+		texture->pixelShadow.reset();
+		texture->shadowReleased = true;
+		released += static_cast<size_t>(texture->iSizeX) * texture->iSizeY * C4Draw::COLOR_DEPTH_BYTES;
+	}
+	return released;
+}
+
 void C4TexMgr::IntLock()
 {
 	// lock all textures
@@ -1006,12 +1030,6 @@ void C4TexMgr::IntLock()
 	for (std::list<C4TexRef *>::iterator i=Textures.begin(); j--; ++i)
 	{
 		C4TexRef *pRef = *i;
-#if defined(OC_PLATFORM_WEB) && !defined(USE_CONSOLE)
-		// Commit a dirty rectangle before taking the complete shadow.
-		if (pRef->texLock.pBits && (pRef->LockSize.x != 0 || pRef->LockSize.y != 0 ||
-		    pRef->LockSize.Wdt != pRef->iSizeX || pRef->LockSize.Hgt != pRef->iSizeY))
-			pRef->Unlock();
-#endif
 		if (pRef->Lock() && pRef->texLock.pBits)
 		{
 			pRef->fIntLock = true;

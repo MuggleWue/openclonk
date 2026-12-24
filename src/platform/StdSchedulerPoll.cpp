@@ -18,12 +18,6 @@
 #include "platform/StdScheduler.h"
 
 #ifdef HAVE_POLL_H
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
-#ifdef HAVE_SHARE_H
-#include <share.h>
-#endif
 
 // Is this process currently signaled?
 bool StdSchedulerProc::IsSignaled()
@@ -185,7 +179,7 @@ bool StdScheduler::DoScheduleProcs(int iTimeout)
 	return fSuccess;
 }
 
-#if defined(HAVE_SYS_TIMERFD_H)
+#ifdef HAVE_SYS_TIMERFD_H
 #include <sys/timerfd.h>
 CStdMultimediaTimerProc::CStdMultimediaTimerProc(uint32_t iDelay)
 {

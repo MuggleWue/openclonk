@@ -14,7 +14,6 @@
  */
 #include "C4Include.h"
 #include "config/C4Config.h"
-#ifndef OC_PLATFORM_WEB
 #include "network/C4HTTP.h"
 #include "network/C4InteractiveThread.h"
 #include "C4Version.h"
@@ -65,24 +64,12 @@ C4HTTPClient::~C4HTTPClient()
 	Cancel(nullptr);
 	if (MultiHandle)
 		curl_multi_cleanup(MultiHandle);
-#ifdef STDSCHEDULER_USE_EVENTS
-	if (Event != nullptr)
-		WSACloseEvent(Event);
-#endif
 }
 
 bool C4HTTPClient::Init()
 {
 	MultiHandle = curl_multi_init();
 	if (!MultiHandle) return false;
-#ifdef STDSCHEDULER_USE_EVENTS
-	if ((Event = WSACreateEvent()) == WSA_INVALID_EVENT)
-	{
-		SetError("could not create socket event");
-		curl_multi_cleanup(MultiHandle);
-		return false;
-	}
-#endif
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETFUNCTION, &C4HTTPClient::SSocketCallback);
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETDATA, this);
 	return true;
@@ -91,27 +78,6 @@ bool C4HTTPClient::Init()
 bool C4HTTPClient::Execute(int iMaxTime, pollfd *readyfd)
 {
 	int running;
-#ifdef STDSCHEDULER_USE_EVENTS
-	// On Windows, StdScheduler doesn't inform us about which fd triggered the
-	// event, so we have to check manually.
-	if (WaitForSingleObject(Event, 0) == WAIT_OBJECT_0)
-	{
-		// sockets might be modified during the call to curl_multi_socket_action() below.
-		auto sockets_tmp = sockets;
-		for (const auto& kv : sockets_tmp)
-		{
-			auto socket = kv.first;
-			WSANETWORKEVENTS NetworkEvents;
-			if (WSAEnumNetworkEvents(socket, Event, &NetworkEvents) != SOCKET_ERROR)
-			{
-				int ev_bitmask = 0;
-				if (NetworkEvents.lNetworkEvents & (FD_READ|FD_ACCEPT|FD_CLOSE)) ev_bitmask |= CURL_CSELECT_IN;
-				if (NetworkEvents.lNetworkEvents & (FD_WRITE|FD_CONNECT))        ev_bitmask |= CURL_CSELECT_OUT;
-				curl_multi_socket_action(MultiHandle, socket, ev_bitmask, &running);
-			}
-		}
-	}
-#else
 	// The scheduler only passes the first of our sockets, and also when it
 	// merely calls us because curl's timeout expired. Check all of them.
 	(void)readyfd;
@@ -127,7 +93,6 @@ bool C4HTTPClient::Execute(int iMaxTime, pollfd *readyfd)
 			if (ev_bitmask)
 				curl_multi_socket_action(MultiHandle, fd.fd, ev_bitmask, &running);
 		}
-#endif
 	// Let curl handle its timeouts (connection progress, retries, ...)
 	long timeout = -1;
 	curl_multi_timeout(MultiHandle, &timeout);
@@ -170,7 +135,6 @@ C4TimeMilliseconds C4HTTPClient::GetNextTick(C4TimeMilliseconds tNow)
 	return tNow + timeout;
 }
 
-#ifndef STDSCHEDULER_USE_EVENTS
 void C4HTTPClient::GetFDs(std::vector<pollfd> &pollfds)
 {
 	for (const auto& kv : sockets)
@@ -192,7 +156,6 @@ void C4HTTPClient::GetFDs(std::vector<pollfd> &pollfds)
 		pollfds.push_back(pfd);
 	}
 }
-#endif
 
 bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 {
@@ -219,17 +182,6 @@ bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 #else
 	curl_easy_setopt(curl, CURLOPT_PROTOCOLS, static_cast<long>(CURLPROTO_HTTP | CURLPROTO_HTTPS));
 	curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTP | CURLPROTO_HTTPS));
-#endif
-#if defined(_WIN32) && defined(CURLSSLOPT_NATIVE_CA)
-	// OpenSSL-based Windows packages may carry a CA path from the build machine.
-	// Use Windows roots and avoid loading that build-time file or directory.
-	const auto *curl_version = curl_version_info(CURLVERSION_NOW);
-	if (curl_version && curl_version->ssl_version && SEqual2(curl_version->ssl_version, "OpenSSL/") &&
-	    curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_NATIVE_CA)) == CURLE_OK)
-	{
-		curl_easy_setopt(curl, CURLOPT_CAINFO, nullptr);
-		curl_easy_setopt(curl, CURLOPT_CAPATH, nullptr);
-	}
 #endif
 #ifdef __ANDROID__
 	const std::string &certificates = GetSystemCertificates();
@@ -318,25 +270,6 @@ int C4HTTPClient::SSocketCallback(CURL *easy, curl_socket_t s, int what, void *u
 
 int C4HTTPClient::SocketCallback(CURL *easy, curl_socket_t s, int what, void *socketp)
 {
-#ifdef STDSCHEDULER_USE_EVENTS
-	long NetworkEvents;
-	switch (what)
-	{
-	case CURL_POLL_IN:
-		NetworkEvents = FD_READ | FD_ACCEPT | FD_CLOSE; break;
-	case CURL_POLL_OUT:
-		NetworkEvents = FD_WRITE | FD_CONNECT; break;
-	case CURL_POLL_INOUT:
-		NetworkEvents = FD_READ | FD_ACCEPT | FD_CLOSE | FD_WRITE | FD_CONNECT; break;
-	default:
-		NetworkEvents = 0;
-	}
-	if (WSAEventSelect(s, Event, NetworkEvents) == SOCKET_ERROR)
-	{
-		SetError("could not set event");
-		return 1;
-	}
-#endif
 	if (what == CURL_POLL_REMOVE)
 		sockets.erase(s);
 	else
@@ -402,4 +335,3 @@ void C4HTTPClient::SetExpectedResponseType(C4HTTPClient::ResponseType type)
 		break;
 	};
 }
-#endif // OC_PLATFORM_WEB

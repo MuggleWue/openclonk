@@ -43,6 +43,10 @@ The workflow "TestFlight" builds the app for every new version on `master` (`Ver
 hand from the Actions page. `tools/ios/build.sh device --archive` builds it and `tools/ios/upload.sh`
 signs and sends it. Apple keeps the certificate, so there is none to store or renew.
 
+GitHub cancels a job when it finds no free machine with Xcode 27 within about 15 minutes. Run it again,
+or start the workflow by hand with the runner `macos-26`. That build comes from Xcode 26 and lacks the
+full screen on the iPhone Duo; Apple is to accept such builds until April 2027.
+
 Set up once:
 
 1. Create the identifier `io.github.mugglewue.openclonk` in the developer account and an app with it in
@@ -85,6 +89,8 @@ the local network. The iPhone Duo stays closed there: a script cannot unfold it.
 | Background | iOS ends apps that draw in the background, so the engine stops until the app is back |
 | Sound | OpenAL Soft as a framework inside the app (its license, the LGPL, asks for it to be replaceable); follows the silent mode and pauses during calls |
 | Player picture | `src/platform/C4ImagePickerIOS.mm`, without a permission |
+| Output | The engine draws into a texture (`C4PictureBuffer`) and that one on the screen, so glass surfaces can read what is behind them on the graphics chip. Copying from the window made Apple's driver pass every pixel through the processor. For tests on a PC: `OPENCLONK_PICTURE_BUFFER=1` |
+| Memory | On a low-memory warning and in the background the app frees copies of textures and buffers that can be made again (`C4Application::FreeMemory`), as iOS ends the largest apps first |
 | Exit | iOS apps do not quit themselves, so the home screen has no Exit |
 
 ## Games in the same Wi-Fi

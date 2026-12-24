@@ -180,11 +180,7 @@ inline uint8_t Key_GetMouseEvent(C4KeyCode key)
 
 bool KEY_IsModifier(C4KeyCode k);
 
-#ifdef _WIN32
-#define TOUPPERIFX11(key) (key)
-#else
 #define TOUPPERIFX11(key) toupper(key)
-#endif
 
 enum C4KeyShiftState
 {

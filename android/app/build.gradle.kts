@@ -111,7 +111,7 @@ fun runDepsBuild() {
     } catch (e: java.io.IOException) {
         throw GradleException(
             "Could not run bash to build the Android dependencies ($e).\n" +
-            "On Windows, use WSL2 or Git Bash, or run tools/android/build_dependencies.sh manually with\n" +
+            "Install bash, or run tools/android/build_dependencies.sh manually with\n" +
             "ANDROID_NDK_ROOT and OC_ANDROID_PREFIX=$depsPrefix set. See docs/android/README.md."
         )
     }
@@ -141,7 +141,7 @@ fun runProcess(vararg args: String, cwd: File = repoRoot, env: Map<String, Strin
 
 fun findHostTool(name: String): File =
     hostToolsDir.walkTopDown()
-        .firstOrNull { it.isFile && (it.name == name || it.name == "$name.exe") }
+        .firstOrNull { it.isFile && it.name == name }
         ?: throw GradleException("Host tool '$name' not below $hostToolsDir; run the buildHostTools task first.")
 
 android {
@@ -153,8 +153,8 @@ android {
         applicationId = "org.openclonk.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 34
-        versionName = "9.0.33"
+        versionCode = 40
+        versionName = "9.0.39"
 
         externalNativeBuild {
             cmake {

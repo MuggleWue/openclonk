@@ -54,7 +54,6 @@ public:
 	std::string MissionAccess;
 	int32_t FPS;
 	int32_t DefRec;
-	int32_t MMTimer;  // use multimedia-timers
 	int32_t ScrollSmooth; // view movement smoothing
 	int32_t ConfigResetSafety; // safety value: If this value is screwed, the config got corrupted and must be reset
 	// Determined at run-time
@@ -175,9 +174,6 @@ public:
 	// For the mod database.
 	int32_t UseAlternateModDatabaseServer;
 	std::string AlternateModDatabaseServerAddress;
-	std::string UpdateServerAddress;
-	int32_t AutomaticUpdate;
-	int32_t LastUpdateTime;
 	int32_t AsyncMaxWait;
 	int32_t PacketLogging;
 	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
@@ -198,7 +194,6 @@ public:
 	// config for do-not-show-this-msg-again-messages
 	int32_t HideMsgGfxEngineChange;
 	int32_t HideMsgGfxBitDepthChange;
-	int32_t HideMsgMMTimerChange;
 	int32_t HideMsgStartDedicated;
 	int32_t HideMsgPlrTakeOver;
 	int32_t HideMsgPlrNoTakeOver;

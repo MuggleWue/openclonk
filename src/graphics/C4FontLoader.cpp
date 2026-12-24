@@ -30,10 +30,6 @@
 #include "graphics/C4Surface.h"
 #include "graphics/C4TextShaping.h"
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
-
 #include <cmath>
 #include <algorithm>
 #include <ft2build.h>
@@ -221,49 +217,6 @@ class CStdVectorFont
 public:
 	CStdVectorFont(const char * FontFaceName): RefCnt(1)
 	{
-#if defined(_WIN32)
-	// Win32 using freetype: Load TrueType-data from WinGDI into Data-buffer to be used by FreeType
-	bool fSuccess = false;
-	HDC hDC = ::CreateCompatibleDC(nullptr);
-	if (hDC)
-	{
-		HFONT hFont = ::CreateFontA(0, 0, 0, 0, FW_DONTCARE, false,
-		                           false, false, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-		                           CLIP_DEFAULT_PRECIS, 5,
-		                           VARIABLE_PITCH, FontFaceName);
-		if (hFont)
-		{
-			SelectObject( hDC, hFont );
-			uint32_t dwTTFSize = ::GetFontData(hDC, 0, 0, nullptr, 0);
-			if (dwTTFSize && dwTTFSize != GDI_ERROR)
-			{
-				Data.SetSize(dwTTFSize);
-				uint32_t dwRealTTFSize = ::GetFontData(hDC, 0, 0, Data.getMData(), dwTTFSize);
-				if (dwRealTTFSize == dwTTFSize)
-				{
-					fSuccess = true;
-				}
-				else
-					Data.Clear();
-			}
-			DeleteObject(hFont);
-		}
-		DeleteDC(hDC);
-	}
-	if (!fSuccess)
-		throw std::runtime_error("Some Win32 error");
-	// Initialize Freetype
-	if (FT_Init_FreeType(&library))
-		throw std::runtime_error("Cannot init Freetype");
-	// Load the font
-	FT_Error e;
-	if ((e=FT_New_Memory_Face(library, static_cast<const FT_Byte *>(Data.getData()), Data.getSize(), 0, &face)))
-	{
-		FT_Done_FreeType(library);
-		throw std::runtime_error(std::string("Cannot load font: ") + FormatString("%d",e).c_str());
-	}
-	InitHarfBuzzFaceFromMemory();
-#else
 		//FIXME: get path name from OS
 		// Initialize Freetype
 		if (FT_Init_FreeType(&library))
@@ -283,7 +236,6 @@ public:
 			hb_face_destroy(hbFace);
 			hbFace = nullptr;
 		}
-#endif
 	}
 	CStdVectorFont(const StdBuf & FontData) : Data(FontData), RefCnt(1)
 	{

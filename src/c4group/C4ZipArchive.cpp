@@ -20,14 +20,10 @@
 #include <unordered_set>
 #include <zlib.h>
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#else
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace
 {
@@ -63,19 +59,11 @@ namespace
 
 	bool GetFileStamp(const char *path, FileStamp &out)
 	{
-#ifdef _WIN32
-		WIN32_FILE_ATTRIBUTE_DATA fad{};
-		if (!GetFileAttributesExW(GetWideChar(path), GetFileExInfoStandard, &fad)) return false;
-		if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) return false;
-		out.size = (static_cast<uint64_t>(fad.nFileSizeHigh) << 32) | fad.nFileSizeLow;
-		out.mtime = (static_cast<uint64_t>(fad.ftLastWriteTime.dwHighDateTime) << 32) | fad.ftLastWriteTime.dwLowDateTime;
-		return true;
-#else
 		struct stat st{};
 		if (stat(path, &st) != 0 || S_ISDIR(st.st_mode)) return false;
 		out.size = static_cast<uint64_t>(st.st_size);
 		out.mtime = static_cast<uint64_t>(st.st_mtime);
-#if defined(__APPLE__)
+#ifdef __APPLE__
 		out.mtime_ns = static_cast<uint64_t>(st.st_mtimespec.tv_nsec);
 #elif defined(__linux__) || defined(_POSIX_C_SOURCE)
 		out.mtime_ns = static_cast<uint64_t>(st.st_mtim.tv_nsec);
@@ -83,7 +71,6 @@ namespace
 		out.dev = static_cast<uint64_t>(st.st_dev);
 		out.ino = static_cast<uint64_t>(st.st_ino);
 		return true;
-#endif
 	}
 
 	std::string NormalizeCachePath(const char *path)
@@ -92,12 +79,6 @@ namespace
 		std::string out(path);
 		std::replace(out.begin(), out.end(), '\\', '/');
 		while (out.size() > 1 && out.back() == '/') out.pop_back();
-#ifdef _WIN32
-		for (char &c : out)
-		{
-			if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
-		}
-#endif
 		return out;
 	}
 
@@ -161,46 +142,26 @@ namespace
 
 	FILE *OpenFileRead(const char *path)
 	{
-#ifdef _WIN32
-		return _wfopen(GetWideChar(path), L"rb");
-#else
 		return std::fopen(path, "rb");
-#endif
 	}
 
 	FILE *OpenFileWrite(const char *path)
 	{
-#ifdef _WIN32
-		return _wfopen(GetWideChar(path), L"wb");
-#else
 		return std::fopen(path, "wb");
-#endif
 	}
 
 	bool SeekFile64(FILE *fp, uint64_t offset, int origin)
 	{
-#ifdef _WIN32
-		return _fseeki64(fp, static_cast<__int64>(offset), origin) == 0;
-#else
 		return fseeko(fp, static_cast<off_t>(offset), origin) == 0;
-#endif
 	}
 
 	bool GetFileSize64(FILE *fp, uint64_t &size_out)
 	{
-#ifdef _WIN32
-		if (_fseeki64(fp, 0, SEEK_END) != 0) return false;
-		__int64 pos = _ftelli64(fp);
-		if (pos < 0) return false;
-		size_out = static_cast<uint64_t>(pos);
-		return _fseeki64(fp, 0, SEEK_SET) == 0;
-#else
 		if (fseeko(fp, 0, SEEK_END) != 0) return false;
 		off_t pos = ftello(fp);
 		if (pos < 0) return false;
 		size_out = static_cast<uint64_t>(pos);
 		return fseeko(fp, 0, SEEK_SET) == 0;
-#endif
 	}
 
 	std::string AsciiLower(std::string_view sv)
@@ -400,31 +361,12 @@ namespace
 
 C4ZipArchive::~C4ZipArchive()
 {
-#ifdef _WIN32
-	if (mapped_data_)
-	{
-		UnmapViewOfFile(mapped_data_);
-		mapped_data_ = nullptr;
-		mapped_size_ = 0;
-	}
-	if (win_map_handle_)
-	{
-		CloseHandle(static_cast<HANDLE>(win_map_handle_));
-		win_map_handle_ = nullptr;
-	}
-	if (win_file_handle_)
-	{
-		CloseHandle(static_cast<HANDLE>(win_file_handle_));
-		win_file_handle_ = nullptr;
-	}
-#else
 	if (mapped_data_)
 	{
 		munmap(const_cast<uint8_t *>(mapped_data_), mapped_size_);
 		mapped_data_ = nullptr;
 		mapped_size_ = 0;
 	}
-#endif
 	if (fp_)
 	{
 		std::fclose(fp_);
@@ -541,44 +483,6 @@ std::shared_ptr<C4ZipArchive> C4ZipArchive::Open(const char *path, std::string *
 	archive->file_path_ = path;
 
 	// Prefer read-only memory mapping for lock-free, zero-copy reads (fallback to FILE* if unavailable)
-#ifdef _WIN32
-	HANDLE fh = CreateFileW(GetWideChar(path), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-	                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (fh != INVALID_HANDLE_VALUE)
-	{
-		LARGE_INTEGER fsz{};
-		if (GetFileSizeEx(fh, &fsz) && fsz.QuadPart > 0 &&
-		    static_cast<uint64_t>(fsz.QuadPart) <= static_cast<uint64_t>(std::numeric_limits<size_t>::max()))
-		{
-			HANDLE mh = CreateFileMappingW(fh, nullptr, PAGE_READONLY, 0, 0, nullptr);
-			if (mh)
-			{
-				void *view = MapViewOfFile(mh, FILE_MAP_READ, 0, 0, 0);
-				if (view)
-				{
-					archive->win_file_handle_ = fh;
-					archive->win_map_handle_ = mh;
-					archive->mapped_data_ = static_cast<const uint8_t *>(view);
-					archive->mapped_size_ = static_cast<size_t>(fsz.QuadPart);
-					archive->total_size_ = static_cast<uint64_t>(fsz.QuadPart);
-				}
-				else
-				{
-					CloseHandle(mh);
-					CloseHandle(fh);
-				}
-			}
-			else
-			{
-				CloseHandle(fh);
-			}
-		}
-		else
-		{
-			CloseHandle(fh);
-		}
-	}
-#elif !defined(__EMSCRIPTEN__)
 	int fd = ::open(path, O_RDONLY);
 	if (fd >= 0)
 	{
@@ -596,7 +500,6 @@ std::shared_ptr<C4ZipArchive> C4ZipArchive::Open(const char *path, std::string *
 		}
 		::close(fd);
 	}
-#endif
 
 	if (!archive->mapped_data_)
 	{
@@ -1354,9 +1257,7 @@ bool C4ZipWriter::AddDirectoryTree(const char *disk_dir, std::string_view zip_pr
 		else
 		{
 			bool is_exec = false;
-#ifndef _WIN32
 			is_exec = (access(*it, X_OK) == 0);
-#endif
 			if (!AddDiskFile(rel, *it, is_exec)) return false;
 		}
 	}

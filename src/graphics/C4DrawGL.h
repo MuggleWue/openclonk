@@ -20,14 +20,11 @@
 #if !defined(INC_StdGL) && !defined(USE_CONSOLE)
 #define INC_StdGL
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
-
 #include "graphics/C4GL.h"
 
 #include "graphics/C4Draw.h"
 #include "graphics/C4Glass.h"
+#include "graphics/C4PictureBuffer.h"
 #include "graphics/C4Shader.h"
 
 class C4Window;
@@ -120,6 +117,8 @@ public:
 protected:
 	void SelectCommon();
 	void DeleteFramebuffers();
+	bool BindPicture(); // false if everything is drawn to the window directly
+	void PresentPicture();
 	// this handles are declared as pointers to structs
 	C4Window * pWindow{nullptr}; // window to draw in
 	void * ctx;
@@ -137,6 +136,7 @@ protected:
 	GLuint FoWFrameBufDraw{0};
 	GLuint FoWFrameBufRead{0};
 	GLuint ProjectionFrameBuf{0};
+	C4PictureBuffer Picture;
 
 	// Depth buffer Z-slicing state to avoid clearing the depth buffer after every mesh
 	int DepthSliceCount{0};
@@ -147,29 +147,6 @@ protected:
 	friend class CStdGL;
 	friend class C4Surface;
 };
-
-#ifdef WITH_QT_EDITOR
-// OpenGL context with Qt as backend. Implemented as subclass to allow co-existance with a different backend for fullscreen.
-class CStdGLCtxQt : public CStdGLCtx
-{
-public:
-	CStdGLCtxQt();
-	~CStdGLCtxQt() override;
-
-	void Clear(bool multisample_change = false) override;               // clear objects
-	bool Init(C4Window * pWindow, C4AbstractApp *pApp) override;
-	bool Select(bool verbose = false) override;              // select this context
-	void Deselect() override;              // select this context
-	bool PageFlip() override;            // present scene
-
-private:
-	// The context in use: either owned_context or, for windows with a Qt GL widget,
-	// the widget's own context, which belongs to the widget.
-	class QOpenGLContext *context = nullptr;
-	std::unique_ptr<class QOpenGLContext> owned_context;
-	std::unique_ptr<class QOffscreenSurface> surface;
-};
-#endif
 
 // OpenGL encapsulation
 class CStdGL : public C4Draw
@@ -266,6 +243,7 @@ protected:
 	bool has_khr_debug{false};
 	bool has_depth_clamp{false};
 	bool VSyncActive{false};
+	bool ScreenTexturesReleased{false};
 
 public:
 	bool IsGLES{false};
@@ -315,6 +293,12 @@ public:
 	void PerformMesh(StdMeshInstance &instance, float tx, float ty, float twdt, float thgt, uint32_t dwPlayerColor, C4BltTransform* pTransform) override;
 	void FillBG(uint32_t dwClr=0) override;
 	void BeginGlassFrame() override { Glass.BeginFrame(); }
+	// The texture with everything drawn so far, if there is one (see C4PictureBuffer) and it is the
+	// current target. The depth buffer is lost, because glass lies above everything.
+	const C4PictureBuffer *LeavePicture(GLint framebuffer);
+	// While the app is in the background. Nothing may be drawn until they are restored.
+	void ReleaseScreenTextures();
+	void RestoreScreenTextures();
 	void BeginGlassLayer() override { Glass.BeginLayer(); }
 	bool DrawGlass(C4Surface *sfc, float x, float y, float wdt, float hgt, const C4GlassStyle &style) override { return Glass.Draw(sfc, x, y, wdt, hgt, style); }
 	// Drawing
@@ -352,9 +336,6 @@ protected:
 	friend class C4Window;
 	friend class C4ShaderCall;
 	friend class C4FoWRegion;
-#ifdef WITH_QT_EDITOR
-	friend class CStdGLCtxQt;
-#endif
 };
 
 #endif // INC_StdGL

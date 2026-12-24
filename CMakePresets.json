@@ -36,35 +36,6 @@
       "cacheVariables": {
         "HEADLESS_ONLY": "ON"
       }
-    },
-    {
-      "name": "windows-vcpkg",
-      "displayName": "Windows Client (Ninja + vcpkg manifest)",
-      "inherits": "relwithdebinfo",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-      "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-windows",
-        "VCPKG_MANIFEST_FEATURES": "client"
-      }
-    },
-    {
-      "name": "windows-vcpkg-headless",
-      "displayName": "Windows Headless (Ninja + vcpkg manifest)",
-      "inherits": "headless",
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-      "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-windows"
-      }
     }
   ],
   "buildPresets": [
@@ -79,22 +50,6 @@
     {
       "name": "headless",
       "configurePreset": "headless",
-      "targets": [
-        "openclonk-server",
-        "c4group",
-        "c4script",
-        "tests",
-        "aul_test",
-        "StdMeshMath"
-      ]
-    },
-    {
-      "name": "windows-vcpkg",
-      "configurePreset": "windows-vcpkg"
-    },
-    {
-      "name": "windows-vcpkg-headless",
-      "configurePreset": "windows-vcpkg-headless",
       "targets": [
         "openclonk-server",
         "c4group",
@@ -123,20 +78,6 @@
     {
       "name": "headless",
       "configurePreset": "headless",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "windows-vcpkg",
-      "configurePreset": "windows-vcpkg",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "windows-vcpkg-headless",
-      "configurePreset": "windows-vcpkg-headless",
       "output": {
         "outputOnFailure": true
       }

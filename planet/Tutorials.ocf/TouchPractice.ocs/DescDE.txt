@@ -1,1 +1,3 @@
 Lerne die Gestensteuerung Schritt für Schritt: laufen, springen, graben, aufheben, werfen, Dinge anfassen und Menüs benutzen. Jede Übung geht von selbst weiter, sobald sie geschafft ist.
+
+Ziel: Grabe am Ende 3 Goldklumpen aus und wirf sie in die Lore.

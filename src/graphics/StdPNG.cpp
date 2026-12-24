@@ -307,15 +307,6 @@ int CPNGFile::GetBitsPerPixel()
 	return 0;
 }
 
-#ifdef OC_PLATFORM_WEB
-void CPNGFile::ScheduleSaving(std::unique_ptr<CPNGFile> png, const char *filename)
-{
-	if (!png->Save(filename))
-		LogF("Could not save screenshot: %s", filename);
-}
-
-void CPNGFile::WaitForSaves() {}
-#else
 /* Background-threaded screenshot saving */
 
 class CPNGSaveThread : public StdThread
@@ -385,11 +376,6 @@ void CPNGFile::WaitForSaves()
 		// English message because localization data is no longer loaded
 		if (first) LogSilent("Waiting for pending image files to be written to disc...");
 		first = false;
-#ifdef HAVE_WINTHREAD
-		Sleep(100);
-#else
 		sched_yield();
-#endif
 	}
 }
-#endif // OC_PLATFORM_WEB

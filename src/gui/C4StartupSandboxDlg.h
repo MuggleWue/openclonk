@@ -18,6 +18,7 @@ public:
 	C4StartupSandboxDlg();
 
 	static bool IsSandbox(const std::string &scenario_filename);
+	static std::string FindSandbox(); // full path; empty if the scenario is missing
 
 protected:
 	bool OnEnter() override { DoStart(); return true; }

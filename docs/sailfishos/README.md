@@ -43,8 +43,8 @@ screen. SDL 3 provides the window, OpenGL ES, touch and events.
   windows and does not turn them. Therefore the window gets the role of a
   `wl_shell` window, as Qt apps have it (`SDL_PROP_WINDOW_CREATE_WAYLAND_SURFACE_ROLE_CUSTOM_BOOLEAN`).
 - **Landscape:** the screen itself is always in portrait, and apps turn their own
-  picture. The engine draws into a framebuffer in landscape, which is drawn
-  turned on the screen; touch positions are turned back. The home screen
+  picture. The engine draws into a framebuffer in landscape
+  (`C4PictureBuffer`), which is drawn turned on the screen; touch positions are turned back. The home screen
   learns the orientation from `set_content_orientation_mask` (protocol
   `src/platform/wayland-surface-extension.xml`), so its own gestures and
   notifications match. If the device is held the other way round, the picture
@@ -90,7 +90,7 @@ The app runs in the sandbox of the system (Sailjail). The permissions are in
 
 ## Testing without a device
 
-`-DOC_PLATFORM_SAILFISH=ON` also works on a Linux desktop. The app then needs a
+`-DOC_PLATFORM_SAILFISH=ON` also works on a Linux computer. The app then needs a
 home screen that offers `wl_shell` and an SDL 3 with Wayland.
 `tools/sailfishos/test/` has a small one: it shows no window, but takes
 commands (tap, turn, minimize) and saves pictures.

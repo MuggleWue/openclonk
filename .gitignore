@@ -10,8 +10,6 @@ deps
 *.a
 *.c4p
 planet/Records.c4f
-*.lib
-*.dll
 config.h
 C4Version.h
 Makefile
@@ -23,22 +21,15 @@ CMakeFiles
 CMakeCache.txt
 planet/CMakeFiles
 planet/CMakeCache.txt
-CPackConfig.cmake
-CPackSourceConfig.cmake
 *.rule
-editor-icons.h
-oc-icon.h
 NativeToolsExport.cmake
-engine-resource.c
 tests/CTestTestfile.cmake
 CMakeUserPresets.json
-vcpkg_installed/
 
 # Documentation
 *.pyc
 node_modules
 /docs/online
-/docs/chm
 /docs/sdk-de
 /docs/sdk/content.xml
 /docs/*.mo
@@ -46,76 +37,7 @@ node_modules
 /docs/Functions.txt
 /docs/lunr.js
 
-# Visual studio files
-openclonk.opensdf
-openclonk.manifest
-deps/
-planet/Release
-planet/RelWithDebInfo
-planet/Debug
-planet/MinSizeRel
-planet/clonk.dir
-planet/c4group.dir
-planet/ZERO_CHECK.dir
-planet/fmod.dll
-planet/cmake_install.cmake
-planet/clonk.sln
-planet/clonk.ilk
-*.ipdb
-*.iobj
-openclonk.VC.db
-openclonk.VC.VC.opendb
-
 build
-planet/clonk.app
-Release
-RelWithDebInfo
-MinSizeRel
-Debug
-clonk.dir
-c4group.dir
-ZERO_CHECK.dir
-fmod.dll
-cmake_install.cmake
-clonk.sln
-clonk.ilk
-openclonk.sln
-openclonk.ilk
-*.vcproj
-*.vcxproj
-*.vcxproj.filters
-/ipch
-.vs/
-c4group_autogen/
-c4script_autogen/
-libc4script_autogen/
-libmisc_autogen/
-libopenclonk_autogen/
-mape_autogen/
-openclonk-server_autogen/
-openclonk_autogen/
-tests/aul_test
-tests/aul_test_autogen/
-tests/gmock_autogen/
-tests/gtest_autogen/
-tests/tests
-tests/tests_autogen/
-thirdparty/blake2/blake2_autogen/
-
-# Temporary files created by Microsoft Visual Studio
-*.ncb
-*.plg
-*.opt
-*.suo
-*.sbr
-*.bsc
-BuildLog.htm
-*.user
-*.positions
-*.idb
-*.pdb
-*.ilk
-
 # TortoiseHg loves to generate those
 *.orig
 
@@ -127,7 +49,6 @@ xcode/build
 
 # Binaries
 *.app
-*.exe
 
 # Development files explicitely excluded
 planet/nohg*
@@ -145,26 +66,9 @@ tests/openclonk_unittest.sln
 
 # MacOSX saved searches
 *.savedSearch
-planet/OpenClonk.bat
-planet/openclonk.sln
-WindowsGamesExplorer.xml
-
-# Mape
-./mape
-/mape
-
 
 # Packed groups created directly in root path
 /*.oc*
-
-# QMake stuff
-*_automoc.cpp
-moc_*.cpp
-qrc_resource.cpp
-ui_C4ConsoleQt*.h
-resource.qrc.depends
-*.exp
-qt.conf
 
 # Android app (android/)
 /local.properties

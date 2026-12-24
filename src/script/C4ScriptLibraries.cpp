@@ -16,14 +16,7 @@
 #include "C4Include.h"
 #include "script/C4ScriptLibraries.h"
 
-#ifdef _MSC_VER
-#	pragma warning(push)
-#	pragma warning(disable: 4804)	// 'operation' : unsafe use of type 'bool' in operation
-#endif
 #include "blake2.h"
-#ifdef _MSC_VER
-#	pragma warning(pop)
-#endif
 
 #include "script/C4Aul.h"
 #include "script/C4AulDefFunc.h"

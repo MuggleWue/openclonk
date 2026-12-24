@@ -26,15 +26,7 @@
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4ChatDlg.h"
 #include "gui/C4StartupScenSelDlg.h"
-#include "gui/C4UpdateDlg.h"
 #include "network/C4Network2Reference.h"
-
-// Browsers can neither search in the local network nor host games in it
-#ifdef OC_PLATFORM_WEB
-static constexpr bool HasLocalNetwork = false;
-#else
-static constexpr bool HasLocalNetwork = true;
-#endif
 
 // ----------- C4StartupNetListEntry -----------------------------------------------------------------------
 
@@ -689,7 +681,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	const int32_t iCompactButtonAreaH = fCompactLandscape ? iButtonHeight+12 : 2*iButtonHeight+8;
 	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : caMain.GetHeight()/7),0,0);
 	C4Rect rcBottomArea;
-	const int32_t iBottomButtons = HasLocalNetwork ? 4 : 3;
+	const int32_t iBottomButtons = 4;
 	if (fCompact)
 	{
 		rcBottomArea = caButtonArea.GetAll();
@@ -864,13 +856,6 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	btnRecord->SetToolTip(LoadResStr("IDS_DLGTIP_RECORD"));
 	if (fToolCaptions) btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
 	AddElement(btnRecord);
-#ifdef WITH_AUTOMATIC_UPDATE
-	btnUpdate = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Update, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnUpdate);
-	btnUpdate->SetVisibility(false); // update only available if masterserver notifies it
-	btnUpdate->SetToolTip(LoadResStr("IDS_DLGTIP_UPDATE"));
-	if (fToolCaptions) btnUpdate->SetText(LoadResStr("IDS_CTL_UPDATE"));
-	AddElement(btnUpdate);
-#endif
 
 	// button area
 	C4GUI::CallbackButton<C4StartupNetDlg> *btn;
@@ -880,11 +865,8 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	btnJoin->SetToolTip(LoadResStr("IDS_NET_JOINGAME_DESC"));
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateGameBtn));
 	btn->SetToolTip(LoadResStr("IDS_NET_NEWGAME_DESC"));
-	if (HasLocalNetwork)
-	{
-		AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWLOCALGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateLocalGameBtn));
-		btn->SetToolTip(LoadResStr("IDS_NET_NEWLOCALGAME_DESC"));
-	}
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWLOCALGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateLocalGameBtn));
+	btn->SetToolTip(LoadResStr("IDS_NET_NEWLOCALGAME_DESC"));
 
 	// initial dlg mode
 	UpdateDlgMode();
@@ -893,12 +875,9 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	SetFocus(GetDlgModeFocusControl(), false);
 
 	// initialize discovery
-	if (HasLocalNetwork)
-	{
-		if (!DiscoverClient.Init(C4Config::Active().Network.PortDiscovery))
-			LogF("Network: could not init discovery (%s)", DiscoverClient.GetError() ? DiscoverClient.GetError() : "");
-		DiscoverClient.StartDiscovery();
-	}
+	if (!DiscoverClient.Init(C4Config::Active().Network.PortDiscovery))
+		LogF("Network: could not init discovery (%s)", DiscoverClient.GetError() ? DiscoverClient.GetError() : "");
+	DiscoverClient.StartDiscovery();
 	iGameDiscoverInterval = C4NetGameDiscoveryInterval;
 
 	// register timer
@@ -913,7 +892,6 @@ C4StartupNetDlg::~C4StartupNetDlg()
 {
 	// disable notifies
 	C4Application::Instance().InteractiveThread.ClearCallback(Ev_HTTP_Response, this);
-	C4Application::Instance().InteractiveThread.RemoveProc(&pUpdateClient);
 
 	DiscoverClient.Close();
 	C4Application::Instance().Remove(this);
@@ -932,10 +910,8 @@ void C4StartupNetDlg::OnShown()
 {
 	// callback when shown: Start searching for games
 	C4StartupDlg::OnShown();
-	CheckVersionUpdate();
 	UpdateLocalNetwork();
 	UpdateList();
-	UpdateUpdateButton(); // in case update check was finished before callback registration
 	UpdateMasterserver();
 	OnSec1Timer();
 	tLastRefresh = time(nullptr);
@@ -1014,20 +990,8 @@ void C4StartupNetDlg::OnBtnRecord(C4GUI::Control *btn)
 	btnRecord->SetIcon(fCheck ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff);
 }
 
-#ifdef WITH_AUTOMATIC_UPDATE
-void C4StartupNetDlg::OnBtnUpdate(C4GUI::Control *btn)
-{
-	// do update
-	if (!C4UpdateDlg::DoUpdate(UpdateURL.c_str(), GetScreen()))
-	{
-		GetScreen()->ShowMessage(LoadResStr("IDS_MSG_UPDATEFAILED"), LoadResStr("IDS_TYPE_UPDATE"), C4GUI::Ico_Ex_Update);
-	}
-}
-#endif
-
 void C4StartupNetDlg::UpdateLocalNetwork()
 {
-	if (!HasLocalNetwork) return;
 	if (!pLocalNetwork)
 		pLocalNetwork = new C4StartupNetListEntry(pGameSelList, pGameSelList->GetFirst(), this);
 	int32_t iGames = 0, iPlayers = 0;
@@ -1178,24 +1142,7 @@ C4StartupNetDlg::DlgMode C4StartupNetDlg::GetDlgMode()
 
 void C4StartupNetDlg::OnThreadEvent(C4InteractiveEventType eEvent, void *pEventData)
 {
-	UpdateUpdateButton();
 	UpdateList(true);
-}
-
-void C4StartupNetDlg::UpdateUpdateButton()
-{
-	if (!fUpdateCheckPending) return;
-	if(!pUpdateClient.isSuccess() || pUpdateClient.isBusy()) return;
-
-	pUpdateClient.SetNotify(nullptr);
-
-	std::optional<std::string> versionInfo = pUpdateClient.GetVersion();
-	if (std::optional<std::string> url = pUpdateClient.GetUpdateURL()) UpdateURL = *url;
-
-#ifdef WITH_AUTOMATIC_UPDATE
-	btnUpdate->SetVisibility(C4UpdateDlg::IsValidUpdate(versionInfo ? versionInfo->c_str() : nullptr));
-#endif
-	fUpdateCheckPending = false;
 }
 
 bool C4StartupNetDlg::DoOK()
@@ -1319,54 +1266,20 @@ bool C4StartupNetDlg::DoOK()
 		}
 	}
 	// OK; joining!
-	if (pRef && pRef->isEditor())
-	{
-		bool success = false;
-		// Editor mode join: Serialize reference to temp file and join on that
-		// (could pass through environment, but that's hard to do platform-independent
-		// (QProcessEnvironment? But then there's a Qt dependency in the network init code))
-		std::string tmpfn = C4Config::Active().AtTempPath("ocjoin");
-		MakeTempFilename(&tmpfn);
-		std::string join_data = DecompileToBuf<StdCompilerINIWrite>(mkNamingAdapt(*pRef, "Reference"));
-		if (!join_data.empty())
-		{
-			if (SaveStringToFile(tmpfn.c_str(), join_data))
-			{
-				if (RestartApplication({"--editor", FormatString("--join=%s%s", C4Game::DirectJoinFilePrefix, tmpfn.c_str()).c_str()})) // hope for no " in temp path
-				{
-					// Application.Quit() has been called. Will quit after returning from this callback.
-					// The temp file will be deleted by the new instance
-					success = true;
-				}
-				else
-				{
-					EraseFile(tmpfn.c_str());
-				}
-			}
-		}
-		if (!success)
-		{
-			C4Application::Instance().pGUI->ShowErrorMessage(LoadResStr("IDS_ERR_STARTEDITOR"));
-		}
-		return true;
-	}
-	else
-	{
-		// Player mode join
-		// Take over reference
-		std::shared_ptr<C4Network2Reference> pJoinRef = pRefEntry->GrabReference();
-		// Set join parameters
-		C4Game::Active().ScenarioFilename.clear();
-		if (szDirectJoinAddress) C4Game::Active().DirectJoinAddress = szDirectJoinAddress; else C4Game::Active().DirectJoinAddress.clear();
-		C4Game::Active().DefinitionFilenames = "Objects.ocd";
-		C4Game::Active().NetworkActive = true;
-		C4Game::Active().fObserve = false;
-		C4Game::Active().pJoinReference = std::move(pJoinRef);
-		// start with this set!
-		C4Application::Instance().OpenGame();
-		return true;
-	}
+	// Take over reference
+	std::shared_ptr<C4Network2Reference> pJoinRef = pRefEntry->GrabReference();
+	// Set join parameters
+	C4Game::Active().ScenarioFilename.clear();
+	if (szDirectJoinAddress) C4Game::Active().DirectJoinAddress = szDirectJoinAddress; else C4Game::Active().DirectJoinAddress.clear();
+	C4Game::Active().DefinitionFilenames = "Objects.ocd";
+	C4Game::Active().NetworkActive = true;
+	C4Game::Active().fObserve = false;
+	C4Game::Active().pJoinReference = std::move(pJoinRef);
+	// start with this set!
+	C4Application::Instance().OpenGame();
+	return true;
 }
+
 
 bool C4StartupNetDlg::DoBack()
 {
@@ -1392,19 +1305,16 @@ void C4StartupNetDlg::DoRefresh()
 	pMasterserverClient = pLocalNetwork = nullptr;
 	// (Re-)Start discovery, also in a network that this device has joined only now.
 	// Without any network, the list says so.
-	if (HasLocalNetwork)
+	DiscoverClient.Clear();
+	if (!DiscoverClient.Init(C4Config::Active().Network.PortDiscovery) ||
+	    (!DiscoverClient.StartDiscovery() && !C4NetIO::GetBroadcastAddresses().empty()))
 	{
-		DiscoverClient.Clear();
-		if (!DiscoverClient.Init(C4Config::Active().Network.PortDiscovery) ||
-		    (!DiscoverClient.StartDiscovery() && !C4NetIO::GetBroadcastAddresses().empty()))
-		{
-			std::string strNoDiscovery(LoadResStr("IDS_NET_NODISCOVERY"));
-			C4Application::Instance().pGUI->ShowMessageModal(
-			  FormatString(LoadResStr("IDS_NET_NODISCOVERY_DESC"), DiscoverClient.GetError()).c_str(),
-			  strNoDiscovery.c_str(),
-			  C4GUI::MessageDialog::btnAbort,
-			  C4GUI::Ico_Error);
-		}
+		std::string strNoDiscovery(LoadResStr("IDS_NET_NODISCOVERY"));
+		C4Application::Instance().pGUI->ShowMessageModal(
+		  FormatString(LoadResStr("IDS_NET_NODISCOVERY_DESC"), DiscoverClient.GetError()).c_str(),
+		  strNoDiscovery.c_str(),
+		  C4GUI::MessageDialog::btnAbort,
+		  C4GUI::Ico_Error);
 	}
 	UpdateLocalNetwork();
 	iGameDiscoverInterval = C4NetGameDiscoveryInterval;
@@ -1428,15 +1338,12 @@ void C4StartupNetDlg::OnSec1Timer()
 		return;
 
 	// Execute discovery
-	if (HasLocalNetwork)
+	if (--iGameDiscoverInterval <= 0)
 	{
-		if (--iGameDiscoverInterval <= 0)
-		{
-			DiscoverClient.StartDiscovery();
-			iGameDiscoverInterval = C4NetGameDiscoveryInterval;
-		}
-		DiscoverClient.Execute(0);
+		DiscoverClient.StartDiscovery();
+		iGameDiscoverInterval = C4NetGameDiscoveryInterval;
 	}
+	DiscoverClient.Execute(0);
 
 	UpdateList(false);
 }
@@ -1469,22 +1376,6 @@ void C4StartupNetDlg::OnReferenceEntryAdd(C4StartupNetListEntry *pEntry)
 	// collapse the new entry if desired
 	if (fIsCollapsed && pEntry != pGameSelList->GetSelectedItem())
 		pEntry->UpdateCollapsed(true);
-}
-
-void C4StartupNetDlg::CheckVersionUpdate()
-{
-#ifdef WITH_AUTOMATIC_UPDATE
-	std::string strVersion = FormatString("%d.%d", C4XVER1, C4XVER2);
-	std::string strQuery = FormatString("%s?version=%s&platform=%s&action=version", C4Config::Active().Network.UpdateServerAddress.c_str(), strVersion.c_str(), C4_OS);
-
-	if (pUpdateClient.Init() && pUpdateClient.SetServer(strQuery.c_str())
- && pUpdateClient.QueryUpdateURL())
-	{
-		pUpdateClient.SetNotify(&C4Application::Instance().InteractiveThread);
-		C4Application::Instance().InteractiveThread.AddProc(&pUpdateClient);
-	}
-	fUpdateCheckPending = true;
-#endif
 }
 
 void C4StartupNetDlg::OnChatTitleChange(const std::string &sNewTitle)

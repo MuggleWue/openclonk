@@ -38,10 +38,8 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
-#ifndef _WIN32
 #include <dirent.h>
 #include <sys/stat.h>
-#endif
 
 bool C4Surface::LoadAny(C4Group &hGroup, const char *szName, bool fOwnPal, bool fNoErrIfNotFound, int iFlags)
 {
@@ -497,27 +495,6 @@ namespace
 	// Silent, thread-safe directory listing that never calls C4Log / MessageBoard from background threads.
 	void ListDirectorySilent(const std::string &dir, std::vector<std::string> &out_files, std::vector<std::string> &out_subdirs)
 	{
-#ifdef _WIN32
-		std::string pattern = dir;
-		AppendBackslash(pattern);
-		pattern += "*";
-		WIN32_FIND_DATAW ffd;
-		HANDLE hFind = FindFirstFileW(GetWideChar(pattern.c_str()), &ffd);
-		if (hFind == INVALID_HANDLE_VALUE) return;
-		do
-		{
-			std::string name = WStrToString(ffd.cFileName);
-			if (name == "." || name == ".." || C4Group_TestIgnore(name.c_str())) continue;
-			std::string full = dir;
-			AppendBackslash(full);
-			full += name;
-			if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-				out_subdirs.push_back(std::move(full));
-			else
-				out_files.push_back(std::move(full));
-		} while (FindNextFileW(hFind, &ffd));
-		FindClose(hFind);
-#else
 		DIR *d = opendir(dir.c_str());
 		if (!d) return;
 		while (struct dirent *ent = readdir(d))
@@ -538,7 +515,6 @@ namespace
 			}
 		}
 		closedir(d);
-#endif
 		std::sort(out_subdirs.begin(), out_subdirs.end());
 		std::sort(out_files.begin(), out_files.end());
 	}
@@ -963,9 +939,6 @@ namespace
 
 		void PrewarmDir(std::string dir_path)
 		{
-#ifdef _WIN32
-			SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#endif
 			std::vector<std::string> files;
 			std::vector<std::string> subdirs;
 			ListDirectorySilent(dir_path, files, subdirs);
@@ -989,9 +962,6 @@ namespace
 
 			auto decode_loop = [&]()
 			{
-#ifdef _WIN32
-				SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#endif
 				for (;;)
 				{
 					if (!WaitIfPaused())
@@ -1143,23 +1113,12 @@ bool C4MaterialTextureCache::HasPrewarmedDir(const char *szDir)
 bool C4MaterialTextureCache::GetFileStamp(const char *path, uint64_t &out_size, int64_t &out_mtime)
 {
 	if (!path || !*path) return false;
-#ifdef _WIN32
-	WIN32_FILE_ATTRIBUTE_DATA fad{};
-	if (!GetFileAttributesExW(GetWideChar(path), GetFileExInfoStandard, &fad))
-		return false;
-	if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-		return false;
-	out_size = (static_cast<uint64_t>(fad.nFileSizeHigh) << 32) | fad.nFileSizeLow;
-	out_mtime = (static_cast<int64_t>(fad.ftLastWriteTime.dwHighDateTime) << 32) | fad.ftLastWriteTime.dwLowDateTime;
-	return true;
-#else
 	struct stat st{};
 	if (stat(path, &st) != 0 || S_ISDIR(st.st_mode))
 		return false;
 	out_size = static_cast<uint64_t>(st.st_size);
 	out_mtime = static_cast<int64_t>(st.st_mtime);
 	return true;
-#endif
 }
 
 bool C4MaterialTextureCache::TryGet(const std::string &key, C4CachedMaterialTexture &rOut)
@@ -1218,6 +1177,14 @@ void C4MaterialTextureCache::ClearSurfaces()
 	std::lock_guard<std::mutex> lk(st.mtx);
 	for (auto &kv : st.entries)
 		kv.second.Surface.reset();
+}
+
+void C4MaterialTextureCache::FreeMemory()
+{
+	auto &st = GetMatTexCache();
+	std::lock_guard<std::mutex> lk(st.mtx);
+	st.entries.clear();
+	st.completed_dirs.clear();
 }
 
 void C4MaterialTextureCache::Shutdown()

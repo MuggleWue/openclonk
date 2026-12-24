@@ -49,6 +49,8 @@ public:
 	void CancelAll();
 	// Movement stick, aim marker and jump button, in screen pixels.
 	void Draw(C4Surface *surface) const;
+	// Leaves out what Draw shows, to record the game without it (tools/help/record_gestures.py).
+	void SetVisible(bool visible) { visible_ = visible; }
 
 private:
 	enum class Role
@@ -79,6 +81,8 @@ private:
 		float step_x = 0, step_y = 0;     // start of the next selection step
 		// Action
 		bool using_item = false;
+		float travel_x = 0, travel_y = 0; // where and when the finger last moved on
+		uint64_t travel_time = 0;
 		bool aiming = false;              // moves something that follows the aim, e.g. a building preview
 		// Menu
 		MenuState menu = MenuState::Pressed;
@@ -110,6 +114,7 @@ private:
 	void UpdateAim();
 	void StartUse(Finger &finger);
 	void EndAction(Finger &finger, bool cancel);
+	bool MayFling(const Finger &finger, uint64_t time) const; // or else it uses the item
 	void Fling(const Finger &finger);
 	void AimFromClonk(float dx, float dy) const; // aims in a direction, wherever the finger is
 	void UpdateSteering(const Finger &action);
@@ -133,6 +138,7 @@ private:
 	static constexpr int kMaxFingers = 5;
 	bool enabled_ = false;
 	bool touch_was_last_ = false;
+	bool visible_ = true;
 	std::array<Finger, kMaxFingers> fingers_{};
 	int width_ = 0, height_ = 0;
 	float scale_ = 1.0f;

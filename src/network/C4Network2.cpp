@@ -38,19 +38,11 @@
 #include "network/C4League.h"
 #include "network/C4HTTP.h"
 
-#ifdef _WIN32
-#include <direct.h>
-#endif
-#ifndef HAVE_WINSOCK
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 // compile options
-#ifdef _MSC_VER
-#pragma warning (disable: 4355)
-#endif
 
 // *** C4Network2Status
 

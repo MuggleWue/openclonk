@@ -26,11 +26,9 @@ endif()
 
 project(openclonk CXX C)
 
-option(USE_CCACHE "Use ccache or sccache if available to speed up rebuilds (Ninja/Makefiles, non-MSVC, non-Emscripten)" ON)
+option(USE_CCACHE "Use ccache or sccache if available to speed up rebuilds (Ninja/Makefiles)" ON)
 if(USE_CCACHE AND NOT CMAKE_C_COMPILER_LAUNCHER AND NOT CMAKE_CXX_COMPILER_LAUNCHER
-		AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles"
-		AND NOT MSVC
-		AND NOT CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+		AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
 	find_program(OC_CCACHE_PROGRAM NAMES ccache sccache)
 	if(OC_CCACHE_PROGRAM)
 		message(STATUS "Using compiler cache: ${OC_CCACHE_PROGRAM}")
@@ -42,12 +40,6 @@ if((CMAKE_C_COMPILER_LAUNCHER OR CMAKE_CXX_COMPILER_LAUNCHER)
 		AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
 	# Keep debug paths worktree-independent when sharing a compiler cache across checkouts.
 	add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
-endif()
-if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
-	set(OC_PLATFORM_WEB ON)
-	if(CMAKE_VERSION VERSION_LESS 3.16 OR HEADLESS_ONLY OR C4GROUP_TOOL_ONLY)
-		message(FATAL_ERROR "The Web client needs CMake 3.16+ and a separate native tools build.")
-	endif()
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
 	set(OC_PLATFORM_ANDROID ON)
@@ -66,36 +58,33 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 		message(FATAL_ERROR "The iOS client needs a separate native tools build.")
 	endif()
 endif()
-option(OC_PLATFORM_SAILFISH "Build the client for SailfishOS (see docs/sailfishos/README.md). Can also be tested on a Linux desktop." OFF)
-# Apps for phones and tablets: no command line tools, tests, editor or desktop packaging
+option(OC_PLATFORM_SAILFISH "Build the client for SailfishOS (see docs/sailfishos/README.md). Can also be tested on a Linux computer." OFF)
+# Apps for phones and tablets: no command line tools or tests
 if(OC_PLATFORM_ANDROID OR OC_PLATFORM_IOS OR OC_PLATFORM_SAILFISH)
 	set(OC_PLATFORM_MOBILE ON)
+endif()
+
+# There is no game for computers. Linux and macOS are only needed to build and
+# test the apps: c4group packs the game data, the headless server runs the tests
+# and, on Linux, the client can be started for a look at the menus and the game.
+if(NOT OC_PLATFORM_MOBILE)
+	if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+		message(FATAL_ERROR "OpenClonk is an app for Android, iPhone, iPad and SailfishOS. Its tools and tests need Linux or macOS.")
+	elseif(APPLE AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
+		message(FATAL_ERROR "There is no app for macOS. Use tools/ios/build.sh for iPhone and iPad, or HEADLESS_ONLY for the server and the tests.")
+	endif()
 endif()
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(Version)
 
-if(DEFINED CMAKE_ADDITIONAL_DEPS_PATH)
-	message(WARNING "CMAKE_ADDITIONAL_DEPS_PATH is deprecated and will be removed in a future version. Set CMAKE_PREFIX_PATH instead.")
-	set(CMAKE_PREFIX_PATH ${CMAKE_ADDITIONAL_DEPS_PATH})
-endif()
-
 ############################################################################
 # User selectable options
 ############################################################################
-include(CMakeDependentOption)
 option(PROJECT_FOLDERS "Put source files into subfolders in project file" ON)
-option(DEPLOY_QT_LIBRARIES "Deploy Qt libraries to executable path" OFF)
-option(WITH_AUTOMATIC_UPDATE "Automatic updates are downloaded from the project website." OFF)
-CMAKE_DEPENDENT_OPTION(WITH_APPDIR_INSTALLATION "Install into an AppDir (game data relative to the executable, e.g. for an AppImage)" OFF "UNIX AND NOT APPLE" OFF)
-option(HEADLESS_ONLY "Only build headless parts. Somewhat reduces dependencies. (still needs libpng because that one's small and hard to remove.) Only tested with make/gcc/linux." OFF)
+option(HEADLESS_ONLY "Only build the tools, the server and the tests, not the client (still needs libpng)." OFF)
 option(C4GROUP_TOOL_ONLY "Only build c4group binary." OFF)
-unset(USE_SDL_MAINLOOP CACHE)
-if(OC_PLATFORM_WEB)
-	set(WITH_AUTOMATIC_UPDATE OFF)
-	set(WITH_APPDIR_INSTALLATION OFF)
-endif()
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ${PROJECT_FOLDERS})
 
@@ -150,10 +139,7 @@ add_library(libmisc STATIC
 	src/network/C4PuncherPacket.h
 	src/platform/StdFile.cpp
 	src/platform/StdFile.h
-	src/platform/StdRegistry.cpp
-	src/platform/StdRegistry.h
 	src/platform/StdScheduler.cpp
-	src/platform/StdSchedulerWin32.cpp
 	src/platform/StdSchedulerPoll.cpp
 	src/platform/StdScheduler.h
 	src/platform/C4TimeMilliseconds.cpp
@@ -167,13 +153,10 @@ add_library(libmisc STATIC
 )
 
 target_link_libraries(libmisc PUBLIC openclonk-common)
-if(WIN32)
-	target_link_libraries(libmisc PUBLIC winmm)
-endif()
 if(TARGET Threads::Threads)
 	target_link_libraries(libmisc PUBLIC Threads::Threads)
 endif()
-if(UNIX AND NOT APPLE AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_ANDROID)
+if(UNIX AND NOT APPLE AND NOT OC_PLATFORM_ANDROID)
 	target_link_libraries(libmisc PUBLIC rt)
 endif()
 
@@ -253,19 +236,11 @@ if(NOT C4GROUP_TOOL_ONLY)
 	if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24 AND
 	   (CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED OR CMAKE_LINK_GROUP_USING_RESCAN_SUPPORTED))
 		set(OC_ENGINE_LIBS "$<LINK_GROUP:RESCAN,libopenclonk,libc4script,libmisc>")
-	elseif(MINGW OR (UNIX AND NOT APPLE AND NOT OC_PLATFORM_WEB))
+	elseif(UNIX AND NOT APPLE)
 		set(OC_ENGINE_LIBS libopenclonk libmisc libc4script libopenclonk libmisc)
 	else()
 		set(OC_ENGINE_LIBS libopenclonk libc4script libmisc)
 	endif()
-endif()
-
-if(OC_PLATFORM_WEB)
-	foreach(engine_lib libmisc libc4script libopenclonk)
-		if(TARGET ${engine_lib})
-			target_link_libraries(${engine_lib} PUBLIC openclonk-web-dependencies)
-		endif()
-	endforeach()
 endif()
 
 target_compile_definitions(libmisc PRIVATE "COMPILED_AS_C4LIBRARY")
@@ -278,7 +253,7 @@ target_compile_definitions(libc4script PRIVATE "COMPILED_AS_C4LIBRARY")
 # the engine differently (Android: shared library "main").
 set(OC_CLIENT_TARGET openclonk)
 
-if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
+if(NOT OC_PLATFORM_MOBILE)
 	add_executable(c4script
 		include/c4script/c4script.h
 		src/script/C4ScriptMain.cpp
@@ -290,7 +265,6 @@ if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
 	target_link_libraries(c4script PRIVATE
 		libmisc
 		libc4script
-		${GETOPT_LIBRARIES}
 	)
 endif()
 
@@ -305,7 +279,7 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 		)
 		set(OC_CLIENT_TARGET main)
 	else()
-		add_executable(openclonk WIN32 MACOSX_BUNDLE
+		add_executable(openclonk MACOSX_BUNDLE
 			${OC_SYSTEM_SOURCES}
 			${OC_GUI_SOURCES}
 			${OC_CLONK_SOURCES}
@@ -320,55 +294,29 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 		$<$<TARGET_EXISTS:JPEG::JPEG>:JPEG::JPEG>
 		$<$<TARGET_EXISTS:CURL::libcurl>:CURL::libcurl>
 		$<$<TARGET_EXISTS:OpenClonk::Audio>:OpenClonk::Audio>
-		$<$<TARGET_EXISTS:DbgHelp::DbgHelp>:DbgHelp::DbgHelp>
 		${EXECINFO_LIBRARY}
-		${GETOPT_LIBRARIES}
 		${OPENGL_LIBRARIES}
 		${OC_ENGINE_LIBS}
 	)
 	target_include_directories(${OC_CLIENT_TARGET} SYSTEM PRIVATE ${HARFBUZZ_INCLUDE_DIRS})
-	if(NOT OC_PLATFORM_WEB)
-		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE SDL3::SDL3)
-		if(OC_PLATFORM_ANDROID)
-			# GLES3 rendering path (cf. src/graphics/C4GL.h); Epoxy is a
-			# desktop GL loader and not available on Android.
-			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE GLESv3 EGL log android)
-		elseif(OC_PLATFORM_IOS)
-			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE "-framework OpenGLES")
-		else()
-			target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Epoxy::Epoxy)
-		endif()
-		if(OC_PLATFORM_SAILFISH)
-			include(Sailfish)
-			oc_configure_sailfish_client(${OC_CLIENT_TARGET})
-		endif()
+	target_link_libraries(${OC_CLIENT_TARGET} PRIVATE SDL3::SDL3)
+	if(OC_PLATFORM_ANDROID)
+		# GLES3 rendering path (cf. src/graphics/C4GL.h); Epoxy is a
+		# desktop GL loader and not available on Android.
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE GLESv3 EGL log android)
+	elseif(OC_PLATFORM_IOS)
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE "-framework OpenGLES")
+	else()
+		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Epoxy::Epoxy)
 	endif()
-	if(WIN32)
-		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE cfgmgr32)
+	if(OC_PLATFORM_SAILFISH)
+		include(Sailfish)
+		oc_configure_sailfish_client(${OC_CLIENT_TARGET})
 	endif()
 	if(OC_PLATFORM_IOS)
 		# For C4AppIOS.mm and C4ImagePickerIOS.mm
 		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE
 			"-framework UIKit -framework Foundation -framework AVFAudio -framework PhotosUI -framework UniformTypeIdentifiers")
-	elseif(APPLE)
-		# For the macOS-specific system code (C4AppMac.mm, C4FileMonitorMac.mm)
-		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE "-framework Cocoa -framework CoreServices")
-	endif()
-
-	if(WITH_QT_EDITOR)
-		target_compile_definitions(${OC_CLIENT_TARGET} PRIVATE WITH_QT_EDITOR)
-		target_link_libraries(${OC_CLIENT_TARGET} PRIVATE Qt6::Widgets Qt6::OpenGLWidgets)
-
-		# Deploy dependency libraries and platforms/ folder
-		if(DEPLOY_QT_LIBRARIES)
-			if(WIN32)
-				include(DeployQt)
-				windeployqt(openclonk)
-			elseif(APPLE)
-				include(DeployQt)
-				macdeployqt(openclonk)
-			endif()
-		endif()
 	endif()
 
 	if(HAVE_BACKWARD)
@@ -376,11 +324,7 @@ if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY)
 	endif()
 endif()
 
-if(OC_PLATFORM_WEB)
-	oc_configure_web_client(openclonk)
-endif()
-
-if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
+if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_MOBILE)
 	add_executable(openclonk-server
 		${OC_SYSTEM_SOURCES}
 		${OC_CLONK_SOURCES}
@@ -396,171 +340,41 @@ if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
 		$<$<TARGET_EXISTS:CURL::libcurl>:CURL::libcurl>
 		$<$<TARGET_EXISTS:SDL3::Headers>:SDL3::Headers>
 		$<$<TARGET_EXISTS:Readline::Readline>:Readline::Readline>
-		$<$<TARGET_EXISTS:DbgHelp::DbgHelp>:DbgHelp::DbgHelp>
 		${EXECINFO_LIBRARY}
-		${GETOPT_LIBRARIES}
 		${OC_ENGINE_LIBS}
 	)
 	if(APPLE)
-		target_link_libraries(openclonk-server PRIVATE "-framework Cocoa -framework CoreServices")
+		target_link_libraries(openclonk-server PRIVATE "-framework Cocoa") # C4AppMac.mm
 	endif()
 	if(HAVE_BACKWARD)
 		target_link_libraries(openclonk-server PRIVATE Backward::Backward)
 	endif()
-	install(TARGETS openclonk-server DESTINATION bin)
 endif()
 
-if(TARGET Qt6::Widgets AND NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
-	qt6_add_resources(mape_resources "src/mape/mape.qrc")
-	add_executable(mape ${MAPE_BASE_SOURCES} ${MAPE_SOURCES} ${mape_resources})
-	set_target_properties(mape PROPERTIES AUTOMOC ON FOLDER "Utilities")
-	target_link_libraries(mape PRIVATE
-		Qt6::Widgets
-		$<$<TARGET_EXISTS:OpenClonk::AudioHeaders>:OpenClonk::AudioHeaders>
-		libmisc
-		libc4script
-	)
-	if(MSVC)
-		set_target_properties(mape PROPERTIES WIN32_EXECUTABLE ON)
-		target_link_options(mape PRIVATE /ENTRY:mainCRTStartup)
-	elseif(MINGW)
-		set_target_properties(mape PROPERTIES LINK_FLAGS -mwindows)
-	endif()
-endif()
-
-if(NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
+if(NOT OC_PLATFORM_MOBILE)
 	add_executable(c4group
 		src/c4group/C4GroupMain.cpp
 	)
 	set_property(TARGET c4group PROPERTY FOLDER "Utilities")
 	target_link_libraries(c4group PRIVATE libmisc)
 
-	if(NOT C4GROUP_TOOL_ONLY)
-		if(WIN32)
-			target_link_libraries(libmisc PUBLIC iphlpapi ws2_32)
-		endif()
+	# Export native tools for later use in cross-compile builds
+	if(NOT CMAKE_CROSSCOMPILING)
+		export(TARGETS c4group oc-licenses-into-code FILE ${CMAKE_BINARY_DIR}/NativeToolsExport.cmake NAMESPACE native-)
 	endif()
-endif()
-
-############################################################################
-# Platform target properties (macOS bundle, MSVC, PCH, Xcode)
-############################################################################
-# This expands some variables in Info.plist as a side-effect. Xcode might then
-# expand a second time, using the same syntax.
-if(APPLE AND NOT OC_PLATFORM_IOS AND NOT CMAKE_GENERATOR STREQUAL "Xcode")
-	set(EXECUTABLE_NAME openclonk)
-endif()
-
-if(NOT HEADLESS_ONLY AND NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_MOBILE)
-	set_target_properties(openclonk PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/src/res/Info.plist")
-endif()
-
-if(MSVC)
-	# set target output filenames to a per-configuration value
-	function(oc_set_target_names target_name)
-		if(NOT TARGET ${target_name})
-			return()
-		endif()
-		foreach(CONFIG ${CMAKE_CONFIGURATION_TYPES})
-			string(TOUPPER "${CONFIG}" CONFIG_UPPER)
-			string(TOLOWER "${CONFIG}" CONFIG_LOWER)
-			set_target_properties(${target_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${CONFIG_UPPER} "${CMAKE_CURRENT_BINARY_DIR}")
-			if(NOT "${CONFIG}" STREQUAL "RelWithDebInfo")
-				set_target_properties(${target_name} PROPERTIES RUNTIME_OUTPUT_NAME_${CONFIG_UPPER} "${target_name}-${CONFIG_LOWER}")
-			endif()
-		endforeach()
-	endfunction()
-	oc_set_target_names(openclonk)
-	oc_set_target_names(openclonk-server)
-	oc_set_target_names(c4group)
-	oc_set_target_names(c4script)
-
-	# cmake does not support embedding arbitrary manifests,
-	# so we add it to the resource file ourselves and tell
-	# MSVC not to create its own.
-	if(TARGET openclonk)
-		set_property(TARGET openclonk APPEND PROPERTY LINK_FLAGS "/MANIFEST:NO")
-	endif()
-endif()
-
-if(HAVE_PRECOMPILED_HEADERS)
-	# Each target gets its own precompiled C4Include.h, which CMake builds
-	# before the target's other sources (the hand-made /Yc /Yu setup let all
-	# targets write the same .pch file, which broke parallel Ninja builds).
-	foreach(_pch_target libmisc libc4script libopenclonk ${OC_CLIENT_TARGET} openclonk-server c4script c4group mape)
-		if(TARGET ${_pch_target})
-			target_precompile_headers(${_pch_target} PRIVATE
-				"$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/C4Include.h>")
-		endif()
-	endforeach()
-	# Sources that do not start with C4Include.h
-	set_source_files_properties(
-		src/script/C4ScriptMain.cpp
-		${qt_editor_resources}
-		${mape_resources}
-		PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif()
 
 if(OC_PLATFORM_IOS)
 	include(OpenClonkIOS)
 	oc_configure_ios_client(openclonk)
-elseif(APPLE AND TARGET openclonk)
-	# A static freetype library needs bzip2; a shared one brings its own dependency
-	if(FREETYPE_LIBRARIES MATCHES "\\.a(;|$)")
-		find_package(BZip2 REQUIRED)
-		target_link_libraries(openclonk PRIVATE ${BZIP2_LIBRARIES})
-	endif()
-
-	if(CMAKE_GENERATOR STREQUAL Xcode)
-		set(CMAKE_XCODE_ATTRIBUTE_GCC_PRECOMPILE_PREFIX_HEADER YES)
-		foreach(_xcode_target openclonk c4group libmisc)
-			set_target_properties(${_xcode_target} PROPERTIES
-				XCODE_ATTRIBUTE_GCC_PRECOMPILE_PREFIX_HEADER YES
-				XCODE_ATTRIBUTE_GCC_PFE_FILE_C_DIALECTS "c++${CMAKE_CXX_STANDARD} objective-c++${CMAKE_CXX_STANDARD}"
-				XCODE_ATTRIBUTE_GCC_PREFIX_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/C4Include.h"
-			)
-		endforeach()
-		set_target_properties(openclonk PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
-
-		set(CMAKE_XCODE_ATTRIBUTE_GCC_VERSION "com.apple.compilers.llvm.clang.1_0")
-		set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LANGUAGE_STANDARD "c++${CMAKE_CXX_STANDARD}")
-		set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LIBRARY "libc++")
-	endif()
-
-	# Qt plugins that the editor needs at runtime
-	set(_bundle_qt_plugins)
-	if(WITH_QT_EDITOR)
-		foreach(_plugin Qt6::QCocoaIntegrationPlugin Qt6::QMacStylePlugin)
-			if(TARGET ${_plugin})
-				list(APPEND _bundle_qt_plugins "--qt-plugin=$<TARGET_FILE:${_plugin}>")
-			endif()
-		endforeach()
-	endif()
-
-	add_custom_command(TARGET openclonk
-		POST_BUILD COMMAND
-		"${CMAKE_CURRENT_SOURCE_DIR}/tools/osx_bundle_libs"
-		"$<$<BOOL:${CMAKE_SYSROOT}>:--sysroot=${CMAKE_SYSROOT}>"
-		${_bundle_qt_plugins}
-		"$<TARGET_FILE:openclonk>"
-		VERBATIM
-		COMMAND_EXPAND_LISTS
-	)
 endif()
 
 ############################################################################
-# Tests, config.h, and packaging
+# Tests and config.h
 ############################################################################
-if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_WEB AND NOT OC_PLATFORM_MOBILE)
+if(NOT C4GROUP_TOOL_ONLY AND NOT OC_PLATFORM_MOBILE)
 	enable_testing()
 	add_subdirectory(tests)
 endif()
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config.h)
-
-# Desktop packaging (install rules, group packing); Android packages the app
-# via Gradle and tools/android/pack_game_data.py instead, iOS via
-# tools/ios/build.sh, SailfishOS via tools/sailfishos/build.sh.
-if(NOT OC_PLATFORM_MOBILE)
-	include(Packaging)
-endif()

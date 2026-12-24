@@ -17062,8 +17062,8 @@ msgid "<img height=\"16\" src=\"../../images/icon_image.png\" width=\"16\"/>Titl
 msgstr "<img height=\"16\" src=\"../../images/icon_image.png\" width=\"16\"/>Title.png"
 
 #: sdk/scenario/index.xml:51(text)
-msgid "The title picture of the scenario in png format. Size: 200x150 pixel."
-msgstr "Das Titelbild des Szenarios im Format PNG. Größe: 200x150 Pixel."
+msgid "The title picture of the scenario in png format. Recommended size: 1024x768 pixels (4:3), as smaller pictures look blurry on tablets."
+msgstr "Das Titelbild des Szenarios im Format PNG. Empfohlene Größe: 1024x768 Pixel (4:3), denn kleinere Bilder wirken auf Tablets unscharf."
 
 #: sdk/scenario/index.xml:53(dt)
 #: sdk/folder/index.xml:24(dt)
@@ -19314,8 +19314,8 @@ msgid "Scenario folders can also contain other scenario folders."
 msgstr "Rundenordner lassen sich auch schachteln."
 
 #: sdk/folder/index.xml:22(text)
-msgid "The title picture of the scenario folder in png format. Size: 200x150 pixel."
-msgstr "Das Titelbild des Szenarios im Format PNG. Größe: 200x150 Pixel."
+msgid "The title picture of the scenario folder in png format. Recommended size: 1024x768 pixels (4:3), as smaller pictures look blurry on tablets."
+msgstr "Das Titelbild des Szenarienordners im Format PNG. Empfohlene Größe: 1024x768 Pixel (4:3), denn kleinere Bilder wirken auf Tablets unscharf."
 
 #: sdk/folder/index.xml:26(text)
 msgid "The icon of a scenario folder which is to be displayed instead of the book icon. 24x24 pixels, alpha channel is used for transparency."

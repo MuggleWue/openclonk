@@ -1,13 +1,13 @@
 # Pump hose flow
 
-Build the client from this checkout, then open the test rig from the repository root.
+Build the test client for Linux from this checkout (see README), then open the test rig from the repository root.
 
 ```sh
 python tools/run_pump_hose_flow.py
 python tools/run_pump_hose_flow.py lava --build path/to/build
 ```
 
-On Windows, `tools\run_pump_hose_flow.cmd` accepts the same arguments. The rig starts with water. Use the buttons in the upper-right corner to select water, oil, lava, or acid. **No Input** empties the source barrel. The pump keeps running until the liquid already in both hoses reaches the outlet. Pass `empty` to start with a dry rig. **Disconnect Outlet** detaches the hose from the receiver barrel and leaves the open end on the ground. **Reconnect Outlet** puts it back.
+The rig starts with water. Use the buttons in the upper-right corner to select water, oil, lava, or acid. **No Input** empties the source barrel. The pump keeps running until the liquid already in both hoses reaches the outlet. Pass `empty` to start with a dry rig. **Disconnect Outlet** detaches the hose from the receiver barrel and leaves the open end on the ground. **Reconnect Outlet** puts it back.
 
 To capture the water-to-oil transition, run
 

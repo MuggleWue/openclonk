@@ -247,7 +247,6 @@ bool C4ToolsDlg::SetLandscapeMode(LandscapeMode mode, bool flat_chunk_shapes, bo
 
 void C4ToolsDlg::AssertValidTexture()
 {
-#ifndef WITH_QT_EDITOR // Qt Editor textures are always valid, because MatTex entries are selected directly
 	// Static map mode only
 	if (C4Game::Active().Landscape.GetMode() != LandscapeMode::Static) return;
 	// Ignore if sky
@@ -262,7 +261,6 @@ void C4ToolsDlg::AssertValidTexture()
 			{ SelectTexture(szTexture); return; }
 	}
 	// No valid texture found
-#endif
 }
 
 void C4ToolsDlg::AssertValidBackTexture()

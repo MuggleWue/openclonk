@@ -125,17 +125,6 @@ private:
 };
 
 
-// Loads current update url string (mini-HTTP-client)
-class C4Network2UpdateClient : public C4HTTPClient
-{
-public:
-	C4Network2UpdateClient() : C4HTTPClient() {}
-
-	bool QueryUpdateURL();
-	std::optional<std::string> GetUpdateURL();
-	std::optional<std::string> GetVersion();
-};
-
 // Loads references (mini-HTTP-client)
 class C4Network2RefClient : public C4HTTPClient
 {

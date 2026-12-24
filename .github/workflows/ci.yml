@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      compare_platforms:
-        description: Compare the sync values of the test scenarios between Linux, macOS and Windows
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -17,23 +12,28 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The simulation must give the same result on every platform. Each job builds
-# the headless server and runs the ProfileSlice test scenario with fixed seeds;
-# a different checksum means the platforms would desync in network games.
+# The simulation must give the same result on every device. The job "linux"
+# builds the headless server for Intel and for ARM processors (like the ones in
+# phones and tablets) and runs the ProfileSlice test scenario with fixed seeds;
+# a different checksum means that devices would desync in network games.
 # Then every scenario in Tests.ocf runs twice for a while as a smoke test; both
 # runs must end in the same state.
 env:
   CHECKSUMS: "42:1:568891 7:1:625545 42:4:136088"
-  # Linux and macOS: ccache keeps compiled objects between runs, so a push
+  # ccache keeps compiled objects between runs, so a push
   # only recompiles what changed.
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
-  # Link-time optimization makes linking slow and cannot be cached (nightly builds still enable LTO).
+  # Link-time optimization makes linking slow and cannot be cached.
   CMAKE_LAUNCHERS: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DENABLE_LTO=OFF
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install dependencies
@@ -43,13 +43,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build ccache libcurl4-openssl-dev libpng-dev libjpeg-dev zlib1g-dev libreadline-dev
       - name: Check that the help is complete
-        run: python3 tools/help/update_help.py --check
+        run: |
+          python3 tools/help/update_help.py --check
+          python3 tools/help/record_gestures.py --check
+      - name: Test the packing of the game data
+        run: python3 tools/android/test_pack_game_data.py
       - name: Restore compiler cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .ccache
-          key: ccache-${{ runner.os }}-${{ github.sha }}
-          restore-keys: ccache-${{ runner.os }}-
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
       - name: Build
         run: |
           cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON $CMAKE_LAUNCHERS
@@ -60,14 +64,7 @@ jobs:
       - name: Determinism check
         run: python3 tools/ci_checksum.py build $CHECKSUMS
       - name: Test scenarios
-        run: python3 tools/ci_scenarios.py --write-values=sync-values-linux.txt build
-      - name: Upload sync values
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: sync-values-linux
-          path: sync-values-linux.txt
-          retention-days: 7
+        run: python3 tools/ci_scenarios.py build
       - name: Savegame round trip
         run: python3 tools/ci_savegame.py build
       - name: Record and playback
@@ -80,55 +77,10 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: network-logs-${{ github.job }}
+          name: network-logs-${{ matrix.runner }}
           path: network-logs
           if-no-files-found: ignore
           retention-days: 14
-
-  # The full game with the Qt 6 editor, so that the editor keeps compiling
-  linux-editor:
-    runs-on: ubuntu-24.04
-    env:
-      SDL3_VERSION: release-3.4.22
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install dependencies
-        # apt mirrors occasionally hang; fail fast instead of after six hours
-        timeout-minutes: 10
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build ccache libcurl4-openssl-dev libpng-dev libjpeg-dev zlib1g-dev \
-            libfreetype-dev libharfbuzz-dev libepoxy-dev libopenal-dev libogg-dev libvorbis-dev libreadline-dev \
-            libxrandr-dev libgl-dev libegl-dev libx11-dev libxext-dev libxcursor-dev \
-            libxi-dev libxss-dev libxtst-dev libxfixes-dev libdrm-dev libgbm-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libdbus-1-dev libudev-dev \
-            qt6-base-dev
-      # Ubuntu 24.04 has no SDL 3
-      - name: Cache SDL 3
-        id: sdl3
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: sdl3
-          key: sdl3-ubuntu-24.04-${{ env.SDL3_VERSION }}
-      - name: Build SDL 3
-        if: steps.sdl3.outputs.cache-hit != 'true'
-        run: |
-          git clone --depth 1 --branch "$SDL3_VERSION" https://github.com/libsdl-org/SDL.git sdl3-src
-          cmake -G Ninja -S sdl3-src -B sdl3-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/sdl3" -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
-          cmake --build sdl3-build --target install
-      - name: Restore compiler cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .ccache
-          key: ccache-${{ runner.os }}-editor-${{ github.sha }}
-          restore-keys: ccache-${{ runner.os }}-editor-
-      - name: Build
-        run: |
-          cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH="$PWD/sdl3" $CMAKE_LAUNCHERS
-          cmake --build build --target openclonk mape
-          ccache -s
-      - name: Check that the editor was built
-        # Without Qt 6, CMake quietly builds the game without the editor
-        run: ldd build/openclonk | grep libQt6Widgets
 
   # The Android app: the libraries are built from source (and cached), then
   # the engine for both processor types and the APK
@@ -209,205 +161,3 @@ jobs:
           for abi in arm64-v8a x86_64; do
             unzip -l "$apk" | grep "lib/$abi/libmain.so"
           done
-
-  # Browser client (Emscripten / WebAssembly + WebGL 2)
-  web:
-    runs-on: ubuntu-latest
-    env:
-      EMSDK_VERSION: "7.0.4"
-      PLAYWRIGHT_VERSION: "1.65.2"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install dependencies
-        timeout-minutes: 10
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build ccache zlib1g-dev
-      - name: Cache Emscripten SDK
-        id: emsdk
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: emsdk
-          key: emsdk-ubuntu-${{ env.EMSDK_VERSION }}
-      - name: Install Emscripten SDK
-        if: steps.emsdk.outputs.cache-hit != 'true'
-        run: |
-          git clone --depth 1 https://github.com/emscripten-core/emsdk.git emsdk
-          ./emsdk/emsdk install "$EMSDK_VERSION"
-          ./emsdk/emsdk activate "$EMSDK_VERSION"
-      - name: Restore compiler cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .ccache
-          key: ccache-web-${{ env.EMSDK_VERSION }}-${{ github.sha }}
-          restore-keys: ccache-web-${{ env.EMSDK_VERSION }}-
-      - name: Build native host tools
-        run: |
-          cmake -G Ninja -S . -B build-host -DCMAKE_BUILD_TYPE=Release -DC4GROUP_TOOL_ONLY=ON
-          cmake --build build-host --target c4group oc-licenses-into-code
-      - name: Build Web client
-        run: |
-          source emsdk/emsdk_env.sh
-          emcmake cmake -G Ninja -S . -B build-web -DCMAKE_BUILD_TYPE=MinSizeRel \
-            -DIMPORT_NATIVE_TOOLS="$PWD/build-host/NativeToolsExport.cmake" \
-            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 $CMAKE_LAUNCHERS
-          cmake --build build-web --target web-assets
-          ccache -s
-      - name: Web shell and asset packer tests
-        working-directory: tools/web
-        run: |
-          node --test shell.test.mjs
-          python3 -B -m unittest -v test_pack_assets
-      - name: Cache Playwright Chromium
-        id: playwright
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-ubuntu-${{ env.PLAYWRIGHT_VERSION }}
-      - name: Install Playwright Chromium
-        timeout-minutes: 10
-        run: |
-          mkdir -p playwright-runner
-          npm --prefix playwright-runner install --no-save "playwright@${PLAYWRIGHT_VERSION}"
-          if [ "${{ steps.playwright.outputs.cache-hit }}" != "true" ]; then
-            playwright-runner/node_modules/.bin/playwright install chromium
-          fi
-          playwright-runner/node_modules/.bin/playwright install-deps chromium
-      - name: Browser smoke test
-        timeout-minutes: 5
-        env:
-          OC_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/playwright-runner/node_modules/playwright
-        run: node tools/web-tests/playwright-smoke.mjs build-web/web chromium web-smoke-evidence
-      - name: Upload browser smoke test evidence
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: web-smoke-evidence
-          path: web-smoke-evidence
-          if-no-files-found: ignore
-          retention-days: 14
-
-  macos:
-    # Apple Silicon, like the nightly. Homebrew no longer has packages for
-    # Intel Macs and builds everything from source there, which takes hours.
-    runs-on: macos-26
-    # A normal run takes about 10 minutes; stop one that hangs well before
-    # GitHub's 6-hour limit.
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install dependencies
-        run: brew install ninja ccache libpng jpeg-turbo
-      - name: Restore compiler cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .ccache
-          key: ccache-${{ runner.os }}-${{ github.sha }}
-          restore-keys: ccache-${{ runner.os }}-
-      - name: Build
-        run: |
-          cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DHEADLESS_ONLY=ON $CMAKE_LAUNCHERS
-          cmake --build build --target openclonk-server c4group c4script tests aul_test StdMeshMath
-          ccache -s
-      - name: Unit tests
-        run: ctest --test-dir build --output-on-failure
-      - name: Determinism check
-        run: python3 tools/ci_checksum.py build $CHECKSUMS
-      - name: Test scenarios
-        run: python3 tools/ci_scenarios.py --write-values=sync-values-macos.txt build
-      - name: Upload sync values
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: sync-values-macos
-          path: sync-values-macos.txt
-          retention-days: 7
-      - name: Savegame round trip
-        run: python3 tools/ci_savegame.py build
-      - name: Record and playback
-        run: python3 tools/ci_replay.py build
-      - name: Network game
-        env:
-          OC_TEST_ARTIFACT_DIR: ${{ github.workspace }}/network-logs
-        run: python3 tools/ci_network.py build
-      - name: Upload network test logs
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: network-logs-${{ github.job }}
-          path: network-logs
-          if-no-files-found: ignore
-          retention-days: 14
-
-  windows:
-    runs-on: windows-latest
-    env:
-      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Game data must not have CRLF line endings
-        shell: bash
-        run: |
-          if git ls-files --eol planet | grep -q 'w/crlf'; then
-            git ls-files --eol planet | grep 'w/crlf' | head
-            exit 1
-          fi
-      - name: Cache vcpkg packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-${{ runner.os }}-
-      - name: Build
-        run: |
-          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
-          cmake -S . -B build -A x64 -DHEADLESS_ONLY=ON -DENABLE_LTO=OFF -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
-          cmake --build build --config RelWithDebInfo --parallel --target openclonk-server c4group c4script tests aul_test StdMeshMath
-      - name: Unit tests
-        run: ctest --test-dir build -C RelWithDebInfo --output-on-failure
-      - name: Determinism check
-        run: python tools/ci_checksum.py build $env:CHECKSUMS.Split(' ')
-      - name: Test scenarios
-        run: python tools/ci_scenarios.py --write-values=sync-values-windows.txt build
-      - name: Upload sync values
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: sync-values-windows
-          path: sync-values-windows.txt
-          retention-days: 7
-      - name: Savegame round trip
-        run: python tools/ci_savegame.py build
-      - name: Record and playback
-        run: python tools/ci_replay.py build
-      - name: Network game
-        env:
-          OC_TEST_ARTIFACT_DIR: ${{ github.workspace }}/network-logs
-        run: python tools/ci_network.py build
-      - name: Upload network test logs
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: network-logs-${{ github.job }}
-          path: network-logs
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # Only on request (workflow_dispatch with compare_platforms), e.g. after
-  # bigger changes: every test scenario must end with the same sync value on
-  # all platforms, otherwise they would desync in network games.
-  compare-platforms:
-    needs: [linux, macos, windows]
-    # Compare what is there even if a job failed later on, e.g. in the
-    # network test
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.compare_platforms }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: sync-values-*
-          path: sync-values
-          merge-multiple: true
-      - name: Compare sync values
-        run: python3 tools/ci_compare_values.py sync-values/sync-values-linux.txt sync-values/sync-values-macos.txt sync-values/sync-values-windows.txt

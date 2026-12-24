@@ -22,12 +22,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#else
 #include <dirent.h>
 #include <sys/stat.h>
-#endif
 
 namespace
 {
@@ -59,18 +55,12 @@ namespace
 			}
 			else
 			{
-#ifdef _WIN32
-				if (c >= 'A' && c <= 'Z') c = static_cast<unsigned char>(c - 'A' + 'a');
-#endif
 				out.push_back(static_cast<char>(c));
 				prev_sep = false;
 			}
 		}
 		while (out.size() > 1 && out.back() == DirectorySeparator)
 		{
-#ifdef _WIN32
-			if (out.size() == 3 && out[1] == ':') break;
-#endif
 			out.pop_back();
 		}
 		return out;
@@ -92,11 +82,7 @@ namespace
 
 	bool ReadFileSilent(const std::string &full_path, size_t expected_size, std::vector<uint8_t> &out)
 	{
-#ifdef _WIN32
-		FILE *fp = _wfopen(GetWideChar(full_path.c_str()), L"rb");
-#else
 		FILE *fp = std::fopen(full_path.c_str(), "rb");
-#endif
 		if (!fp) return false;
 		out.resize(expected_size);
 		size_t got = 0;
@@ -166,9 +152,6 @@ namespace
 
 		void PrewarmTree(std::string root_dir)
 		{
-#ifdef _WIN32
-			SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#endif
 			std::vector<std::string> dir_stack;
 			dir_stack.push_back(std::move(root_dir));
 
@@ -187,32 +170,6 @@ namespace
 				auto listing = std::make_shared<CachedDirListing>();
 				std::vector<std::string> subdirs;
 
-#ifdef _WIN32
-				WIN32_FIND_DATAW fd{};
-				HANDLE fh = FindFirstFileW(GetWideChar((search_prefix + '*').c_str()), &fd);
-				if (fh == INVALID_HANDLE_VALUE)
-					continue;
-				do
-				{
-					if (fd.cFileName[0] == L'.' &&
-						(fd.cFileName[1] == L'\0' || (fd.cFileName[1] == L'.' && fd.cFileName[2] == L'\0')))
-						continue;
-					std::string name = WStrToString(fd.cFileName);
-					const size_t size = (static_cast<size_t>(fd.nFileSizeHigh) * (static_cast<size_t>(MAXDWORD) + 1)) + fd.nFileSizeLow;
-					listing->entries.emplace_back(name, size);
-					if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-					{
-						if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
-							subdirs.push_back(search_prefix + name);
-					}
-					else if (size <= kMaxCachedFileSize && ShouldCacheFileExt(name.c_str()))
-					{
-						files_to_read.emplace_back(search_prefix + name, size);
-					}
-				}
-				while (FindNextFileW(fh, &fd));
-				FindClose(fh);
-#else
 				DIR *dh = opendir(cur_dir.c_str());
 				if (!dh) continue;
 				dirent *ent = nullptr;
@@ -243,7 +200,6 @@ namespace
 						files_to_read.emplace_back(std::move(full), size);
 				}
 				closedir(dh);
-#endif
 				std::sort(listing->entries.begin(), listing->entries.end());
 
 				const std::string dir_key = NormalizeCacheKey(cur_dir.c_str());

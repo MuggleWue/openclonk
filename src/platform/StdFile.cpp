@@ -22,12 +22,6 @@
 #include "platform/StdFile.h"
 #include "c4group/C4PackCache.h"
 
-#ifdef HAVE_IO_H
-#include <io.h>
-#endif
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#endif
 #include <filesystem>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -38,20 +32,12 @@ namespace fs = std::filesystem;
 static fs::path Utf8ToPath(const char *szPath)
 {
 	if (!szPath) return {};
-#ifdef _WIN32
-	return fs::path(GetWideChar(szPath).p);
-#else
 	return fs::path(szPath);
-#endif
 }
 
 static std::string PathToUtf8(const fs::path &p)
 {
-#ifdef _WIN32
-	return WStrToString(p.c_str());
-#else
 	return p.string();
-#endif
 }
 
 /* Path & Filename */
@@ -179,12 +165,6 @@ const char *GetExtension(const char *szFilename)
 
 static std::string RealPath(const char *szFilename)
 {
-#ifdef _WIN32
-	wchar_t *wpath = _wfullpath(nullptr, GetWideChar(szFilename), 0);
-	std::string path = wpath ? WStrToString(wpath) : std::string();
-	free(wpath);
-	return path;
-#else
 	std::string path(szFilename);
 	// Position of the '/' at which the path has been cut off (npos: not cut)
 	size_t cut = std::string::npos;
@@ -211,7 +191,6 @@ static std::string RealPath(const char *szFilename)
 		}
 		cut = pos;
 	}
-#endif
 }
 
 // Get (extended) parent path (without backslash). On failure, path is the (extended) filename.
@@ -222,15 +201,7 @@ static bool GetParentPath(const char *szFilename, std::string &path)
 	// Extend relative single filenames
 	if (!std::strchr(szFilename, DirectorySeparator))
 	{
-#ifdef _WIN32
-		if (char *full = _fullpath(nullptr, szFilename, 0))
-		{
-			path = full;
-			free(full);
-		}
-#else
 		path = RealPath(szFilename);
-#endif
 	}
 	// Truncate path
 	return TruncatePath(&path);
@@ -248,11 +219,7 @@ std::optional<std::string> GetParentPath(const char *filename)
 const char *GetRelativePathS(const char *strPath, const char *strRelativeTo)
 {
 	// Specified path is relative to base path
-#ifdef _WIN32
-	if (SEqual2NoCase(strPath, strRelativeTo))
-#else
 	if (SEqual2(strPath, strRelativeTo))
-#endif
 	{
 		// return relative section
 		size_t len = std::strlen(strRelativeTo);
@@ -264,10 +231,6 @@ const char *GetRelativePathS(const char *strPath, const char *strRelativeTo)
 
 bool IsGlobalPath(const char *szPath)
 {
-#ifdef _WIN32
-	// C:\...
-	if (*szPath && szPath[1] == ':') return true;
-#endif
 	// /usr/bin, \Temp\, ...
 	if (*szPath == DirectorySeparator) return true;
 	return false;
@@ -278,10 +241,8 @@ bool IsGlobalPath(const char *szPath)
 bool TruncatePath(std::string *path)
 {
 	size_t pos = path->rfind(DirectorySeparator);
-#ifndef _WIN32
 	size_t pos2 = path->rfind('\\');
 	if (pos2 != std::string::npos && (pos == std::string::npos || pos2 > pos)) fprintf(stderr, "Warning: TruncatePath with a \\ (%s)\n", path->c_str());
-#endif
 	if (pos == std::string::npos) return false;
 	path->resize(pos);
 	return true;
@@ -454,30 +415,16 @@ size_t FileSize(const char *szFilename)
 // operates on a filedescriptor from open or fileno
 size_t FileSize(int fdes)
 {
-#ifdef _WIN32
-	return _filelength(fdes);
-#else
 	struct stat stStats;
 	if (fstat(fdes,&stStats)) return 0;
 	return stStats.st_size;
-#endif
 }
 
 int FileTime(const char *szFilename)
 {
-#ifdef _WIN32
-	auto attributes = WIN32_FILE_ATTRIBUTE_DATA();
-	if (GetFileAttributesEx(GetWideChar(szFilename), GetFileExInfoStandard, &attributes) == 0)
-		return 0;
-	int64_t ft = (static_cast<int64_t>(attributes.ftLastWriteTime.dwHighDateTime) << (sizeof(attributes.ftLastWriteTime.dwLowDateTime) * 8)) | attributes.ftLastWriteTime.dwLowDateTime;
-	ft -= 116444736000000000;
-	ft /= 10000000;
-	return ft;
-#else
 	struct stat stStats;
 	if (stat(szFilename,&stStats)!=0) return 0;
 	return stStats.st_mtime;
-#endif
 }
 
 bool EraseFile(const char *szFilename)
@@ -488,18 +435,11 @@ bool EraseFile(const char *szFilename)
 	const fs::file_status st = fs::symlink_status(p, ec);
 	if (!ec && fs::is_directory(st))
 		return false;
-#ifdef _WIN32
-	if (!ec && !fs::is_symlink(st))
-		SetFileAttributesW(p.c_str(), FILE_ATTRIBUTE_NORMAL);
-#endif
 	ec.clear();
 	fs::remove(p, ec);
 	return !ec;
 }
 
-#ifdef _WIN32
-#undef CopyFile
-#endif
 bool CopyFile(const char *szSource, const char *szTarget, bool FailIfExists)
 {
 	if (!szSource || !szTarget) return false;
@@ -665,11 +605,7 @@ bool CreateItem(const char *szItemname)
 	EraseItem(szItemname);
 	// Create dummy item
 	FILE *fhnd;
-#ifdef _WIN32
-	if (!(fhnd=_wfopen(GetWideChar(szItemname), L"wb"))) return false;
-#else
 	if (!(fhnd=fopen(szItemname,"wb"))) return false;
-#endif
 	fclose(fhnd);
 	// Success
 	return true;
@@ -685,11 +621,7 @@ bool CopyItem(const char *szSource, const char *szTarget, bool fResetAttributes)
 	// Copy file
 	if (!CopyFile(szSource,szTarget,false)) return false;
 	// Reset any attributes if desired
-#ifdef _WIN32
-	if (fResetAttributes) if (!SetFileAttributesW(GetWideChar(szTarget), FILE_ATTRIBUTE_NORMAL)) return false;
-#else
 	if (fResetAttributes) if (chmod(szTarget, S_IRWXU)) return false;
-#endif
 	return true;
 }
 
@@ -702,11 +634,7 @@ bool MoveItem(const char *szSource, const char *szTarget)
 bool ItemIdentical(const char *szFilename1, const char *szFilename2)
 {
 	std::string szFullFile1 = RealPath(szFilename1), szFullFile2 = RealPath(szFilename2);
-#ifdef _WIN32
-	if (EqualsNoCase(szFullFile1, szFullFile2)) return true;
-#else
 	if (szFullFile1 == szFullFile2) return true;
-#endif
 	return false;
 }
 
@@ -847,24 +775,6 @@ int ForEachFile(const char *szDirName, bool (*fnCallback)(const char *))
 	if (!fHasWildcard) // parameter without wildcard: Append "/*.*" or "\*.*"
 		szFilename = PathWithBackslash(szDirName);
 	int iFileCount = 0;
-#ifdef _WIN32
-	struct _wfinddata_t fdt; intptr_t fdthnd;
-	if (!fHasWildcard) // parameter without wildcard: Append "/*.*" or "\*.*"
-		szFilename += "*";
-	// Directory part of the search pattern, to which the found file names are appended
-	const std::string szDirectory = szFilename.substr(0, GetFilename(szFilename.c_str()) - szFilename.c_str());
-	if ((fdthnd = _wfindfirst (GetWideChar(szFilename.c_str()), &fdt)) < 0)
-		return 0;
-	do
-	{
-		if (!wcscmp(fdt.name, L".") || !wcscmp(fdt.name, L"..")) continue;
-		std::string item = szDirectory + WStrToString(fdt.name);
-		if ((*fnCallback)(item.c_str()))
-			iFileCount++;
-	}
-	while (_wfindnext(fdthnd,&fdt)==0);
-	_findclose(fdthnd);
-#else
 	if (fHasWildcard) fprintf(stderr, "Warning: ForEachFile with * (%s)\n", szDirName);
 	DIR * d = opendir(szDirName);
 	if (!d) return 0;
@@ -878,6 +788,5 @@ int ForEachFile(const char *szDirName, bool (*fnCallback)(const char *))
 			iFileCount++;
 	}
 	closedir(d);
-#endif
 	return iFileCount;
 }

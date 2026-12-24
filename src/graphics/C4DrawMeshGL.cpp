@@ -1115,7 +1115,7 @@ void CStdGL::PerformMesh(StdMeshInstance &instance, float tx, float ty, float tw
 
 	// Lazily query depth buffer precision on the currently bound draw framebuffer.
 	// Clipping happens before the depth range is applied, so the slices also work without
-	// GL_DEPTH_CLAMP (WebGL 2, OpenGL ES). Clearing the whole depth buffer for every mesh
+	// GL_DEPTH_CLAMP (OpenGL ES). Clearing the whole depth buffer for every mesh
 	// instead is slow, most of all on the tile-based graphics chips of phones.
 	if (pCurrCtx->DepthSliceCount == 0)
 	{

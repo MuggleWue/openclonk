@@ -24,11 +24,9 @@
 
 class C4ObjectListDlg: public C4ObjectListChangeListener
 {
-	class C4ConsoleQtObjectListModel *view_model{nullptr}; // forward into Qt object list model
 public:
 	C4ObjectListDlg();
 	~C4ObjectListDlg() override;
-	void SetModel(C4ConsoleQtObjectListModel *new_view_model) { view_model = new_view_model;  }
 	
 	void Execute();
 	void Open();

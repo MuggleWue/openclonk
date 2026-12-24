@@ -15,12 +15,8 @@
 #include "C4Include.h"
 #include "lib/StdString.h"
 
-#ifdef _WIN32
-#include "platform/C4windowswrapper.h"
-#else
 #define O_BINARY 0
 #define O_SEQUENTIAL 0
-#endif
 #include <sys/stat.h>
 
 std::string FormatString(const char *format, ...)
@@ -297,11 +293,7 @@ size_t ModuleCount(std::string_view list)
 
 std::optional<std::string> LoadFileToString(const char *filename)
 {
-#ifdef _WIN32
-	int fh = _wopen(::GetWideChar(filename), O_BINARY | O_RDONLY | O_SEQUENTIAL, S_IREAD | S_IWRITE);
-#else
 	int fh = open(filename, O_BINARY | O_CLOEXEC | O_RDONLY | O_SEQUENTIAL, S_IREAD | S_IWRITE);
-#endif
 	if (fh < 0) return std::nullopt;
 	std::string text(FileSize(fh), '\0');
 	bool ok = read(fh, text.data(), text.size()) == static_cast<ssize_t>(text.size());
@@ -312,11 +304,7 @@ std::optional<std::string> LoadFileToString(const char *filename)
 
 bool SaveStringToFile(const char *filename, std::string_view text)
 {
-#ifdef _WIN32
-	int fh = _wopen(::GetWideChar(filename), O_BINARY | O_CREAT | O_WRONLY | O_SEQUENTIAL | O_TRUNC, S_IREAD | S_IWRITE);
-#else
 	int fh = open(filename, O_BINARY | O_CLOEXEC | O_CREAT | O_WRONLY | O_SEQUENTIAL | O_TRUNC, S_IREAD | S_IWRITE);
-#endif
 	if (fh < 0) return false;
 	bool ok = write(fh, text.data(), text.size()) == static_cast<ssize_t>(text.size());
 	close(fh);

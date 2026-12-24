@@ -1,15 +1,9 @@
 
-/* Generate minidumps on crash */
-#cmakedefine HAVE_DBGHELP 1
-
 /* Use backward-cpp to print stack traces on crash */
 #cmakedefine HAVE_BACKWARD 1
 
 /* The backtrace function is declared in execinfo.h and works */
 #cmakedefine HAVE_EXECINFO_H 1
-
-/* Define to 1 if you have the <io.h> header file. */
-#cmakedefine HAVE_IO_H 1
 
 /* Define if you have a readline compatible library */
 #cmakedefine HAVE_LIBREADLINE 1
@@ -22,9 +16,6 @@
 
 /* Define to 1 if you have SDL. */
 #cmakedefine HAVE_SDL 1
-
-/* Define to 1 if you have the <share.h> header file. */
-#cmakedefine HAVE_SHARE_H 1
 
 /* Define to 1 if you have the <signal.h> header file. */
 #cmakedefine HAVE_SIGNAL_H 1
@@ -63,21 +54,17 @@
 #cmakedefine _DEBUG 1
 
 #ifndef USE_CONSOLE
-#cmakedefine OC_PLATFORM_WEB 1
 #cmakedefine OC_PLATFORM_ANDROID 1
 #cmakedefine OC_PLATFORM_IOS 1
 #cmakedefine OC_PLATFORM_SAILFISH 1
-/* Phones and tablets: touch control, no desktop */
+/* Phones and tablets: touch control */
 #if defined(OC_PLATFORM_ANDROID) || defined(OC_PLATFORM_IOS) || defined(OC_PLATFORM_SAILFISH)
 #define OC_PLATFORM_MOBILE 1
 #endif
-/* GLES3 render path platforms (Web, Android, iOS): no desktop GL / Epoxy */
-#if defined(OC_PLATFORM_WEB) || defined(OC_PLATFORM_ANDROID) || defined(OC_PLATFORM_IOS)
+/* GLES3 render path platforms (Android, iOS): no desktop GL / Epoxy */
+#if defined(OC_PLATFORM_ANDROID) || defined(OC_PLATFORM_IOS)
 #define OC_PLATFORM_GLES 1
 #endif
-
-/* Enable automatic update system */
-#cmakedefine WITH_AUTOMATIC_UPDATE 1
 
 /* Select an audio provider */
 #define AUDIO_TK AUDIO_TK_${Audio_TK_UPPER}
@@ -92,11 +79,8 @@
 #cmakedefine HAVE_ALEXT 1
 
 /* Path to data directory (the server needs it too) */
-#cmakedefine WITH_APPDIR_INSTALLATION 1
 #ifdef OC_PLATFORM_SAILFISH
 #define OC_SYSTEM_DATA_DIR "/usr/share/harbour-openclonk/game"
-#elif defined(WITH_APPDIR_INSTALLATION)
-#define OC_SYSTEM_DATA_DIR "../share/games/openclonk"
 #else
 #define OC_SYSTEM_DATA_DIR "${CMAKE_INSTALL_PREFIX}/share/games/openclonk"
 #endif

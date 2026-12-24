@@ -17,6 +17,7 @@
 #include "game/C4Game.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
+#include "gui/C4HelpSceneView.h"
 #include "network/C4Network2.h"
 
 using namespace C4GUI;
@@ -34,7 +35,10 @@ StartupSymbol::Type GetSymbol(const std::string &name)
 	{
 		{ "Learn", StartupSymbol::Learn }, { "Paw", StartupSymbol::Paw }, { "Home", StartupSymbol::Home }, { "Cart", StartupSymbol::Cart },
 		{ "Tool", StartupSymbol::Tool }, { "Sword", StartupSymbol::Sword }, { "Cube", StartupSymbol::Cube }, { "Leaf", StartupSymbol::Leaf },
-		{ "Flag", StartupSymbol::Flag }
+		{ "Flag", StartupSymbol::Flag },
+		{ "Tap", StartupSymbol::Tap }, { "Hold", StartupSymbol::Hold }, { "DragSide", StartupSymbol::DragSide }, { "DragUp", StartupSymbol::DragUp },
+		{ "DragDown", StartupSymbol::DragDown }, { "HoldDrag", StartupSymbol::HoldDrag }, { "Stick", StartupSymbol::Stick }, { "Swipe", StartupSymbol::Swipe },
+		{ "TwoFingers", StartupSymbol::TwoFingers }, { "ThreeFingers", StartupSymbol::ThreeFingers }
 	};
 	for (const auto &symbol : symbols)
 		if (name == symbol.first) return symbol.second;
@@ -280,6 +284,7 @@ void C4HelpDlg::LoadContent()
 		if (!texts.GetData()) texts.Load(system, "Help%s.txt", "US");
 	}
 	content.Load(facts.GetDataBuf(), texts.GetDataBuf());
+	if (C4ComponentHost recorded; recorded.Load(system, "HelpScenes.txt", "US")) scenes = C4HelpScene::Load(recorded.GetDataBuf());
 	if (content.GetCategories().empty()) LogF("Help: no contents found");
 	C4Group graphics;
 	if (C4Application::Instance().Reloc.Open(graphics, C4CFN_Graphics) && pictures.GetFace().Load(graphics, "HelpPictures.png", false, true, 0))
@@ -337,7 +342,7 @@ void C4HelpDlg::DrawPicture(C4Surface *surface, const C4HelpContent::Entry &entr
 		return;
 	}
 	const float symbol_size = std::min(size * 0.6f, 48.0f), offset = (size - symbol_size) / 2;
-	StartupSymbol::Draw(surface, GetSymbol(category.symbol), x + offset, y + offset, symbol_size, MenuDesign::Accent);
+	StartupSymbol::Draw(surface, GetSymbol(entry.symbol.empty() ? category.symbol : entry.symbol), x + offset, y + offset, symbol_size, MenuDesign::Accent);
 }
 
 void C4HelpDlg::Draw(C4TargetFacet &cgo)
@@ -432,7 +437,15 @@ void C4HelpDlg::FillDetails()
 	add_number("IDS_HELP_POWEROUTPUT", current->power_output);
 	add_number("IDS_HELP_VALUE", current->value);
 	if (!numbers.empty()) head_y += add_text(numbers, x, head_y, left + wdt - x, MenuDesign::TextSecondary, font);
-	y = std::max(y + picture_hgt, head_y) + 10;
+	y = std::max(y + picture_hgt, head_y) + 6;
+	if (const auto scene = scenes.find(current->id); scene != scenes.end())
+	{
+		// Wide enough for large screens, and not so high that the text below is out of sight
+		const int32_t scene_wdt = std::min<int32_t>(wdt, 620), scene_hgt = C4HelpSceneView::GetNeededHeight(scene->second, scene_wdt);
+		scroll->AddElement(new C4HelpSceneView(scene->second, C4Rect(left + (wdt - scene_wdt) / 2, y, scene_wdt, scene_hgt)));
+		y += scene_hgt + 6;
+	}
+	y += 4;
 
 	std::string text = current->text;
 	// The controls depend on the device.

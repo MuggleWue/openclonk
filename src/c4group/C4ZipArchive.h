@@ -95,10 +95,6 @@ private:
 	// Optional read-only memory map (Windows MapViewOfFile / POSIX mmap) for zero-copy reads
 	const uint8_t *mapped_data_ = nullptr;
 	size_t mapped_size_ = 0;
-#ifdef _WIN32
-	void *win_file_handle_ = nullptr;
-	void *win_map_handle_ = nullptr;
-#endif
 	std::vector<uint8_t> mem_buf_;
 	uint64_t total_size_ = 0;
 

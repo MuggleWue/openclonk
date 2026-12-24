@@ -353,18 +353,10 @@ C4StringTable::~C4StringTable()
 			if (*s >= &P[0] && *s < &P[P_LAST])
 			{
 				if ((*s)->RefCnt != 1)
-#ifdef _WIN32
-					OutputDebugString(GetWideChar(FormatString(" \"%s\" %d\n", (*s)->GetCStr(), (*s)->RefCnt).c_str()));
-#else
 					fprintf(stderr, " \"%s\" %d\n", (*s)->GetCStr(), (*s)->RefCnt);
-#endif
 			}
 			else
-#ifdef _WIN32
-				OutputDebugString(GetWideChar(FormatString("\"%s\" %d\n", (*s)->GetCStr(), (*s)->RefCnt).c_str()));
-#else
 				fprintf(stderr, "\"%s\" %d\n", (*s)->GetCStr(), (*s)->RefCnt);
-#endif
 		}
 	}
 #endif

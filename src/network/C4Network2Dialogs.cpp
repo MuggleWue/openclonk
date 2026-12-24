@@ -33,11 +33,9 @@
 #include "network/C4Network2Stats.h"
 #include "player/C4PlayerList.h"
 
-#ifndef HAVE_WINSOCK
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 // --------------------------------------------------
 // C4Network2ClientDlg

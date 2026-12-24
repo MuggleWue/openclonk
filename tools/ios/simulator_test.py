@@ -172,14 +172,6 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 20, 120)  # (the simulator may take seconds to draw a frame)
         screenshot("game")
         print("Game: ok", flush=True)
-        if "Duo" in name:  # TEMPORARY: can the simulator be unfolded?
-            for args in (["enumerate"], ["screenConfig", "--display=3", "power", "on"], ["screenConfig", "--display=1", "power", "off"]):
-                try:
-                    print(args, simctl("io", device, *args), flush=True)
-                except (RuntimeError, subprocess.TimeoutExpired) as error:
-                    print(args, error, flush=True)
-            time.sleep(15)
-            screenshot("unfolded")
 
         if checksum:
             seed, length, expected = checksum.split(":")

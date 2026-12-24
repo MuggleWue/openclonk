@@ -49,7 +49,7 @@ This starts the app on an iPhone, the iPhone Duo and an iPad, visits another app
 the first tutorial. `tools/ios/network_test.py` plays a network game between the Mac and an
 iPhone and compares their state. GitHub does both for every change. The simulator does not show
 how fast the game is on a device, and it has neither silent mode nor the question about
-the local network.
+the local network. The iPhone Duo stays closed there: a script cannot unfold it.
 
 ## How it differs from Android
 

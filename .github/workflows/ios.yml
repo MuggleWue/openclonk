@@ -78,15 +78,6 @@ jobs:
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 40
         run: python3 tools/ios/network_test.py build/server
-      - name: TEMPORARY show screenshots in the log
-        if: ${{ !cancelled() }}
-        run: |
-          grep -h 'Display: ' ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Application\ Support/OpenClonk/OpenClonk.log || true
-          cd build/ios/screenshots || exit 0
-          for f in *.png; do
-            sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out /tmp/s.jpg >/dev/null
-            echo "@@BEGIN $f"; base64 -b 1000 -i /tmp/s.jpg; echo "@@END"
-          done
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

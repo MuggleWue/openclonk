@@ -164,11 +164,17 @@ bool C4StartupSandboxDlg::IsSandbox(const std::string &scenario_filename)
 	return scenario_filename.size() > name.size() && std::string_view(scenario_filename).substr(scenario_filename.size() - name.size()) == name;
 }
 
+std::string C4StartupSandboxDlg::FindSandbox()
+{
+	C4Group group;
+	return C4Application::Instance().Reloc.Open(group, SandboxScenario) ? group.GetFullName() : std::string();
+}
+
 void C4StartupSandboxDlg::LoadScenario()
 {
 	C4Group group;
-	if (!C4Application::Instance().Reloc.Open(group, SandboxScenario)) return;
-	scenario_filename = group.GetFullName();
+	scenario_filename = FindSandbox();
+	if (scenario_filename.empty() || !group.Open(scenario_filename.c_str())) return;
 	C4LangStringTable strings;
 	C4Application::Instance().Languages.LoadComponentHost(&strings, group, C4CFN_ScriptStringTbl, C4Config::Active().General.LanguageEx.c_str());
 	parameter_defs.Load(group, &strings);

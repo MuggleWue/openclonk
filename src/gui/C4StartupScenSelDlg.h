@@ -35,6 +35,7 @@ const int32_t C4StartupScenSel_DefaultIcon_Scenario  = 14,
               C4StartupScenSel_DefaultIcon_WinFolder = 44,
               C4StartupScenSel_DefaultIcon_OldIconBG = 18,
               C4StartupScenSel_IconCount             = 45,
+              C4StartupScenSel_Icon_FreePlay         = 1000, // no phase of the graphics, only drawn as a symbol
               C4StartupScenSel_TitlePictureWdt       = 640,
               C4StartupScenSel_TitlePictureHgt       = 480,
               C4StartupScenSel_TitlePicturePadding   = 10,
@@ -120,6 +121,7 @@ public:
 		virtual bool SetTitleInGroup(C4Group &rGrp, const char *szNewTitle);
 		bool RenameTo(const char *szNewName); // change name+filename
 		virtual bool IsScenario() { return false; }
+		virtual bool IsFreePlay() const { return false; } // fixed entry at the top that can be neither renamed nor deleted
 
 		virtual C4ScenarioParameterDefs *GetParameterDefs() { return nullptr; }
 		virtual C4ScenarioParameters *GetParameters() { return nullptr; }
@@ -163,6 +165,15 @@ public:
 		C4ScenarioParameters *GetParameters() override { return &Parameters; }
 
 		bool IsScenario() override { return true; }
+	};
+
+	// the sandbox, offered next to the folders instead of inside one
+	class FreePlay : public Scenario
+	{
+	public:
+		using Scenario::Scenario;
+		bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override;
+		bool IsFreePlay() const override { return true; }
 	};
 
 	// scenario folder
@@ -256,9 +267,10 @@ private:
 	bool fAbortThis, fAbortPrevious; // activity state
 	C4TimeMilliseconds tLastProcessCallback;
 	const C4ScenarioParameters &Achievements;
+	const bool fOfferFreePlay; // add free play to the root folder
 
 public:
-	C4ScenarioListLoader(const C4ScenarioParameters &Achievements);
+	C4ScenarioListLoader(const C4ScenarioParameters &Achievements, bool fOfferFreePlay);
 	~C4ScenarioListLoader();
 
 private:
@@ -287,6 +299,7 @@ public:
 	const char *GetProgressInfo() const { return current_load_info.c_str(); }
 
 	const C4ScenarioParameters &GetAchievements() const { return Achievements; }
+	bool OffersFreePlay() const { return fOfferFreePlay; }
 };
 
 

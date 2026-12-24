@@ -105,6 +105,14 @@ They are drawn by tools/icon/render_symbols.py (needs Python 3 and Pillow);
 change that script instead of the pictures. Pictures of things in the game,
 such as tools, animals or buildings, are not symbols and stay as they are.
 
+Title pictures
+--------------
+The pictures of the scenario folders and of most tutorials show the game's own
+models. The scenes are in tools/titles/scenes.json; tools/titles/render_titles.py
+(needs Python 3, Pillow, NumPy and the test build on Linux) takes the pictures
+with the engine in 1024x768, which is sharp on tablets, too. Change a scene and
+run the script instead of editing the pictures.
+
 Playing in the same Wi-Fi
 -------------------------
 Two or more devices in the same Wi-Fi or local network can play together, also
@@ -143,8 +151,8 @@ Free play (sandbox)
 Free Play on the home screen leads to the sandbox, a game without a task. Its own
 screen shows all options at a glance: shape and size of the map, landscape,
 goal and god mode. The options come from ParameterDefs.txt in
-planet/Tutorials.ocf/Sandbox.ocs. To play it with others, choose it under
-Network when starting a new game.
+planet/Tutorials.ocf/Sandbox.ocs. To play it with others, start a new
+game under Network: Free Play is the first entry of the list there.
 
 Menu design
 -----------

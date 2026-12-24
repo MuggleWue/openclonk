@@ -3,6 +3,20 @@ MsgTouchJump=Drag your #move# thumb up to jump. Drag diagonally to jump in that 
 MsgTouchDig=Hold the #act# side: your Clonk uses the shovel and digs to where your finger is. Drag your #move# thumb meanwhile to dig in that direction. A short tap uses an item once.
 MsgTouchPickUp=There are rocks in front of you. Rest your #move# thumb without moving until your Clonk picks one up.
 MsgTouchThrow=Tap the rock at the top to take it in hand. Then swipe quickly on the #act# side to throw it. Swiping down drops it.
+MsgTouchTarget=Now with a target: throw a rock into the lorry the arrow points at. Go closer and swipe diagonally up towards it on the #act# side. Missed? Pick up the rock and try again.
 MsgTouchInteract=Stand at the lorry and tap the #move# side briefly to grab it. This is also how you enter buildings and talk to others.
 MsgTouchContents=Tap the chest next to the inventory at the top. There you move items, buy and produce things. Tap beside the menu to close it.
-MsgTouchFree=Well done! Two fingers move and zoom the view, a tap with two fingers is the second function of an item. The player menu is at the top right.
+MsgTouchView=Two fingers move and zoom the view. A tap with two fingers is the second function of an item. The player menu is at the top right. Try it out, your task comes next.
+MsgTouchGold=Your goal: 3 gold nuggets are stuck in the hill to the right. Dig them out, pick them up and throw them into the lorry. Once all three are in, you win!
+MsgGoldLoaded=Gold in the lorry: %d of %d
+MsgTutorialCompleted=You win! The gold is in the lorry and you have mastered the touch controls. The first tutorial comes next.
+
+# Goal
+MsgGoalName=Load the lorry with gold
+MsgGoalDescription=Dig the 3 gold nuggets out of the hill and throw them into the lorry.
+
+# Dialogue options
+MsgNextTutorial=&Next tutorial
+MsgNextTutorialDesc=Start the next tutorial scenario.
+MsgRepeatRound=&Repeat this round
+MsgRepeatRoundDesc=Restart this scenario.

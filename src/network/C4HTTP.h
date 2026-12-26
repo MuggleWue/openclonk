@@ -19,6 +19,11 @@
 #include "network/C4NetIO.h"
 
 #include <map>
+#ifdef OC_PLATFORM_IOS
+#include "platform/C4SystemHTTP.h"
+#include <atomic>
+#include <mutex>
+#endif
 
 #define CURL_STRICTER
 #include <curl/curl.h>
@@ -47,6 +52,17 @@ private:
 	curl_slist *Headers{nullptr}; // of the running request
 
 	std::map<SOCKET, int> sockets;
+
+#ifdef OC_PLATFORM_IOS
+	// curl has no encryption in the iPhone and iPad app; the system does https requests
+	std::mutex SystemRequestMutex;
+	std::unique_ptr<C4SystemHTTPRequest> SystemRequest;
+	std::shared_ptr<CStdNotifyProc> SystemNotify; // also used by the system after a request was canceled
+	std::atomic<bool> SystemBusy{false};
+	void StartSystemRequest(const StdBuf &Data);
+	void ExecuteSystemRequest();
+	void CancelSystemRequest();
+#endif
 
 	// Address information
 	std::string URL, ServerName;
@@ -86,6 +102,9 @@ public:
 
 	bool isBusy() const
 	{
+#ifdef OC_PLATFORM_IOS
+		if (SystemBusy) return true;
+#endif
 		return !!CurlHandle;
 	}
 	bool isConnected() const { return iDownloadedSize + iTotalSize != 0; }

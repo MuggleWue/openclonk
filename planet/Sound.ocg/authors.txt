@@ -32,7 +32,7 @@ Benboncan       - Blast*, BlastMetal, BlastLiquid3 (http://www.freesound.org/peo
 Stickinthemud   - Clonk (http://www.freesound.org/people/Stickinthemud/sounds/27526/)
                   BlastMetal (http://www.freesound.org/people/Stickinthemud/sounds/27531/)
 Toby Knowles    - Fanfare (http://www.freesound.org/people/tobyk/sounds/26198/)
-ERH             - WindLoop (http://www.freesound.org/people/ERH/sounds/34338/)
+MuggleWue       - WindLoop, GlassShatter (computed with tools/sounds/make_sounds.py)
 TicTacShutUp    - Click (http://www.freesound.org/people/TicTacShutUp/sounds/406/), UI::Confirmed (modified)
 CGEffex         - Splash1-3 (http://www.freesound.org/people/CGEffex/sounds/98335/), Swim1-3 (modified by Sven2 from Splash1-3)
 Mirors_         - Pshshsh (http://www.freesound.org/people/Mirors_/sounds/81205/)
@@ -69,7 +69,6 @@ broumbroum 		- Cleared (http://www.freesound.org/people/broumbroum/sounds/50565/
 Sergenious		- StoneDoor/GateHit(http://www.freesound.org/people/Sergenious/sounds/55820/)
 volivieri		- Waterfall (http://www.freesound.org/people/volivieri/sounds/38390/)
 Julien Matthey	- Fireball (http://www.freesound.org/people/Julien%20Matthey/sounds/105016/)
-Connum			- GlassShatter (http://www.freesound.org/people/Connum/sounds/66520/)
 Christian James Muise	- Tree/Chop1-5.wav (http://www.freesound.org/people/hazure/sounds/23700/)
 primeval_polypod- Boompack/Fly (http://www.freesound.org/people/primeval_polypod/sounds/158894/)
 Sven2           - Structures/StoneGate/GateMove (adapted from GateHit), IceHit* (adapted from GlassHit*), PlaneCrash,

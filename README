@@ -26,7 +26,9 @@ depends on a number of third-party libraries:
   - OpenAL Soft (https://openal-soft.org/)
   - libogg and libvorbis (https://www.xiph.org/downloads/)
   - Epoxy (https://github.com/anholt/libepoxy), not for Android, iPhone and iPad
-The build scripts of the apps download and build all of them.
+The build scripts of the apps download and build all of them. For encrypted
+connections, curl uses OpenSSL on Android and SailfishOS. The app for iPhone and iPad
+uses the encryption of the system instead, see docs/ios/README.md.
 
 Android
 =======
@@ -189,7 +191,15 @@ The mobile versions are at the top: MuggleWue started and leads the apps for
 Android, iPhone, iPad and SailfishOS and develops them further. The Homepage button
 opens https://github.com/MuggleWue/openclonk in the browser. The names are in
 src/gui/C4StartupAboutDlg.cpp and
-Credits.txt.
+Credits.txt. The Privacy button opens the privacy policy; its address is
+IDS_URL_PRIVACY in the language files.
+Legal Info shows the licenses and the authors of sounds, music and graphics. It
+takes them from the authors.txt files next to the media: list every new file of
+somebody else there, with source and license, and add a new authors.txt to
+OC_LICENSE_LIST in cmake/SourceLists.cmake. The license in planet/COPYING lets everyone
+use the game content, also commercially, so do not add media with a non-commercial
+license. The wind and the shattering glass are computed by
+tools/sounds/make_sounds.py.
 
 Support page and privacy policy
 -------------------------------

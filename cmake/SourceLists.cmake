@@ -25,6 +25,28 @@ set(OC_LICENSE_LIST
 	TRADEMARK "Clonk Trademark"
 	COPYING "OpenClonk Engine Engine License"
 	planet/COPYING "OpenClonk Game Content License"
+	planet/AUTHORS "Authors of the Game Content"
+	planet/Sound.ocg/authors.txt "Authors of the Sounds"
+	planet/Music.ocg/authors.txt "Authors of the Music"
+	planet/Graphics.ocg/Authors.txt "Authors of the Graphics"
+	planet/Material.ocg/authors.txt "Authors of the Materials"
+	planet/Decoration.ocd/Clonk.ocd/AltSkins.ocd/Authors.txt "Authors: Alt Skins"
+	planet/Decoration.ocd/Room.ocd/WoodenSign.ocd/Authors.txt "Authors: Wooden Sign"
+	planet/Decoration.ocd/Village.ocd/Authors.txt "Authors: Village"
+	planet/Defense.ocf/Windmill.ocs/authors.txt "Authors: Windmill"
+	planet/Missions.ocf/Crash.ocs/Sound.ocg/authors.txt "Authors: Crash"
+	planet/Missions.ocf/Raid.ocs/authors.txt "Authors: Raid"
+	planet/Objects.ocd/Animals.ocd/Fish.ocd/Author.txt "Authors: Fish"
+	planet/Objects.ocd/Animals.ocd/Mooq.ocd/Authors.txt "Authors: Mooq"
+	planet/Objects.ocd/Animals.ocd/Puka.ocd/Authors.txt "Authors: Puka"
+	planet/Objects.ocd/Items.ocd/Tools.ocd/Lantern.ocd/authors.txt "Authors: Lantern"
+	planet/Objects.ocd/Items.ocd/Tools.ocd/Pipe.ocd/PipeLine.ocd/Authors.txt "Authors: Pipe Line"
+	planet/Objects.ocd/Structures.ocd/Chest.ocd/authors.txt "Authors: Chest"
+	planet/Objects.ocd/Structures.ocd/Sawmill.ocd/Authors.txt "Authors: Sawmill"
+	planet/Parkour.ocf/Boomshire.ocs/authors.txt "Authors: Boomshire"
+	planet/Parkour.ocf/ShiverPeak.ocs/authors.txt "Authors: Shiver Peak"
+	planet/Tutorials.ocf/Sandbox.ocs/Authors.txt "Authors: Sandbox"
+	planet/Worlds.ocf/Clonkomotive.ocs/Authors.txt "Authors: Clonkomotive"
 	planet/Graphics.ocg/Inter-LICENSE.txt "Inter Font SIL OFL 1.1"
 	licenses/xiph.txt "OGG Library"
 	licenses/apache.txt "Various Libraries"
@@ -38,13 +60,16 @@ if(HAVE_BACKWARD)
 	list(APPEND OC_LICENSE_LIST thirdparty/backward-cpp/LICENSE.txt "backward-cpp Stack Trace Pretty Printer")
 endif()
 
+set(OC_AUTHORS_FILES ${OC_LICENSE_LIST})
+list(FILTER OC_AUTHORS_FILES INCLUDE REGEX "/(AUTHORS|[Aa]uthors?\\.txt)$")
+
 set(OC_LICENSES ${CMAKE_CURRENT_BINARY_DIR}/OCLicenses.cpp)
 add_custom_command(
 	OUTPUT ${OC_LICENSES}
 	COMMENT "Generating OCLicenses.cpp"
 	COMMAND ${native_oc-licenses-into-code} ${OC_LICENSES} ${OC_LICENSE_LIST}
 	WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-	DEPENDS COPYING TRADEMARK planet/COPYING planet/Graphics.ocg/Inter-LICENSE.txt ${native_oc-licenses-into-code}
+	DEPENDS COPYING TRADEMARK planet/COPYING planet/Graphics.ocg/Inter-LICENSE.txt ${OC_AUTHORS_FILES} ${native_oc-licenses-into-code}
 )
 
 ############################################################################
@@ -481,6 +506,8 @@ if(OC_PLATFORM_IOS)
 		src/platform/C4AppIOS.h
 		src/platform/C4AppIOS.mm
 		src/platform/C4ImagePickerIOS.mm
+		src/platform/C4SystemHTTP.h
+		src/platform/C4SystemHTTPIOS.mm
 		${OC_IOS_RESOURCES}
 	)
 elseif(APPLE)

@@ -100,7 +100,7 @@ These pages are hosted on GitHub Pages, a service of GitHub, Inc. in the USA. Gi
 
 ## Your rights
 
-You have the right to access, rectification, erasure, restriction of processing and data portability. You can object to processing that is based on a legitimate interest. To do so, write to me at the address above. You can also lodge a complaint with a data protection supervisory authority.
+You have the right to access, rectification, erasure, restriction of processing and data portability. You can object to processing that is based on a legitimate interest. To do so, write to me at the email address above. You can also lodge a complaint with a data protection supervisory authority.
 
 ## Changes
 

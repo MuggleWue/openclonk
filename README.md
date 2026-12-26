@@ -71,6 +71,7 @@ below under "Test build on Linux".
 
 The engine is written in C++20 and built with [CMake](http://www.cmake.org/). It
 depends on a number of third-party libraries:
+
 - [zlib](http://zlib.net/)
 - [curl](https://curl.haxx.se/)
 - [libpng](http://www.libpng.org/pub/png/libpng.html)
@@ -81,6 +82,7 @@ depends on a number of third-party libraries:
 - [OpenAL Soft](https://openal-soft.org/)
 - [libogg and libvorbis](https://www.xiph.org/downloads/)
 - [Epoxy](https://github.com/anholt/libepoxy), not for Android, iPhone and iPad
+
 The build scripts of the apps download and build all of them. For encrypted
 connections, curl uses OpenSSL on Android and SailfishOS. The app for iPhone and iPad
 uses the encryption of the system instead, see [docs/ios/README.md](docs/ios/README.md).
@@ -106,6 +108,7 @@ data and the RPM package. See [docs/sailfishos/README.md](docs/sailfishos/README
 
 Some parts of the engine can still be built for a computer. They only serve to
 build and test the apps; they are neither packaged nor published:
+
 - `c4group` packs the game data for the apps. The build scripts build it on
   Linux or macOS.
 - `openclonk-server` is the game without a picture. The automatic tests use it
@@ -114,6 +117,7 @@ build and test the apps; they are neither packaged nor published:
   also runs on macOS.
 - `openclonk` is the game in a window, on Linux only, to look at menus and
   scenarios without a device (`tools/oc_ctl.py`).
+
 On Ubuntu, install the packages listed in `.github/workflows/sanitizers.yml`, and
 for the window also SDL 3, FreeType, HarfBuzz, Epoxy, OpenAL, libogg and
 libvorbis. Then run:

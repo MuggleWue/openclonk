@@ -98,6 +98,9 @@ void mein(int argc, char ** argv) {
 			buf.str(extract_comment(buf.str()));
 		else if (std::regex_match(input.first, std::regex(".*/README\\.rst")))
 			buf.str(extract_readme(buf.str()));
+		else if (std::regex_match(input.first, std::regex(".*/(AUTHORS|[Aa]uthors?\\.txt)")))
+			// The columns only line up in a font of fixed width
+			buf.str(std::regex_replace(buf.str(), std::regex("[ \t]+"), " "));
 		else
 			bail(std::string("No rule for treating ") + input.first);
 		

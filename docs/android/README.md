@@ -282,6 +282,30 @@ export OC_ANDROID_PREFIX=/path/to/prefix
 tools/android/build_dependencies.sh
 ```
 
+## Releases
+
+The APKs at https://github.com/MuggleWue/openclonk/releases are signed with the
+release key of this project (certificate `CN=MuggleWue`, SHA-256
+`3ba4569b0a49c319f9b53129d8cfee254e9bcc75fbd430679e626ea7da1687b5`). Android only
+installs an update that is signed with the same key, so every release needs it. Key and
+password are not in the repository and must never get there, nor into logs. The build
+itself does not know them:
+
+```sh
+cd android && ./gradlew assembleRelease     # app-release-unsigned.apk
+zipalign -c -P 16 4 app-release-unsigned.apk
+apksigner sign --ks openclonk-release.p12 --ks-key-alias openclonk \
+  --out OpenClonk-<version>.apk app-release-unsigned.apk
+apksigner verify --print-certs OpenClonk-<version>.apk
+```
+
+`apksigner` asks for the password. Raise `versionCode` with every release. Build the commit
+that the tag `v<version>` points to, and add the RPM for SailfishOS of the same commit.
+
+A debug APK has another key, so it cannot be updated to a release: Android wants the app
+to be uninstalled first, which deletes players and saved games. For the Play Store, use this
+key as the app signing key, so that both sources can update each other.
+
 ## Porting notes (engine changes for Android)
 
 - `OC_PLATFORM_ANDROID` selects the GLES3 render path; the new
@@ -327,7 +351,7 @@ tools/android/build_dependencies.sh
   `--no-music` leaves it out). The debug APK is about 145 MB; downloadable content needs
   a strategy.
 - **Touch controls UX**: evaluate the gestures with playtests on real devices.
-- **Store packaging**: signing, versioning, Play Store requirements.
+- **Store packaging**: Play Store requirements.
 
 ## iOS/iPadOS and SailfishOS
 

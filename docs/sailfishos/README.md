@@ -7,8 +7,9 @@ system (armv7hl) and older releases of SailfishOS are not supported.
 
 ## Install
 
-Take `harbour-openclonk-*.aarch64.rpm` from the artifact `OpenClonk-SailfishOS`
-of a CI run, or build it (see below). On the device:
+Take `harbour-openclonk-*.aarch64.rpm` from the latest release
+(https://github.com/MuggleWue/openclonk/releases/latest), for a test build from the
+artifact `OpenClonk-SailfishOS` of a CI run, or build it (see below). On the device:
 
 1. Allow it once: Settings > Untrusted software > Allow untrusted software.
 2. Copy the file to the device and tap it in the file manager, or in a terminal

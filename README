@@ -191,6 +191,16 @@ opens https://github.com/MuggleWue/openclonk in the browser. The names are in
 src/gui/C4StartupAboutDlg.cpp and
 Credits.txt.
 
+Support page and privacy policy
+-------------------------------
+The app stores link to a support page and a privacy policy, both in German and
+English. They are in docs/website and are published by GitHub Pages (Settings >
+Pages > Deploy from a branch > master, /docs) at
+https://mugglewue.github.io/openclonk/support/ and
+https://mugglewue.github.io/openclonk/datenschutz/ (English: /support/en/ and
+/privacy/). The contact details are in docs/_config.yml. Whenever the app stores or
+transmits other data, update both languages of the privacy policy and their date.
+
 Settings
 --------
 All settings are stored when the settings screen is closed and when a mobile

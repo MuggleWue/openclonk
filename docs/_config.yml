@@ -8,8 +8,6 @@ baseurl: /openclonk
 # Shown on all pages, including the imprint. These details are public.
 contact:
   name: Sebastian Lutz
-  street: Frankfurter Straße 39d
-  city: 97297 Waldbüttelbrunn
   email: mugglewue@pm.me
 
 # Everything else in docs/ is not part of the website.

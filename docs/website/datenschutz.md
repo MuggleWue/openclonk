@@ -100,7 +100,7 @@ Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. 
 
 ## Deine Rechte
 
-Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Du kannst einer Verarbeitung widersprechen, die auf einem berechtigten Interesse beruht. Schreib mir dafür an die oben genannte Adresse. Du kannst dich außerdem bei einer Datenschutzaufsichtsbehörde beschweren.
+Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Du kannst einer Verarbeitung widersprechen, die auf einem berechtigten Interesse beruht. Schreib mir dafür an die oben genannte E-Mail-Adresse. Du kannst dich außerdem bei einer Datenschutzaufsichtsbehörde beschweren.
 
 ## Änderungen
 

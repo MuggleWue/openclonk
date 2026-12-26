@@ -6,12 +6,14 @@ url: https://mugglewue.github.io
 baseurl: /openclonk
 
 # Shown on all pages, including the imprint. These details are public.
-# While email is empty, the pages point to the GitHub profile instead.
 contact:
-  name: ""
-  street: ""
-  city: ""
-  email: ""
+  name: Sebastian Lutz
+  street: Frankfurter Straße 39d
+  city: 97297 Waldbüttelbrunn
+  email: mugglewue@pm.me
+  # Address of the contact form at Tally (https://tally.so/r/...). While it is
+  # empty, the pages mention no form.
+  form: ""
 
 # Everything else in docs/ is not part of the website.
 exclude:

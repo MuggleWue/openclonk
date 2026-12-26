@@ -9,9 +9,6 @@ baseurl: /openclonk
 contact:
   name: Sebastian Lutz
   email: mugglewue@pm.me
-  # Address of the contact form at Tally (https://tally.so/r/...). While it is
-  # empty, the pages mention no form.
-  form: ""
 
 # Everything else in docs/ is not part of the website.
 exclude:

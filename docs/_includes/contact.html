@@ -4,7 +4,4 @@
 {{ site.contact.city | escape }}<br>
 {% if page.lang == "de" %}Deutschland{% else %}Germany{% endif %}<br>
 {% if page.lang == "de" %}E-Mail{% else %}Email{% endif %}: <a href="mailto:{{ site.contact.email }}">{{ site.contact.email }}</a>
-{%- if site.contact.form != "" %}<br>
-<a href="{{ site.contact.form }}">{% if page.lang == "de" %}Kontaktformular{% else %}Contact form{% endif %}</a>
-{%- endif %}
 </p>

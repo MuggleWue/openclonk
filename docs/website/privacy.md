@@ -81,9 +81,7 @@ If you get the app from an app store, its operator processes data under its own 
 ## If you write to me
 
 I then process your contact details and the content of your message in order to answer you. I delete them when they are no longer needed for this and no law requires me to keep them.
-{% if site.contact.form != "" %}
-The contact form is provided by Tally BV from Belgium on my behalf. It only opens when you tap the link. Tally stores what you enter for me in the European Union. To let me know about your message, Tally may send it to me by email through a service in the USA. [Tally](https://tally.so/help/gdpr) tells you more.
-{% endif %}
+
 ## These web pages
 
 These pages are hosted on GitHub Pages, a service of GitHub, Inc. in the USA. GitHub stores the IP addresses of visitors for security reasons. The [privacy statement of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) tells you more. I do not use cookies or analytics services on these pages myself.

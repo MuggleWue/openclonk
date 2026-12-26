@@ -1,0 +1,37 @@
+# Public pages of the app (support, privacy policy) for GitHub Pages:
+# Settings > Pages > Deploy from a branch > master, /docs
+# The pages are in website/. See README, "Support page and privacy policy".
+title: OpenClonk Mobile
+url: https://mugglewue.github.io
+baseurl: /openclonk
+
+# Shown on all pages, including the imprint. These details are public.
+# While email is empty, the pages point to the GitHub profile instead.
+contact:
+  name: ""
+  street: ""
+  city: ""
+  email: ""
+
+# Everything else in docs/ is not part of the website.
+exclude:
+  - Makefile
+  - "*.js"
+  - "*.json"
+  - "*.dtd"
+  - "*.xsl"
+  - "*.xml"
+  - "*.css"
+  - "*.po"
+  - menu-design.md
+  - pump-hose-flow.md
+  - android
+  - images
+  - ios
+  - sailfishos
+  - screenshots
+  - sdk
+  - tools
+  - node_modules
+  - online
+  - sdk-de

@@ -1,0 +1,7 @@
+<p class="contact">
+{%- if site.contact.name != "" %}{{ site.contact.name | escape }}<br>{% else %}MuggleWue<br>{% endif -%}
+{%- if site.contact.street != "" %}{{ site.contact.street | escape }}<br>{% endif -%}
+{%- if site.contact.city != "" %}{{ site.contact.city | escape }}<br>{% endif -%}
+{%- if site.contact.email != "" %}{% if page.lang == "de" %}E-Mail{% else %}Email{% endif %}: <a href="mailto:{{ site.contact.email }}">{{ site.contact.email }}</a>
+{%- else %}GitHub: <a href="https://github.com/MuggleWue">github.com/MuggleWue</a>{% endif -%}
+</p>

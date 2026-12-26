@@ -72,11 +72,79 @@ bool C4HTTPClient::Init()
 	if (!MultiHandle) return false;
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETFUNCTION, &C4HTTPClient::SSocketCallback);
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETDATA, this);
+#ifdef OC_PLATFORM_IOS
+	SystemNotify = std::make_shared<CStdNotifyProc>();
+#endif
 	return true;
 }
 
+#ifdef OC_PLATFORM_IOS
+void C4HTTPClient::StartSystemRequest(const StdBuf &Data)
+{
+	C4SystemHTTPRequest::Parameters parameters;
+	parameters.URL = URL;
+	parameters.Timeout = C4HTTPQueryTimeout;
+	parameters.Headers = {
+		{ "User-Agent", C4ENGINENAME "/" C4VERSION },
+		{ "Accept-Charset", "utf-8" },
+		{ "Accept-Language", C4Config::Active().General.LanguageEx },
+	};
+	if (!headerAcceptedResponseType.empty())
+	{
+		const size_t colon = headerAcceptedResponseType.find(": ");
+		parameters.Headers.emplace_back(headerAcceptedResponseType.substr(0, colon), headerAcceptedResponseType.substr(colon + 2));
+	}
+	if (Data.getSize())
+	{
+		parameters.Body.Copy(Data);
+		parameters.Headers.emplace_back("Content-Type", "text/plain; charset=utf-8");
+	}
+
+	std::lock_guard<std::mutex> lock(SystemRequestMutex);
+	Error.clear();
+	fSuccess = false;
+	iDownloadedSize = iTotalSize = 0;
+	SystemBusy = true;
+	SystemRequest = std::make_unique<C4SystemHTTPRequest>(parameters, SystemNotify);
+}
+
+void C4HTTPClient::ExecuteSystemRequest()
+{
+	{
+		std::lock_guard<std::mutex> lock(SystemRequestMutex);
+		if (!SystemRequest) return;
+		C4SystemHTTPRequest::News news = SystemRequest->Update();
+		iDownloadedSize = news.DownloadedSize;
+		iTotalSize = news.TotalSize;
+		if (!news.Data.empty() && WriteCallback(news.Data.data(), news.Data.size()) != news.Data.size())
+		{
+			news.Finished = true;
+			news.Error = "The answer is too big";
+		}
+		if (!news.Finished) return;
+		fSuccess = news.Error.empty();
+		Error = news.Error;
+		if (news.ServerIP.empty()) ServerAddr.Clear(); else ServerAddr.SetHost(news.ServerIP);
+		SystemRequest.reset();
+		SystemBusy = false;
+	}
+	if (pNotify)
+		pNotify->PushEvent(Ev_HTTP_Response, this);
+}
+
+void C4HTTPClient::CancelSystemRequest()
+{
+	std::lock_guard<std::mutex> lock(SystemRequestMutex);
+	SystemRequest.reset();
+	SystemBusy = false;
+}
+#endif
+
 bool C4HTTPClient::Execute(int iMaxTime, pollfd *readyfd)
 {
+#ifdef OC_PLATFORM_IOS
+	ExecuteSystemRequest();
+#endif
 	int running;
 	// The scheduler only passes the first of our sockets, and also when it
 	// merely calls us because curl's timeout expired. Check all of them.
@@ -137,6 +205,9 @@ C4TimeMilliseconds C4HTTPClient::GetNextTick(C4TimeMilliseconds tNow)
 
 void C4HTTPClient::GetFDs(std::vector<pollfd> &pollfds)
 {
+#ifdef OC_PLATFORM_IOS
+	if (SystemNotify) SystemNotify->GetFDs(pollfds);
+#endif
 	for (const auto& kv : sockets)
 	{
 		pollfd pfd;
@@ -161,13 +232,20 @@ bool C4HTTPClient::Query(const StdBuf &Data, bool fBinary)
 {
 	if (URL.empty()) return false;
 	// Cancel previous request
-	if (CurlHandle)
+	if (isBusy())
 		Cancel("Cancelled");
 	// No result known yet
 	ResultString.clear();
 	ResultBin.Clear();
 	// store mode
 	this->fBinary = fBinary;
+#ifdef OC_PLATFORM_IOS
+	if (SEqual2NoCase(URL.c_str(), "https:"))
+	{
+		StartSystemRequest(Data);
+		return true;
+	}
+#endif
 	// Create request
 	CURL *curl = curl_easy_init();
 	if (!curl) return false;
@@ -287,6 +365,9 @@ void C4HTTPClient::FinishRequest()
 
 void C4HTTPClient::Cancel(const char *szReason)
 {
+#ifdef OC_PLATFORM_IOS
+	CancelSystemRequest();
+#endif
 	if (CurlHandle)
 	{
 		curl_multi_remove_handle(MultiHandle, CurlHandle);

@@ -66,7 +66,6 @@ cmake -G Xcode -S "$ROOT" -B "$OUT/$PLATFORM" \
 	-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
 	-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
 	-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
-	-DOPENSSL_USE_STATIC_LIBS=ON \
 	-DAudio_TK=OpenAL \
 	-DCMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION=NO \
 	-DIMPORT_NATIVE_TOOLS="$OUT/host-tools/NativeToolsExport.cmake" \
@@ -104,6 +103,12 @@ done
 for binary in "$APP/OpenClonk" "$APP/Frameworks/OpenALSoft.framework/OpenALSoft"; do
 	if nm -u "$binary" | grep -E '_OBJC_CLASS_\$_(AVCapture|CBCentralManager|CBPeripheralManager|CLLocationManager|CMMotionManager|PHPhotoLibrary)'; then
 		echo "$binary uses protected functions of the system" >&2
+		exit 1
+	fi
+	# Info.plist tells Apple that the app contains no encryption of its own (docs/ios/README.md)
+	if nm "$binary" | grep -E ' [TtSs] _(SSL_CTX_new|EVP_[A-Z][A-Za-z]+Init(_ex)?|AES_(set_)?encrypt(_key)?|mbedtls_ssl_init|wolfSSL_new|gnutls_init)$' ||
+		grep -aoE 'OpenSSL [0-9]+\.[0-9]+\.[0-9]+' "$binary"; then
+		echo "$binary contains an encryption library" >&2
 		exit 1
 	fi
 done

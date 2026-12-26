@@ -6,7 +6,8 @@
 
 For each device: the home screen appears, the app survives a visit to another
 app, a tutorial runs, and a test game gives the same result as on all other
-platforms (see tools/ci_checksum.py), which network games depend on. The engine is asked over its control socket (see
+platforms (see tools/ci_checksum.py), which network games depend on. The first
+device also asks a server over an encrypted connection. The engine is asked over its control socket (see
 tools/oc_ctl.py), because the simulator shares the network of the Mac.
 """
 import argparse
@@ -15,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +25,7 @@ DEFAULT_APP = REPO / "build/ios/simulator/RelWithDebInfo-iphonesimulator/OpenClo
 sys.path.insert(0, str(REPO / "tools"))
 from oc_ctl import pick_free_tcp_port, send_command  # noqa: E402
 from oc_run import make_dummy_player  # noqa: E402
+from secure_server import SecureServer, make_certificates  # noqa: E402
 
 
 def simctl(*args, timeout=300, check=True):
@@ -102,6 +105,10 @@ class App:
                 raise RuntimeError(f"Touching the button {label} did nothing")
             time.sleep(0.5)
 
+    def labels(self):
+        """All texts on the screen."""
+        return [e["label"] for e in self.ask("gui")["elements"] if e["type"] == "label"]
+
     def wait(self, description, condition, seconds):
         deadline = time.monotonic() + seconds
         status = None
@@ -120,7 +127,61 @@ class App:
         return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "(no log)"
 
 
-def test_device(name, device, app_path, language, screenshots, checksum):
+def list_of_games(app, config=None):
+    """Open the list of network games and return what it says about the server on the internet."""
+    app.start(*([f"--config={config}"] if config else []), "--startup=net")
+    app.wait("the list of games", lambda s: s.get("state") == "Startup", 180)
+    time.sleep(3)
+    for label in ("Schließen", "Close"):  # What's new
+        if any(e["type"] == "button" and e["label"] == label for e in app.ask("gui")["elements"]):
+            app.touch_button(label)
+    waiting = ("Abfrage der Spielinformationen...", "Querying game infos...")
+    deadline = time.monotonic() + 90
+    labels = []
+    while time.monotonic() < deadline:
+        labels = app.labels()
+        for title, text in zip(labels, labels[1:]):
+            if title.startswith(("Internetserver auf ", "Internet server on ")) and text not in waiting:
+                return text
+        time.sleep(1)
+    raise RuntimeError(f"The list of games got no answer; on the screen: {labels}")
+
+
+def test_encryption(device, app):
+    """The app asks a server over https and refuses one that anybody could have set up."""
+    no_games = ("0 Spiel(e) gefunden", "Keine Spiele gefunden", "0 game(s) found")
+    with tempfile.TemporaryDirectory() as folder:
+        authority, certificate, key = make_certificates(folder)
+        server = SecureServer(certificate, key)
+        try:
+            user_data = app.user_data()
+            path = str(user_data) + "/"
+            config = user_data / "encryption-test.txt"
+            config.write_text(f'[General]\nUserDataPath="{path}"\n[Network]\nMasterServerSignUp=1\nPortDiscovery=-1\n'
+                              f'UseAlternateServer=1\nAlternateServerAddress="{server.url}"\n')
+            text = list_of_games(app, config)
+            if server.requests or text.startswith(no_games):
+                raise RuntimeError(f"The app talked to a server with an unknown certificate: {text}, {server.requests}")
+            print(f"Unknown certificate: refused ({text})", flush=True)
+
+            simctl("keychain", device, "add-root-cert", authority)
+            text = list_of_games(app, config)
+            if not server.requests or not text.startswith(no_games):
+                raise RuntimeError(f"No encrypted connection: {text}, {server.requests}")
+            requested, headers = server.requests[0]
+            if not requested.startswith("/league.php?version=") or not headers.get("User-Agent", "").startswith("OpenClonk/"):
+                raise RuntimeError(f"Wrong request: {requested}, {headers}")
+            print("Encrypted connection: ok", flush=True)
+        finally:
+            server.close()
+    # Only for information: the real server may be down
+    try:
+        print(f"League server: {list_of_games(app)}", flush=True)
+    except RuntimeError as error:
+        print(f"League server: {error}", flush=True)
+
+
+def test_device(name, device, app_path, language, screenshots, checksum, encryption):
     print(f"=== {name}", flush=True)
     app = App(device, app_path, language)
 
@@ -172,6 +233,9 @@ def test_device(name, device, app_path, language, screenshots, checksum):
         app.wait("the game to go on", lambda s: s.get("frame", 0) > frame + 20, 120)  # (the simulator may take seconds to draw a frame)
         screenshot("game")
         print("Game: ok", flush=True)
+
+        if encryption:
+            test_encryption(device, app)
 
         if checksum:
             seed, length, expected = checksum.split(":")
@@ -225,7 +289,7 @@ def main():
     failed = []
     for name, device in chosen:
         try:
-            test_device(name, device, args.app.resolve(), args.language, args.screenshots, args.checksum)
+            test_device(name, device, args.app.resolve(), args.language, args.screenshots, args.checksum, device == chosen[0][1])
         except Exception as error:
             print(f"FAILED on {name}: {error}", flush=True)
             failed.append(name)

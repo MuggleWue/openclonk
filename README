@@ -26,7 +26,9 @@ depends on a number of third-party libraries:
   - OpenAL Soft (https://openal-soft.org/)
   - libogg and libvorbis (https://www.xiph.org/downloads/)
   - Epoxy (https://github.com/anholt/libepoxy), not for Android, iPhone and iPad
-The build scripts of the apps download and build all of them.
+The build scripts of the apps download and build all of them. For encrypted
+connections, curl uses OpenSSL on Android and SailfishOS. The app for iPhone and iPad
+uses the encryption of the system instead, see docs/ios/README.md.
 
 Android
 =======

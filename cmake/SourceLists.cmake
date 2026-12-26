@@ -506,6 +506,8 @@ if(OC_PLATFORM_IOS)
 		src/platform/C4AppIOS.h
 		src/platform/C4AppIOS.mm
 		src/platform/C4ImagePickerIOS.mm
+		src/platform/C4SystemHTTP.h
+		src/platform/C4SystemHTTPIOS.mm
 		${OC_IOS_RESOURCES}
 	)
 elseif(APPLE)

@@ -57,8 +57,7 @@ Set up once:
    `APPSTORE_ISSUER_ID` and `APPSTORE_KEY_P8` (the content of the `.p8` file).
 
 Without the secrets, the workflow ends with a warning and sends nothing. After an upload, App Store
-Connect needs some minutes and asks about encryption; then testers get the version in the
-TestFlight app. A version there lasts 90 days.
+Connect needs some minutes; then testers get the version in the TestFlight app. A version there lasts 90 days.
 
 Apple refuses apps that contain code for the camera, Bluetooth and similar without a reason in
 `Info.plist`, even if it is never used. SDL is therefore built without camera, HIDAPI (Bluetooth) and
@@ -74,7 +73,8 @@ tools/ios/simulator_test.py --device "iPad mini (A17 Pro)"
 ```
 
 This starts the app on an iPhone, the iPhone Duo and an iPad, visits another app and returns, and plays
-the first tutorial. `tools/ios/network_test.py` plays a network game between the Mac and an
+the first tutorial. On the first device, it also asks a server on the Mac over https, which the app must
+refuse until the simulator trusts its certificate. `tools/ios/network_test.py` plays a network game between the Mac and an
 iPhone and compares their state. GitHub does both for every change. The simulator does not show
 how fast the game is on a device, and it has neither silent mode nor the question about
 the local network. The iPhone Duo stays closed there: a script cannot unfold it.
@@ -91,7 +91,27 @@ the local network. The iPhone Duo stays closed there: a script cannot unfold it.
 | Player picture | `src/platform/C4ImagePickerIOS.mm`, without a permission |
 | Output | The engine draws into a texture (`C4PictureBuffer`) and that one on the screen, so glass surfaces can read what is behind them on the graphics chip. Copying from the window made Apple's driver pass every pixel through the processor. For tests on a PC: `OPENCLONK_PICTURE_BUFFER=1` |
 | Memory | On a low-memory warning and in the background the app frees copies of textures and buffers that can be made again (`C4Application::FreeMemory`), as iOS ends the largest apps first |
+| Encryption | https requests go through `NSURLSession` (`src/platform/C4SystemHTTPIOS.mm`), see below |
 | Exit | iOS apps do not quit themselves, so the home screen has no Exit |
+
+## Encryption and privacy
+
+The app contains no encryption of its own. Apple wants papers for apps that bring some, such as OpenSSL,
+also as a linked library, and more of them for France
+([export compliance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)).
+Encryption of the system needs none. Therefore:
+
+- `C4HTTPClient` passes addresses with `https:` (list of games, league, mods) to `NSURLSession`.
+- curl is built without encryption and does the rest: hosts tell about their games by `http:`, at any IP
+  address. `NSURLSession` would refuse that without an exception from Apple's App Transport Security.
+- `ITSAppUsesNonExemptEncryption` in `ios/Info.plist.in` is false, so App Store Connect does not ask.
+- `tools/ios/build.sh` stops if an encryption library gets into the app. Do not add one without changing
+  that answer. Checksums (SHA, BLAKE2) are no encryption.
+
+`ios/PrivacyInfo.xcprivacy` lists the data that the app sends to servers. Keep it, App Privacy in App Store
+Connect and the [privacy policy](../website/privacy.md) the same.
+
+As everywhere in Apple's apps, servers need a valid certificate and TLS 1.2 or newer with forward secrecy.
 
 ## Games in the same Wi-Fi
 

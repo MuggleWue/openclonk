@@ -33,6 +33,7 @@ protected:
 	void DrawElement(C4TargetFacet &cgo) override;
 	bool KeyBack() { DoBack(); return true; }
 	void OnHomepageBtn(C4GUI::Control *btn);
+	void OnPrivacyBtn(C4GUI::Control *btn);
 	void OnLegalBtn(C4GUI::Control *btn);
 
 private:

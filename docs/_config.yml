@@ -1,6 +1,6 @@
 # Public pages of the app (support, privacy policy) for GitHub Pages:
 # Settings > Pages > Deploy from a branch > master, /docs
-# The pages are in website/. See README, "Support page and privacy policy".
+# The pages are in website/. See README.md, "Support page and privacy policy".
 title: OpenClonk Mobile
 url: https://mugglewue.github.io
 baseurl: /openclonk

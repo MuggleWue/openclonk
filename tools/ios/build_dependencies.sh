@@ -26,12 +26,10 @@ WORK="${OC_DEPS_WORK:-$ROOT/build/ios/deps}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 
 case "$PLATFORM-$ARCH" in
-	simulator-arm64)  SDK=iphonesimulator OPENSSL_TARGET=iossimulator-arm64-xcrun ;;
-	simulator-x86_64) SDK=iphonesimulator OPENSSL_TARGET=iossimulator-x86_64-xcrun ;;
-	device-arm64)     SDK=iphoneos        OPENSSL_TARGET=ios64-xcrun ;;
+	simulator-arm64|simulator-x86_64) SDK=iphonesimulator ;;
+	device-arm64) SDK=iphoneos ;;
 	*) echo "Unknown platform: $PLATFORM $ARCH" >&2; exit 1 ;;
 esac
-if [ "$SDK" = iphoneos ]; then MIN_VERSION_FLAG="-miphoneos-version-min=$TARGET"; else MIN_VERSION_FLAG="-mios-simulator-version-min=$TARGET"; fi
 SDK_PATH="$(xcrun --sdk "$SDK" --show-sdk-path)"
 
 # The pinned versions, checksums and addresses of the Android build
@@ -113,26 +111,11 @@ fetch harfbuzz "$HARFBUZZ_SHA256" "$HARFBUZZ_URL"
 build harfbuzz "$HARFBUZZ_VERSION" -DHB_HAVE_FREETYPE=ON -DHB_HAVE_CORETEXT=OFF -DHB_BUILD_UTILS=OFF \
 	-DHB_BUILD_SUBSET=OFF -DHB_BUILD_RASTER=OFF -DHB_BUILD_VECTOR=OFF -DHB_BUILD_GPU=OFF
 
-if [ ! -f "$STAMPS/openssl-$OPENSSL_VERSION" ]; then
-	fetch openssl "$OPENSSL_SHA256" "$OPENSSL_URL"
-	echo "=== openssl $OPENSSL_VERSION ($PLATFORM $ARCH)"
-	rm -rf "$BUILD/openssl"
-	mkdir -p "$BUILD/openssl"
-	(
-		cd "$BUILD/openssl"
-		"$SRC/Configure" "$OPENSSL_TARGET" "$MIN_VERSION_FLAG" \
-			--prefix="$OC_IOS_PREFIX" --openssldir="$OC_IOS_PREFIX/ssl" --libdir=lib \
-			no-shared no-module no-tests no-apps no-docs
-		make -j"$JOBS"
-		make install_dev
-	) > "$BUILD/openssl.log" 2>&1 || { tail -50 "$BUILD/openssl.log"; exit 1; }
-	touch "$STAMPS/openssl-$OPENSSL_VERSION"
-fi
-
-# The system checks the certificates (SecTrust)
+# No OpenSSL: the app may only contain encryption of the system, or Apple wants papers for it
+# (docs/ios/README.md). curl does the unencrypted requests, C4SystemHTTPIOS.mm the encrypted ones.
 fetch curl "$CURL_SHA256" "$CURL_URL_FALLBACK" "$CURL_URL"
-build curl "$CURL_VERSION" -DBUILD_STATIC_LIBS=ON -DBUILD_CURL_EXE=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF \
-	-DCURL_USE_OPENSSL=ON -DOPENSSL_ROOT_DIR="$OC_IOS_PREFIX" -DOPENSSL_USE_STATIC_LIBS=ON -DUSE_APPLE_SECTRUST=ON \
+build curl "$CURL_VERSION-unencrypted" -DBUILD_STATIC_LIBS=ON -DBUILD_CURL_EXE=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF \
+	-DCURL_ENABLE_SSL=OFF -DCURL_DISABLE_HTTP_AUTH=ON \
 	-DCURL_ZLIB=ON -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON \
 	-DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_NGHTTP2=OFF -DUSE_LIBIDN2=OFF
 

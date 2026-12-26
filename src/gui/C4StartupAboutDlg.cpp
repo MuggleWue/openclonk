@@ -279,12 +279,15 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		C4Rect rcButtons = caBottom.GetFromTop(iButtonsH);
 		C4Rect rcTrademark = caBottom.GetAll();
 		EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.", rcTrademark);
-		const int32_t iButtonW = (rcButtons.Wdt-8)/2;
+		const int32_t iButtonW = (rcButtons.Wdt-2*8)/3;
 		const int32_t iButtonY = rcButtons.y + (iButtonsH == 64 ? (rcButtons.Hgt-52)/2 : 0);
 		C4Rect rcHomepage(rcButtons.x, iButtonY, iButtonW, 52);
+		C4Rect rcPrivacy(rcButtons.x+(rcButtons.Wdt-iButtonW)/2, iButtonY, iButtonW, 52);
 		C4Rect rcLegal(rcButtons.x+rcButtons.Wdt-iButtonW, iButtonY, iButtonW, 52);
 		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_HOMEPAGE"), rcHomepage, &C4StartupAboutDlg::OnHomepageBtn);
 		btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
+		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_PRIVACY"), rcPrivacy, &C4StartupAboutDlg::OnPrivacyBtn);
+		btn->SetToolTip(LoadResStr("IDS_DESC_PRIVACY"));
 		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
 		btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 		C4Rect rcContent = caMain.GetAll();
@@ -329,10 +332,12 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()*1/8), 0,0, false);
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
 	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
-	const int32_t iButtonCount = 2;
+	const int32_t iButtonCount = 3;
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_HOMEPAGE"), caButtons.GetGridCell(0,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnHomepageBtn));
 	btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(1,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_PRIVACY"), caButtons.GetGridCell(1,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnPrivacyBtn));
+	btn->SetToolTip(LoadResStr("IDS_DESC_PRIVACY"));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(2,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
 	btn->SetToolTip(LoadResStr("IDS_DLGTIP_DISPLAYLEGALNOTICE"));
 
 	EmplaceElement<C4GUI::Label>("'Clonk' is a registered trademark of Matthes Bender.",
@@ -450,6 +455,14 @@ void C4StartupAboutDlg::OnHomepageBtn(C4GUI::Control *btn)
 	// Without a browser, the player can still read the address
 	if (!OpenURL(HomepageURL))
 		GetScreen()->ShowMessage(FormatString(LoadResStr("IDS_MSG_HOMEPAGEFAILED"), HomepageURL).c_str(), LoadResStr("IDS_BTN_HOMEPAGE"), C4GUI::Ico_Notify);
+}
+
+void C4StartupAboutDlg::OnPrivacyBtn(C4GUI::Control *btn)
+{
+	// The address depends on the language
+	const char *url = LoadResStr("IDS_URL_PRIVACY");
+	if (!OpenURL(url))
+		GetScreen()->ShowMessage(FormatString(LoadResStr("IDS_MSG_HOMEPAGEFAILED"), url).c_str(), LoadResStr("IDS_BTN_PRIVACY"), C4GUI::Ico_Notify);
 }
 
 void C4StartupAboutDlg::OnLegalBtn(C4GUI::Control *btn)

@@ -78,7 +78,7 @@ connections and pause; a touch continues a paused game.
 `Tutorials.ocf/TouchPractice.ocs` teaches the gestures step by step. It is won by
 throwing three gold nuggets into the lorry at the end.
 The help shows every gesture in an animated scene. After changing a gesture, adjust
-`tools/help/gestures.json` and record the scenes again (see README, "Help in the game").
+`tools/help/gestures.json` and record the scenes again (see [README.md](../../README.md), "Help in the game").
 The other tutorials pass a second text for touch to `AddGuideMessage`, in which
 `#move#` and `#act#` stand for the two sides.
 `GetPlayerControlAssignment` returns the names of the gestures instead of keys,

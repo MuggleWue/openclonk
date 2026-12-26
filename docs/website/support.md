@@ -44,12 +44,12 @@ Wähle Spieler, dann deinen Spieler und Eigenschaften.
 
 Spieler löschst du unter Spieler, Protokolle unter Optionen > Protokoll. Wie du alle Daten löschst, steht in der [Datenschutzerklärung]({{ '/datenschutz/' | relative_url }}).
 
-### Kostet das Spiel etwas?
+### Ist der Quellcode öffentlich?
 
-Nein. Es gibt keine Werbung und keine Käufe in der App. Der [Quellcode](https://github.com/MuggleWue/openclonk) ist öffentlich.
+Ja, du findest ihn [auf GitHub](https://github.com/MuggleWue/openclonk).
 
 ## Impressum
 
-Angaben zum Anbieter der App und dieser Seiten:
+Angaben gemäß § 5 DDG zum Anbieter der App und dieser Seiten:
 
 {% include contact.html %}

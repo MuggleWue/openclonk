@@ -44,12 +44,12 @@ Choose Players, then your player and Properties.
 
 Delete players under Players and logs under Options > Log. The [privacy policy]({{ '/privacy/' | relative_url }}) tells you how to delete all data.
 
-### Does the game cost anything?
+### Is the source code public?
 
-No. There are no ads and no in-app purchases. The [source code](https://github.com/MuggleWue/openclonk) is public.
+Yes, you can find it [on GitHub](https://github.com/MuggleWue/openclonk).
 
 ## Imprint
 
-Provider of the app and of these pages:
+Provider of the app and of these pages (information required by section 5 of the German Digital Services Act, DDG):
 
 {% include contact.html %}

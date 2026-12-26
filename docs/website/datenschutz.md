@@ -81,7 +81,9 @@ Lädst du die App aus einem App-Store, verarbeitet dessen Betreiber Daten nach s
 ## Wenn du mir schreibst
 
 Dann verarbeite ich deine Kontaktdaten und den Inhalt deiner Nachricht, um dir zu antworten. Ich lösche sie, wenn sie dafür nicht mehr nötig sind und keine gesetzliche Pflicht zur Aufbewahrung besteht.
-
+{% if site.contact.form != "" %}
+Das Kontaktformular stellt Tally BV aus Belgien in meinem Auftrag bereit. Es öffnet sich erst, wenn du den Link antippst. Tally speichert deine Eingaben für mich in der Europäischen Union. Damit ich von deiner Nachricht erfahre, kann Tally sie mir über einen Dienst in den USA per E-Mail zuschicken. Mehr dazu steht bei [Tally](https://tally.so/help/gdpr).
+{% endif %}
 ## Diese Internetseiten
 
 Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. GitHub speichert die IP-Adressen der Besucher aus Sicherheitsgründen. Mehr dazu steht in der [Datenschutzerklärung von GitHub](https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement). Ich selbst setze auf diesen Seiten keine Cookies und keine Analysedienste ein.

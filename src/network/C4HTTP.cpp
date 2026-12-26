@@ -53,6 +53,15 @@ static const std::string &GetSystemCertificates()
 }
 #endif
 
+#ifdef OC_PLATFORM_IOS
+// Wakes the scheduler for a client, which then does the work itself
+class C4SystemHTTPNotify : public CStdNotifyProc
+{
+public:
+	bool Execute(int, pollfd *) override { CheckAndReset(); return true; }
+};
+#endif
+
 // *** C4HTTPClient
 
 C4HTTPClient::C4HTTPClient()
@@ -73,7 +82,7 @@ bool C4HTTPClient::Init()
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETFUNCTION, &C4HTTPClient::SSocketCallback);
 	curl_multi_setopt(MultiHandle, CURLMOPT_SOCKETDATA, this);
 #ifdef OC_PLATFORM_IOS
-	SystemNotify = std::make_shared<CStdNotifyProc>();
+	SystemNotify = std::make_shared<C4SystemHTTPNotify>();
 #endif
 	return true;
 }

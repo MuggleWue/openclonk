@@ -1,6 +1,6 @@
 # Pump hose flow
 
-Build the test client for Linux from this checkout (see README), then open the test rig from the repository root.
+Build the test client for Linux from this checkout (see [README.md](../README.md)), then open the test rig from the repository root.
 
 ```sh
 python tools/run_pump_hose_flow.py

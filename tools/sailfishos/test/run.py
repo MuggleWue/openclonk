@@ -186,6 +186,8 @@ def test_app(test):
     if ImageStat.Stat(ImageChops.difference(upright, test.screenshot("start-turned"))).mean[0] > 10:
         raise RuntimeError("The picture looks different after turning the device")
     tap("button", "Network")
+    # The rules for internet games appear once
+    tap("button", "Agree")
     test.wait("the network page", lambda g: any(e["type"] == "edit" for e in g["elements"]), "gui", 20)
     turn(TURNED_270, LANDSCAPE)
     print("Picture and touch screen: ok", flush=True)

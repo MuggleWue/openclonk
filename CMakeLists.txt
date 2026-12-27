@@ -121,6 +121,8 @@ add_library(libmisc STATIC
 	src/lib/C4Random.cpp
 	src/lib/C4Random.h
 	src/lib/C4SimpleLog.cpp
+	src/lib/C4WordFilter.cpp
+	src/lib/C4WordFilter.h
 	src/lib/SHA1.h
 	src/lib/Standard.cpp
 	src/lib/Standard.h

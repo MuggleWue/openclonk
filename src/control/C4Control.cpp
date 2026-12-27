@@ -39,6 +39,8 @@
 #include "landscape/C4MassMover.h"
 #include "landscape/C4PXS.h"
 #include "lib/C4Random.h"
+#include "lib/C4WordFilter.h"
+#include "network/C4Moderation.h"
 #include "network/C4Network2Dialogs.h"
 #include "object/C4Def.h"
 #include "object/C4DefList.h"
@@ -1536,7 +1538,9 @@ void C4ControlEMDrawTool::CompileFunc(StdCompiler *pComp)
 
 void C4ControlMessage::Execute() const
 {
-	const char *szMessage = Message.c_str();
+	// what others have written is shown without offensive words
+	const std::string censored_message = eType == C4CMT_Sound ? std::string(Message.c_str()) : C4WordFilter::Censor(Message.c_str());
+	const char *szMessage = censored_message.c_str();
 	// get player
 	C4Player *pPlr = (iPlayer < 0 ? nullptr : C4Game::Active().Players.Get(iPlayer));
 	// security
@@ -1545,6 +1549,7 @@ void C4ControlMessage::Execute() const
 	// Ignored participants stay silent in the running game, too. The lobby and the sounds check it themselves.
 	const C4Client *sender = C4Game::Active().Clients.getClientByID(iByClient);
 	const bool is_text = eType == C4CMT_Normal || eType == C4CMT_Me || eType == C4CMT_Say || eType == C4CMT_Team || eType == C4CMT_Private;
+	if (is_text && sender && !sender->isLocal()) C4Moderation::NoteMessage(sender->getCore(), Message.c_str());
 	if (is_text && sender && sender->IsIgnored() && !C4Application::Instance().Network.GetLobby()) return;
 	// get lobby to forward to
 	C4GameLobby::MainDlg *pLobby = C4Application::Instance().Network.GetLobby();
@@ -1647,6 +1652,7 @@ void C4ControlMessage::Execute() const
 	}
 
 	case C4CMT_Alert:
+		if (sender && sender->IsIgnored()) break;
 		// notify inactive users
 		C4Application::Instance().NotifyUserIfInactive();
 		break;

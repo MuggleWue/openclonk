@@ -25,7 +25,9 @@
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4ChatDlg.h"
+#include "gui/C4ReportDlg.h"
 #include "gui/C4StartupScenSelDlg.h"
+#include "network/C4Moderation.h"
 #include "network/C4Network2Reference.h"
 
 // ----------- C4StartupNetListEntry -----------------------------------------------------------------------
@@ -215,6 +217,12 @@ bool C4StartupNetListEntry::QueryReferences()
 
 bool C4StartupNetListEntry::Execute()
 {
+	// the host has just been blocked
+	if (pRef)
+	{
+		const C4Client *pHost = pRef->Parameters.Clients.getHost();
+		if (pHost && C4Moderation::IsBlocked(pHost->getCore())) return false;
+	}
 	// update entries
 	// if the return value is false, this entry will be deleted
 	// timer running?
@@ -290,8 +298,12 @@ bool C4StartupNetListEntry::OnReference()
 	{
 		// Grab references, count players
 		int iPlayerCount = 0;
-		for (int i = 0; i < iNewRefCount; i++)
+		const int32_t iAllRefCount = iNewRefCount;
+		for (int i = 0; i < iAllRefCount; i++)
 		{
+			// Games of blocked players do not exist for this player
+			const C4Client *pHost = NewRefs[i]->Parameters.Clients.getHost();
+			if (pHost && C4Moderation::IsBlocked(pHost->getCore())) { --iNewRefCount; continue; }
 			// the list entry now owns the reference and keeps it alive
 			C4Network2Reference *pNewRef = NewRefs[i].get();
 			iPlayerCount += pNewRef->Parameters.PlayerInfos.GetActivePlayerCount(false);
@@ -681,7 +693,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	const int32_t iCompactButtonAreaH = fCompactLandscape ? iButtonHeight+12 : 2*iButtonHeight+8;
 	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : caMain.GetHeight()/7),0,0);
 	C4Rect rcBottomArea;
-	const int32_t iBottomButtons = 4;
+	const int32_t iBottomButtons = 5;
 	if (fCompact)
 	{
 		rcBottomArea = caButtonArea.GetAll();
@@ -863,6 +875,8 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	btnRefresh->SetToolTip(LoadResStr("IDS_NET_RELOAD_DESC"));
 	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_JOINGAME_BTN"), bottomButtonRect(), &C4StartupNetDlg::OnJoinGameBtn));
 	btnJoin->SetToolTip(LoadResStr("IDS_NET_JOINGAME_DESC"));
+	AddElement(btnReport = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_REPORT"), bottomButtonRect(), &C4StartupNetDlg::OnReportGameBtn));
+	btnReport->SetToolTip(LoadResStr("IDS_BTN_REPORTGAME_DESC"));
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateGameBtn));
 	btn->SetToolTip(LoadResStr("IDS_NET_NEWGAME_DESC"));
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWLOCALGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateLocalGameBtn));
@@ -1010,8 +1024,10 @@ void C4StartupNetDlg::UpdateMasterserver()
 	// update button icon to current state
 	btnInternet->SetIcon(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
 	// creates masterserver object if masterserver is enabled; destroy otherwise
-	if (!C4Config::Active().Network.MasterServerSignUp == !pMasterserverClient) return;
-	if (!C4Config::Active().Network.MasterServerSignUp)
+	// (not before the player has agreed to the rules, see OnSec1Timer)
+	const bool fSearch = C4Config::Active().Network.MasterServerSignUp && C4GameRules::IsAccepted();
+	if (fSearch == !!pMasterserverClient) return;
+	if (!fSearch)
 	{
 		delete pMasterserverClient;
 		pMasterserverClient = nullptr;
@@ -1124,6 +1140,7 @@ void C4StartupNetDlg::UpdateDlgMode()
 	btnRecord->SetVisibility(eMode == SNDM_GameList);
 	btnJoin->SetVisibility(eMode == SNDM_GameList);
 	btnRefresh->SetVisibility(eMode == SNDM_GameList);
+	btnReport->SetVisibility(eMode == SNDM_GameList);
 	// mark the page that is shown
 	if (btnChat)
 	{
@@ -1281,6 +1298,15 @@ bool C4StartupNetDlg::DoOK()
 }
 
 
+void C4StartupNetDlg::OnReportGameBtn(C4GUI::Control *btn)
+{
+	auto *pEntry = static_cast<C4StartupNetListEntry *>(pGameSelList->GetSelectedItem());
+	if (pEntry && pEntry->GetReference())
+		C4ReportDlg::ShowForGame(*pEntry->GetReference());
+	else
+		C4Application::Instance().pGUI->ShowMessage(LoadResStr("IDS_MSG_REPORTNOGAME"), LoadResStr("IDS_BTN_REPORT"), C4GUI::Ico_Notify);
+}
+
 bool C4StartupNetDlg::DoBack()
 {
 	// abort dialog: Back to main
@@ -1346,6 +1372,15 @@ void C4StartupNetDlg::OnSec1Timer()
 	DiscoverClient.Execute(0);
 
 	UpdateList(false);
+
+	// Games of strangers: show the rules once. Without consent, the search stays off.
+	if (C4Config::Active().Network.MasterServerSignUp && !C4GameRules::IsAccepted())
+	{
+		if (!C4GameRules::Ask()) C4Config::Active().Network.MasterServerSignUp = false;
+		// The screen may have been created again meanwhile; the timer updates it
+		return;
+	}
+	UpdateMasterserver();
 }
 
 void C4StartupNetDlg::AddReferenceQuery(const char *szAddress, C4StartupNetListEntry::QueryType eQueryType)

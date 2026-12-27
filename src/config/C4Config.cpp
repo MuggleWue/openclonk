@@ -851,6 +851,13 @@ void C4ConfigStartup::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(LastReleaseNotesVersion,     "LastReleaseNotesVersion",    ""));
 }
 
+void C4ConfigModeration::CompileFunc(StdCompiler *compiler)
+{
+	compiler->Value(mkNamingAdapt(InstallID,     "InstallID",     ""));
+	compiler->Value(mkNamingAdapt(Blocked,       "Blocked",       ""));
+	compiler->Value(mkNamingAdapt(RulesAccepted, "RulesAccepted", 0));
+}
+
 void C4Config::CompileFunc(StdCompiler *compiler)
 {
 	compiler->Value(mkNamingAdapt(General,     "General"     ));
@@ -867,6 +874,7 @@ void C4Config::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(Developer,   "Developer"   ));
 	compiler->Value(mkNamingAdapt(Startup,     "Startup"     ));
 	compiler->Value(mkNamingAdapt(Security,    "Security"    ));
+	compiler->Value(mkNamingAdapt(Moderation,  "Moderation"  ));
 }
 
 void C4Config::ExpandEnvironmentVariables(std::string *path)

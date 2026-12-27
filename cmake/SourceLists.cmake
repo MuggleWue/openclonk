@@ -298,6 +298,8 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/network/C4InteractiveThread.h
 	src/network/C4League.cpp
 	src/network/C4League.h
+	src/network/C4Moderation.cpp
+	src/network/C4Moderation.h
 	src/network/C4Network2Client.cpp
 	src/network/C4Network2Client.h
 	src/network/C4Network2Dialogs.cpp
@@ -419,6 +421,8 @@ set(OC_CLONK_SOURCES
 	src/gui/C4GuiDialogs.cpp
 	src/gui/C4KeyboardInput.cpp
 	src/gui/C4MessageBoard.cpp
+	src/gui/C4ReportDlg.cpp
+	src/gui/C4ReportDlg.h
 	src/gui/C4Startup.cpp
 	src/gui/C4StartupRail.cpp
 	src/gui/C4StartupRail.h

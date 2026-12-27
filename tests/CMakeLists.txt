@@ -103,6 +103,7 @@ if (GTEST_FOUND AND GMOCK_FOUND)
         ../src/network/C4Network2Discover.cpp
         C4StringTableTest.cpp
         C4ValueTest.cpp
+        C4WordFilterTest.cpp
         C4ZipArchiveTest.cpp
         DirectExecTest.cpp
         StdFileTest.cpp
@@ -117,6 +118,7 @@ if (GTEST_FOUND AND GMOCK_FOUND)
     add_executable(tests EXCLUDE_FROM_ALL ${TESTS_SOURCES} ${C4SCRIPT_SOURCES})
     set_property(TARGET "tests" PROPERTY FOLDER "Testing")
     target_link_libraries(tests PRIVATE openclonk-common gtest gmock libmisc libc4script)
+    target_compile_definitions(tests PRIVATE OC_TEST_PLANET_PATH="${CMAKE_SOURCE_DIR}/planet")
     if(UNIX AND NOT APPLE)
 	    target_link_libraries(tests PRIVATE rt)
     endif()

@@ -30,6 +30,8 @@
 #include "gui/C4FileSelDlg.h"
 #include "gui/C4GameLobby.h"
 #include "gui/C4MouseControl.h"
+#include "gui/C4ReportDlg.h"
+#include "network/C4Moderation.h"
 #include "network/C4Network2.h"
 #include "network/C4Network2Dialogs.h"
 
@@ -277,7 +279,11 @@ void C4PlayerInfoListBox::PlayerListItem::UpdateIcon(C4PlayerInfo *pInfo, C4Play
 			fIconSet = true;
 		}
 		else
-			fIconSet = pInfo->LoadBigIcon(pIcon->GetMFacet());
+		{
+			// Nobody has to look at a picture that a blocked player has chosen
+			const C4Client *client = C4Game::Active().Clients.getClientByID(idClient);
+			fIconSet = !(client && client->IsBlocked()) && pInfo->LoadBigIcon(pIcon->GetMFacet());
+		}
 		if (!fIconSet)
 		{
 			// no custom icon: create default by player color
@@ -922,22 +928,36 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::ClientListItem::OnContext(C4GUI::Elemen
 	std::string strClientInfoDesc(LoadResStr("IDS_NET_CLIENTINFO_DESC"));
 	pMenu->AddItem(LoadResStr("IDS_NET_CLIENTINFO"), strClientInfoDesc.c_str(), C4GUI::Ico_None,
 	               new C4GUI::CBMenuHandler<ClientListItem>(this, &ClientListItem::OnCtxInfo));
-	//Ignore button
-	if(!pClient->isLocal())
+	if (!pClient->isLocal())
 	{
-		std::string strNewColor(LoadResStr(pClient->IsIgnored() ? "IDS_NET_CLIENT_UNIGNORE" : "IDS_NET_CLIENT_IGNORE"));
-		pMenu->AddItem(strNewColor.c_str(),
- FormatString(LoadResStr("IDS_NET_CLIENT_IGNORE_DESC"), pClient->getName()).c_str(),
-			C4GUI::Ico_None, new C4GUI::CBMenuHandler<ClientListItem>(this, &ClientListItem::OnCtxIgnore), nullptr);
+		// Ignore for this game. Blocked players are ignored anyway.
+		if (!pClient->IsBlocked())
+			pMenu->AddItem(LoadResStr(pClient->IsIgnored() ? "IDS_NET_CLIENT_UNIGNORE" : "IDS_NET_CLIENT_IGNORE"),
+			               FormatString(LoadResStr("IDS_NET_CLIENT_IGNORE_DESC"), pClient->getName()).c_str(),
+			               C4GUI::Ico_None, new C4GUI::CBMenuHandler<ClientListItem>(this, &ClientListItem::OnCtxIgnore));
+		pMenu->AddItem(LoadResStr(pClient->IsBlocked() ? "IDS_BTN_UNBLOCK" : "IDS_BTN_BLOCK"), LoadResStr("IDS_BTN_BLOCK_DESC"),
+		               C4GUI::Ico_None, new C4GUI::CBMenuHandler<ClientListItem>(this, &ClientListItem::OnCtxBlock));
+		pMenu->AddItem(LoadResStr("IDS_BTN_REPORT"), LoadResStr("IDS_BTN_REPORT_DESC"),
+		               C4GUI::Ico_None, new C4GUI::CBMenuHandler<ClientListItem>(this, &ClientListItem::OnCtxReport));
 	}
-	
+
 	// open it
 	return pMenu;
 }
 
 void C4PlayerInfoListBox::ClientListItem::OnCtxIgnore(C4GUI::Element *pListItem)
 {
-	GetClient()->ToggleIgnore();
+	if (GetClient()) GetClient()->ToggleIgnore();
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *client = GetClient()) C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::ClientListItem::OnCtxKick(C4GUI::Element *pListItem)

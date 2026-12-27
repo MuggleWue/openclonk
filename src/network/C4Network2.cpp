@@ -36,6 +36,7 @@
 
 #include "network/C4Network2Dialogs.h"
 #include "network/C4League.h"
+#include "network/C4Moderation.h"
 #include "network/C4HTTP.h"
 
 #include <sys/socket.h>
@@ -1390,6 +1391,7 @@ bool C4Network2::Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, std::s
 	if (!isHost()) { *szReply = "not host"; return false; }
 	if (!fAllowJoin && !fAllowObserve) { *szReply = "join denied"; return false; }
 	if (CCore.getID() != C4ClientIDUnknown) { *szReply = "join with set id not allowed"; return false; }
+	if (C4Moderation::IsBlocked(CCore)) { *szReply = "join denied"; return false; }
 	// find free client id
 	CCore.SetID(iNextClientID++);
 	// observer?

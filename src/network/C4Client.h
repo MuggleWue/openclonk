@@ -44,6 +44,7 @@ protected:
 	ValidatedString<C4InVal::VAL_NameNoEmpty> Name, Nick;
 	ValidatedString<C4InVal::VAL_NameAllowEmpty> CUID;
 	ValidatedString<C4InVal::VAL_NameAllowEmpty> Revision; // engine hg revision number
+	ValidatedString<C4InVal::VAL_NameAllowEmpty> InstallID; // random number of the device, see C4Moderation
 
 	// version info
 	int iVersion[4];
@@ -70,6 +71,7 @@ public:
 	const char *getCUID()     const { return CUID.c_str(); }
 	const char *getNick()     const { return Nick.c_str(); }
 	const char *getRevision()   const { return Revision.c_str(); }
+	const char *getInstallID() const { return InstallID.c_str(); }
 	bool        isRegistered()const { return CUID.size()>0; }
 
 	// initialization
@@ -79,6 +81,9 @@ public:
 	int32_t getDiffLevel(const C4ClientCore &CCore2) const;
 
 	void CompileFunc(StdCompiler *pComp) override;
+
+private:
+	void CensorNames();
 };
 
 class C4Client
@@ -111,7 +116,8 @@ public:
 	bool        isObserver()  const { return Core.isObserver(); }
 	bool		isLobbyReady()const { return Core.isLobbyReady(); }
 	bool        isRegistered()const { return Core.isRegistered(); }
-	bool IsIgnored() const { return fIsIgnored; }
+	bool IsIgnored() const { return fIsIgnored || IsBlocked(); } // for this game or for good
+	bool IsBlocked() const;
 
 	bool        isLocal()     const { return fLocal; }
 	C4Network2Client *getNetClient() const { return pNetClient; }

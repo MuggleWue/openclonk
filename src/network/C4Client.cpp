@@ -20,6 +20,8 @@
 
 #include "control/C4GameControl.h"
 #include "game/C4Application.h"
+#include "lib/C4WordFilter.h"
+#include "network/C4Moderation.h"
 #include "network/C4Network2Client.h"
 #include "player/C4PlayerList.h"
 
@@ -59,6 +61,15 @@ void C4ClientCore::SetLocal(int32_t inID, bool fnActivated, bool fnObserver)
 			Name = "empty";
 		Nick = Name;
 	}
+	CensorNames();
+	InstallID.CopyValidated(C4Moderation::GetInstallID());
+}
+
+void C4ClientCore::CensorNames()
+{
+	// Both the sender and the receivers do this, so the names are the same everywhere
+	Name.CopyValidated(C4WordFilter::Censor(Name));
+	Nick.CopyValidated(C4WordFilter::Censor(Nick));
 }
 
 void C4ClientCore::SetUnknown(int32_t inID)
@@ -98,6 +109,8 @@ void C4ClientCore::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(CUID, "CUID", ""));
 	pComp->Value(mkNamingAdapt(Nick, "Nick", ""));
 	pComp->Value(mkNamingAdapt(Revision, "Revision", ""));
+	pComp->Value(mkNamingAdapt(InstallID, "InstallID", ""));
+	if (pComp->isDeserializer()) CensorNames();
 }
 
 // *** C4Client
@@ -114,6 +127,11 @@ C4Client::~C4Client()
 {
 	// network client bind must be removed before
 	assert(!pNetClient);
+}
+
+bool C4Client::IsBlocked() const
+{
+	return !fLocal && C4Moderation::IsBlocked(Core);
 }
 
 void C4Client::SetActivated(bool fnActivated)

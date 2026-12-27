@@ -375,6 +375,10 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 	case Minus:
 		line(0.14f, 0.5f, 0.86f, 0.5f);
 		break;
+	case Block:
+		arc(0.5f, 0.5f, 0.4f, 0, 2 * pi);
+		line(0.22f, 0.22f, 0.78f, 0.78f);
+		break;
 	case Rotate:
 		// clockwise, open at the upper right
 		arc(0.5f, 0.54f, 0.36f, 0, pi * 1.65f);

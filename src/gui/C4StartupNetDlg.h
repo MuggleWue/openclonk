@@ -154,7 +154,7 @@ private:
 	std::unique_ptr<C4KeyBinding> pKeyRefresh, pKeyBack, pKeyForward;
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList , *btnChat; // left side buttons
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
-	C4GUI::Button *btnJoin, *btnRefresh;
+	C4GUI::Button *btnJoin, *btnRefresh, *btnReport;
 	C4StartupNetListEntry *pLocalNetwork{nullptr}; // state of the search in the local network
 	C4GUI::Edit *pJoinAddressEdt;
 	C4GUI::Edit *pSearchFieldEdt;
@@ -189,6 +189,7 @@ protected:
 	void OnCreateGameBtn(C4GUI::Control *btn) { CreateGame(false); }
 	void OnCreateLocalGameBtn(C4GUI::Control *btn) { CreateGame(true); }
 	void OnJoinGameBtn(C4GUI::Control *btn) { DoOK(); }
+	void OnReportGameBtn(C4GUI::Control *btn);
 	void OnSelChange(class C4GUI::Element *pEl) { UpdateSelection(true); }
 	void OnSelDblClick(class C4GUI::Element *pEl) { DoOK(); }
 	void OnBtnGameList(C4GUI::Control *btn);

@@ -22,6 +22,7 @@
 #include "C4Version.h"
 #include "control/C4RoundResults.h"
 #include "game/C4Application.h"
+#include "lib/C4WordFilter.h"
 
 // *** C4Network2Reference
 
@@ -59,14 +60,14 @@ void C4Network2Reference::InitLocal()
 
 	// Special additional information in reference
 	Icon = C4Game::Active().C4S.Head.Icon;
-	Title.CopyValidated(C4Game::Active().ScenarioTitle);
+	Title.CopyValidated(C4WordFilter::Censor(C4Game::Active().ScenarioTitle));
 	GameMode = C4Game::Active().C4S.Game.Mode;
 	GameStatus = C4Application::Instance().Network.Status;
 	Time = C4Game::Active().Time;
 	Frame = C4Game::Active().FrameCounter;
 	StartTime = C4Game::Active().StartTime;
 	LeaguePerformance = C4Game::Active().RoundResults.GetLeaguePerformance();
-	Comment = C4Config::Active().Network.Comment;
+	Comment.CopyValidated(C4WordFilter::Censor(C4Config::Active().Network.Comment));
 	JoinAllowed = C4Application::Instance().Network.isJoinAllowed();
 	ObservingAllowed = C4Application::Instance().Network.isObservingAllowed();
 	PasswordNeeded = C4Application::Instance().Network.isPassworded();
@@ -112,6 +113,11 @@ void C4Network2Reference::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(StartTime,         "StartTime",        0));
 	pComp->Value(mkNamingAdapt(LeaguePerformance, "LeaguePerformance",0));
 	pComp->Value(mkNamingAdapt(Comment,           "Comment",          ""));
+	if (pComp->isDeserializer())
+	{
+		Title.CopyValidated(C4WordFilter::Censor(Title));
+		Comment.CopyValidated(C4WordFilter::Censor(Comment));
+	}
 	pComp->Value(mkNamingAdapt(JoinAllowed,       "JoinAllowed",      true));
 	pComp->Value(mkNamingAdapt(ObservingAllowed,  "ObservingAllowed", true));
 	pComp->Value(mkNamingAdapt(PasswordNeeded,    "PasswordNeeded",   false));

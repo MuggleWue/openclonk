@@ -24,6 +24,7 @@
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
 #include "C4ForbidLibraryCompilation.h"
+#include "gui/C4ReportDlg.h"
 #include "gui/C4StartupOptionsDlg.h"
 
 #include "game/C4Application.h"
@@ -1356,6 +1357,17 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 	{
 		const char *szNick = LoadResStr("IDS_NET_USERNAME");
 		FormLayout form(pNetworkPage, pUseFont, iFormX, iFormY, iFormWdt, FormLayout::LabelWidth(pUseFont, {LoadResStr("IDS_NET_PORT_TCP"), LoadResStr("IDS_NET_PORT_UDP"), LoadResStr("IDS_NET_PORT_REFERENCE"), LoadResStr("IDS_NET_PORT_DISCOVERY"), szNick}), false, fStackForm);
+		// players whom this player does not want to meet again
+		form.Section(LoadResStr("IDS_CTL_SAFETY"));
+		{
+			int32_t w = 0, h = 0;
+			const char *szBlocked = LoadResStr("IDS_DLG_BLOCKEDPLAYERS");
+			pUseFont->GetTextExtent(szBlocked, w, h, true);
+			C4Rect rcBlocked = form.Row(nullptr, nullptr, w + 4*C4GUI_FormFieldPadding, iFieldHgt);
+			auto *pBlockedBtn = new C4GUI::CallbackButton<C4StartupOptionsDlg, SmallButton>(szBlocked, rcBlocked, &C4StartupOptionsDlg::OnBlockedPlayersBtn, this);
+			pBlockedBtn->SetToolTip(LoadResStr("IDS_MSG_BLOCKEDPLAYERS"));
+			pNetworkPage->AddElement(pBlockedBtn);
+		}
 		form.Section(LoadResStrNoAmp("IDS_CTL_PORTS"));
 		auto port_row = [&](const char *szName, const char *szTip, int32_t *piConfig, int32_t iDefault)
 		{
@@ -1439,6 +1451,11 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 
 	// initial focus is on tab selection
 	SetFocus(pOptionsTabular, false);
+}
+
+void C4StartupOptionsDlg::OnBlockedPlayersBtn(C4GUI::Control *btn)
+{
+	C4Application::Instance().pGUI->ShowRemoveDlg(new C4BlockedPlayersDlg());
 }
 
 void C4StartupOptionsDlg::OnTouchPracticeBtn(C4GUI::Control *btn)

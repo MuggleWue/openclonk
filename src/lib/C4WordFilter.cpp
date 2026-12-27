@@ -37,7 +37,7 @@ namespace
 		"*arschloch*", "arsch", "arschgeig*", "arschkriech*", "arschgesicht*", "*fotze*", "*hurensohn*", "hure", "huren", "huso",
 		"nutte", "nutten", "nuttig*", "schlampe", "schlampen", "wichs*", "*wichser*", "ficken", "fick", "fickt", "ficker*", "fickdich*", "ficks*", "gefickt*", "*verfickt*", "*mutterfick*", "*kinderfick*",
 		"schwuchtel*", "spast", "spasti", "spastis", "spasten", "missgeburt*", "mongo", "mongos", "kanake*", "kanacke*", "neger*", "zigeuner*",
-		"titten*", "pimmel*", "*scheisse*", "scheiss*", "beschissen*", "drecksau*", "dreckssau*", "vergasen", "vergast",
+		"titten*", "pimmel*", "*scheisse*", "scheiss*", "beschissen*", "verpiss*", "drecksau*", "dreckssau*", "vergasen", "vergast",
 		"judensau*", "judenschwein*", "drecksjud*", "nazi", "nazis", "hitler*", "siegheil", "heilhitler",
 	};
 

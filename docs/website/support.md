@@ -36,6 +36,16 @@ Eine Person wählt Netzwerk > Neues WLAN-Spiel. Die anderen sehen das Spiel unte
 - Prüfe, ob alle die gleiche Version der App haben.
 - Auf iPhone und iPad muss OpenClonk auf das lokale Netzwerk zugreifen dürfen. Das stellst du in den Einstellungen des Systems unter Datenschutz & Sicherheit > Lokales Netzwerk ein.
 
+### Jemand beleidigt mich oder nutzt einen anstößigen Namen. Was kann ich tun?
+
+Ab Version 9.0.43 kannst du Spieler blockieren und melden:
+
+- Im Warteraum hältst du den Finger auf den Namen und wählst Blockieren oder Melden.
+- Während des Spiels öffnest du das Menü und dann Netzwerk. Neben jedem Namen steht ein Knopf für beides.
+- Ein Spiel in der Liste wählst du aus und tippst dann auf Melden.
+
+Blockierte Spieler gibst du unter Optionen > Netzwerk wieder frei. Du kannst mir auch direkt an die oben genannte Adresse schreiben.
+
 ### Wie ändere ich Name, Farbe oder Bild meines Spielers?
 
 Wähle Spieler, dann deinen Spieler und Eigenschaften.

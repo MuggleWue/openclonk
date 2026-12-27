@@ -495,6 +495,7 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::PlayerListItem::OnContext(C4GUI::Elemen
 	if (!GetLobby()) return nullptr;
 	// create context menu
 	C4GUI::ContextMenu *pMenu = new C4GUI::ContextMenu();
+	if (C4GUI::MenuDesign::IsTouch()) pMenu->SetFormStyle(); // taller entries
 	// if this is a free player, add an option to take it over
 	if (fFreeSavegamePlayer)
 	{
@@ -933,6 +934,7 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::ClientListItem::OnContext(C4GUI::Elemen
 	C4Client *pClient = GetClient();
 	// create context menu
 	C4GUI::ContextMenu *pMenu = new C4GUI::ContextMenu();
+	if (C4GUI::MenuDesign::IsTouch()) pMenu->SetFormStyle(); // taller entries
 	// host options
 	if (C4Application::Instance().Network.isHost() && GetNetClient())
 	{

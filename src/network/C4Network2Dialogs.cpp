@@ -530,7 +530,11 @@ void C4Network2ClientListBox::SetClientSoundIcon(int32_t client_id)
 C4Network2ClientListDlg *C4Network2ClientListDlg::pInstance = nullptr;
 
 C4Network2ClientListDlg::C4Network2ClientListDlg()
-		: Dialog(C4Application::Instance().pGUI->GetPreferredDlgRect().Wdt*3/4, C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4, LoadResStr("IDS_NET_CAPTION"), false)
+		: Dialog(C4Application::Instance().pGUI->GetPreferredDlgRect().Wdt*3/4,
+		         // phones need the whole height
+		         C4GUI::MenuDesign::IsTouch() ? std::max(C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4, std::min<int32_t>(500, C4GUI::GetSafeRect().Hgt - 16))
+		                                      : C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4,
+		         LoadResStr("IDS_NET_CAPTION"), false)
 {
 	// component layout
 	CStdFont *pUseFont = &C4Application::Instance().GraphicsResource.TextFont;
@@ -542,8 +546,8 @@ C4Network2ClientListDlg::C4Network2ClientListDlg()
 	}
 	C4GUI::ComponentAligner caAll(rcContents, 0,0);
 	C4Rect rcStatus = caAll.GetFromBottom(pUseFont->GetLineHeight());
-	// create game options; max 1/2 of dialog height
-	pGameOptions = new C4GameOptionsList(caAll.GetFromTop(caAll.GetInnerHeight()/2), true, C4GameOptionsList::GOLS_Runtime);
+	// create game options; max 1/2 of dialog height. On phones, the players need the space.
+	pGameOptions = new C4GameOptionsList(caAll.GetFromTop(caAll.GetInnerHeight()/(caAll.GetInnerHeight() < 360 ? 3 : 2)), true, C4GameOptionsList::GOLS_Runtime);
 	pGameOptions->SetDecoration(false, nullptr, true, false);
 	pGameOptions->SetSelectionDiabled();
 	// but resize to actually used height

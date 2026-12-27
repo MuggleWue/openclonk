@@ -108,6 +108,10 @@ in `CMakeLists.txt` are therefore off on iOS and on everywhere else:
 Players find games through the Wi-Fi search or by entering the address of the host. League games that are
 found that way cannot be joined.
 
+The filter, reporting and blocking are there since 9.0.43 ([Safety in network games](../../README.md#safety-in-network-games)),
+also for games in the local network. Before internet games come to iPhone and iPad, the operators of the servers at
+openclonk.org have to agree, and for the league, players need a way to delete their account.
+
 The code stays the same, so `-DOC_INTERNET_GAMES=ON` brings internet games back. Change `ios/PrivacyInfo.xcprivacy`,
 App Privacy in App Store Connect and the privacy policy with it. To see the menus of the iPhone app on Linux,
 build with both options off.

@@ -210,6 +210,18 @@ game and chat messages can be read by others in the same network. Do not use a
 password that you also use elsewhere. Only join games and install mods from
 people you trust.
 
+Offensive words in the chat, in names and in game titles are replaced by
+asterisks (German and English word list in `src/lib/C4WordFilter.cpp`). Players
+can be blocked and reported: hold the finger on their name in the lobby, or open
+Network in the menu during the game. Blocked players stay blocked in later
+games. Their messages and games are hidden, and they cannot join games of the
+player who has blocked them; Settings > Network shows the list. To recognize
+them, each app gives itself a random number that it shows to the other devices.
+A report opens the mail app with a prepared message to the publisher, as there
+is no server for it. Games on the internet are listed and published only after
+the player has agreed to a few rules. `src/network/C4Moderation.h` is the
+place to start in the code.
+
 ### Help in the game
 
 The home screen and the player menu open a help with the basics, a bestiary

@@ -7,7 +7,7 @@ other: /privacy/
 ---
 # Datenschutzerklärung für OpenClonk Mobile
 
-Stand: 26. Dezember 2026
+Stand: 27. Dezember 2026
 
 Diese Erklärung gilt für die App OpenClonk (OpenClonk Mobile) und für diese Internetseiten.
 
@@ -31,6 +31,7 @@ Die App speichert auf deinem Gerät:
 - Spielstände, Aufzeichnungen, Einstellungen und heruntergeladene Mods
 - den Kurznamen, den Namen und den Kanal, die du im Chat eingibst, und das zuletzt benutzte Passwort für ein Netzwerkspiel
 - dein Ligakonto und einen Anmeldeschlüssel, wenn du an der Liga teilnimmst und die Anmeldung speicherst
+- eine zufällige Kennung aus Ziffern und Buchstaben, die sich die App selbst gibt, und die Liste der Spieler, die du blockiert hast (Kennung und Name)
 - Protokolle für die Fehlersuche. Das Protokoll der Netzwerkspiele enthält Spielernamen und Netzwerkadressen, aber keine Chat-Nachrichten. Das allgemeine Protokoll kann ebenfalls Spielernamen und Netzwerkadressen enthalten.
 
 Die Protokolle bleiben auf dem Gerät, bis du sie selbst speicherst und weitergibst. Du kannst sie unter Optionen > Protokoll löschen.
@@ -46,6 +47,9 @@ Wenn du die Netzwerkseite öffnest, sucht die App im lokalen Netzwerk nach Spiel
 - die Netzwerkadressen und den Kurznamen (ohne Kurznamen den Namen deines Spielers)
 - deinen Spieler mit Name, Farbe, Fortschritt und Bild
 - Spielzüge und Chat-Nachrichten
+- die zufällige Kennung der App (ab Version 9.0.43)
+
+An der Kennung erkennt die App blockierte Spieler wieder, auch wenn sie ihren Namen ändern. Sie enthält keine Angaben über dich oder dein Gerät.
 
 Diese Verbindung ist nicht verschlüsselt. Andere im gleichen Netzwerk können Chat-Nachrichten und das Passwort eines Spiels mitlesen. Benutze dort kein Passwort, das du auch an anderer Stelle verwendest.
 
@@ -61,7 +65,7 @@ Wenn die Schaltfläche „Internet“ auf der Netzwerkseite eingeschaltet ist, l
 
 ### Eigene Spiele im Internet
 
-Startest du ein Spiel mit eingeschalteter Schaltfläche „Internet“, wird es in dieser Liste veröffentlicht. Andere sehen dann den Titel und Stand des Spiels, deinen Kommentar, die Namen und Farben der Spieler, die Kurznamen und die Netzwerkadressen deines Geräts. Ein WLAN-Spiel wird dort nicht veröffentlicht.
+Startest du ein Spiel mit eingeschalteter Schaltfläche „Internet“, wird es in dieser Liste veröffentlicht. Andere sehen dann den Titel und Stand des Spiels, deinen Kommentar, die Namen und Farben der Spieler, die Kurznamen, die zufälligen Kennungen der Apps und die Netzwerkadressen deines Geräts. Ein WLAN-Spiel wird dort nicht veröffentlicht.
 
 Damit sich Geräte über das Internet finden, hilft der Server netpuncher.openclonk.org beim Aufbau der Verbindung. Er erhält die IP-Adressen der beteiligten Geräte. Danach tauschen die Geräte die gleichen Daten aus wie bei einem Spiel im WLAN, ebenfalls unverschlüsselt.
 
@@ -76,6 +80,12 @@ Wenn du die Seite „Mods“ öffnest oder dort etwas herunterlädst, verbindet 
 ### Chat
 
 Der Chat verbindet sich erst, wenn du auf „Verbinden“ tippst. Er nutzt das öffentliche Chatnetz euIRC (irc.euirc.net). Übertragen werden die IP-Adresse, dein Kurzname, der Name und das Passwort, falls du sie eingibst, und deine Nachrichten. Andere Personen im Chat können deinen Kurznamen, den eingegebenen Namen und deine Nachrichten sehen, je nach Einstellung des Chatnetzes auch deine Internetadresse. Die Verbindung ist nicht verschlüsselt. Gib dort deinen echten Namen nur ein, wenn du das möchtest.
+
+## Spieler oder Spiele melden
+
+Ab Version 9.0.43 kannst du Spieler und Spiele melden. Die App bereitet dafür eine E-Mail an mich vor und legt den Text in die Zwischenablage. Er enthält den Grund, den Namen und die Kennung des gemeldeten Spielers, den Titel und Kommentar des Spiels, die Zeit, die Version der App mit dem Betriebssystem und die letzten Chat-Nachrichten des Spielers aus dem laufenden Spiel, höchstens acht. Die App hält die Chat-Nachrichten dafür nur im Arbeitsspeicher und verwirft sie spätestens beim nächsten Netzwerkspiel. Ich bekomme die Meldung erst, wenn du die E-Mail abschickst. Du kannst sie vorher lesen und ändern.
+
+Ich nutze Meldungen nur, um den Vorfall zu prüfen und darauf zu reagieren.
 
 ## App-Stores
 
@@ -92,11 +102,11 @@ Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. 
 ## Rechtsgrundlagen
 
 - Die Übertragungen in der App sind nötig, um die Funktion auszuführen, die du aufrufst (Art. 6 Abs. 1 Buchst. b DSGVO).
-- Antworten auf Anfragen, die Auswertung von Absturzberichten und die sichere Bereitstellung dieser Seiten beruhen auf meinem berechtigten Interesse daran, Fragen zu beantworten und App und Seiten zuverlässig anzubieten (Art. 6 Abs. 1 Buchst. f DSGVO).
+- Antworten auf Anfragen, die Bearbeitung von Meldungen, die Auswertung von Absturzberichten und die sichere Bereitstellung dieser Seiten beruhen auf meinem berechtigten Interesse daran, Fragen zu beantworten, Spieler vor Belästigung zu schützen und App und Seiten zuverlässig anzubieten (Art. 6 Abs. 1 Buchst. f DSGVO).
 
 ## Daten löschen und Einwilligungen ändern
 
-- Spieler, Mods und Protokolle löschst du in der App.
+- Spieler, Mods und Protokolle löschst du in der App. Blockierte Spieler entfernst du unter Optionen > Netzwerk aus der Liste.
 - Alle Daten, auch Spielstände und Einstellungen, löschst du auf Android, iPhone und iPad, indem du die App deinstallierst. Auf SailfishOS löschst du danach zusätzlich den Ordner `~/.local/share/org.openclonk/openclonk`.
 - Den Zugriff auf das lokale Netzwerk änderst du auf iPhone und iPad in den Einstellungen des Systems.
 - Für Daten bei league.openclonk.org, mods.openclonk.org oder euIRC wende dich bitte an deren Betreiber. Du erreichst sie über [openclonk.org](https://www.openclonk.org/) und [euirc.net](https://www.euirc.net/).

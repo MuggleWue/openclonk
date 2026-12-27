@@ -105,6 +105,9 @@ in `CMakeLists.txt` are therefore off on iOS and on everywhere else:
 - `OC_INTERNET_GAMES`: list of games on the internet, publishing own games, netpuncher
 - `OC_ONLINE_SERVICES`: league, public chat and mods
 
+Players find games through the Wi-Fi search or by entering the address of the host. League games that are
+found that way cannot be joined.
+
 The code stays the same, so `-DOC_INTERNET_GAMES=ON` brings internet games back. Change `ios/PrivacyInfo.xcprivacy`,
 App Privacy in App Store Connect and the privacy policy with it. To see the menus of the iPhone app on Linux,
 build with both options off.

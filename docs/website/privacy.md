@@ -7,7 +7,7 @@ other: /datenschutz/
 ---
 # Privacy policy for OpenClonk Mobile
 
-Last updated: 26 December 2026
+Last updated: 27 December 2026
 
 This policy applies to the app OpenClonk (OpenClonk Mobile) and to these web pages.
 
@@ -17,6 +17,7 @@ This policy applies to the app OpenClonk (OpenClonk Mobile) and to these web pag
 - There are no ads, no tracking and no analytics services. You do not need an account.
 - Your players, saved games and settings are stored on your device.
 - Data only leaves your device when you use the network features. They are listed below.
+- The app for iPhone and iPad (from version 9.0.42) only plays in the local network and sends no data to servers.
 
 ## Controller
 
@@ -49,6 +50,8 @@ When you open the network page, the app searches for games in the local network.
 This connection is not encrypted. Others in the same network can read chat messages and the password of a game. Do not use a password there that you also use elsewhere.
 
 ## Features that use the internet
+
+**These features exist on Android and SailfishOS. The app for iPhone and iPad does not have them from version 9.0.42 on.**
 
 For these features, the app connects to servers that do not belong to me. Their operators always see the IP address of your device, because no connection is possible without it. The operators decide how long they store data. I have no access to it.
 

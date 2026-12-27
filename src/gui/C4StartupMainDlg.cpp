@@ -70,7 +70,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr)
 		C4Rect(card_wdt + gap, y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_Sandbox); });
 	auto *learn_card = new C4StartupCard(StartupSymbol::Learn, LoadResStr("IDS_NAV_LEARN"), LoadResStr("IDS_NAV_LEARN_DESC"),
 		C4Rect(2 * (card_wdt + gap), y, card_wdt, cards_hgt), [this]() { OnLearnBtn(); });
-	auto *network_card = new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr("IDS_NAV_NETWORK_DESC"),
+	auto *network_card = new C4StartupCard(StartupSymbol::Network, LoadResStr("IDS_BTN_NETWORKGAME"), LoadResStr(C4ConfigNetwork::InternetGames ? "IDS_NAV_NETWORK_DESC" : "IDS_NAV_NETWORK_LOCAL_DESC"),
 		C4Rect(3 * (card_wdt + gap), y, card_wdt, cards_hgt), []() { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); });
 	pStartButton = play_card;
 	std::string widest_title;

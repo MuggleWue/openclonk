@@ -27,7 +27,9 @@ const RailEntry rail_entries[] =
 	{ C4Startup::SDID_ScenSel, StartupSymbol::Play,     "IDS_NAV_PLAY" },
 	{ C4Startup::SDID_NetJoin, StartupSymbol::Network,  "IDS_NAV_NETWORK" },
 	{ C4Startup::SDID_PlrSel,  StartupSymbol::Players,  "IDS_NAV_PLAYERS" },
+#if OC_ONLINE_SERVICES
 	{ C4Startup::SDID_Mods,    StartupSymbol::Mods,     "IDS_NAV_MODS" },
+#endif
 	{ C4Startup::SDID_Options, StartupSymbol::Settings, "IDS_NAV_SETTINGS" },
 	{ C4Startup::SDID_About,   StartupSymbol::About,    "IDS_NAV_ABOUT" },
 };

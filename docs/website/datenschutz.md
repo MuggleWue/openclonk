@@ -17,6 +17,7 @@ Diese Erklärung gilt für die App OpenClonk (OpenClonk Mobile) und für diese I
 - Es gibt keine Werbung, kein Tracking und keine Analysedienste. Ein Konto brauchst du nicht.
 - Deine Spieler, Spielstände und Einstellungen liegen auf deinem Gerät.
 - Daten verlassen dein Gerät nur, wenn du die Netzwerkfunktionen nutzt. Welche das sind, steht unten.
+- Die App für iPhone und iPad (ab Version 9.0.42) spielt nur im lokalen Netzwerk und schickt keine Daten an Server.
 
 ## Verantwortlich
 
@@ -49,6 +50,8 @@ Wenn du die Netzwerkseite öffnest, sucht die App im lokalen Netzwerk nach Spiel
 Diese Verbindung ist nicht verschlüsselt. Andere im gleichen Netzwerk können Chat-Nachrichten und das Passwort eines Spiels mitlesen. Benutze dort kein Passwort, das du auch an anderer Stelle verwendest.
 
 ## Funktionen über das Internet
+
+**Diese Funktionen gibt es auf Android und SailfishOS. Die App für iPhone und iPad hat sie ab Version 9.0.42 nicht.**
 
 Für diese Funktionen verbindet sich die App mit Servern, die nicht mir gehören. Dabei sehen die Betreiber immer die IP-Adresse deines Geräts, weil ohne sie keine Verbindung möglich ist. Wie lange sie Daten speichern, bestimmen die Betreiber. Ich habe keinen Zugriff darauf.
 

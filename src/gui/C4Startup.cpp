@@ -496,7 +496,7 @@ bool C4Startup::SetStartScreen(const char *szScreen, const char *szSubDialog)
 		eLastDlgID = SDID_NetJoin;
 	else if (SEqualNoCase(szScreen, "sandbox"))
 		eLastDlgID = SDID_Sandbox;
-	else if (SEqualNoCase(szScreen, "mods"))
+	else if (C4ConfigNetwork::OnlineServices && SEqualNoCase(szScreen, "mods"))
 		eLastDlgID = SDID_Mods;
 	else if (SEqualNoCase(szScreen, "options"))
 		eLastDlgID = SDID_Options;

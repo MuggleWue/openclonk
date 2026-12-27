@@ -1381,7 +1381,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 		pPortCfgRef = port_row(LoadResStr("IDS_NET_PORT_REFERENCE"), LoadResStr("IDS_NET_PORT_REFERENCE_DESC"), &(C4Config::Active().Network.PortRefServer), C4NetStdPortRefServer);
 		pPortCfgDsc = port_row(LoadResStr("IDS_NET_PORT_DISCOVERY"), LoadResStr("IDS_NET_PORT_DISCOVERY_DESC"), &(C4Config::Active().Network.PortDiscovery), C4NetStdPortDiscovery);
 		// alternate servers: checkbox, and the address next to it when checked
-		form.Section(LoadResStrNoAmp("IDS_CTL_SERVERS"));
+		if (C4ConfigNetwork::InternetGames || C4ConfigNetwork::OnlineServices) form.Section(LoadResStrNoAmp("IDS_CTL_SERVERS"));
 		std::string sServerText = LoadResStr("IDS_CTL_USEOTHERSERVER");
 		const char *szModServerText = LoadResStr("IDS_CTL_USEOTHERMODSDATABASESERVER");
 		const int32_t iServerTabWdt = std::max(FormCheckWidth(pUseFont, sServerText.c_str()), FormCheckWidth(pUseFont, szModServerText)) + C4GUI_FormFieldPadding;
@@ -1393,14 +1393,20 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp("IDS_D
 			form.Gap(iFieldHgt - (C4GUI_FormCheckSize + 4));
 			return rc;
 		};
-		C4Rect rcServer = server_row();
-		pLeagueServerCfg = new NetworkServerAddressConfig(rcServer, sServerText.c_str(), &(C4Config::Active().Network.UseAlternateServer), &C4Config::Active().Network.AlternateServerAddress, iServerTabWdt);
-		pLeagueServerCfg->SetToolTip(LoadResStr("IDS_NET_MASTERSRV_DESC"));
-		pNetworkPage->AddElement(pLeagueServerCfg);
-		rcServer = server_row();
-		pModDatabaseServerCfg = new NetworkModDatabaseServerAddressConfig(rcServer, szModServerText, &(C4Config::Active().Network.UseAlternateModDatabaseServer), &C4Config::Active().Network.AlternateModDatabaseServerAddress, iServerTabWdt);
-		pModDatabaseServerCfg->SetToolTip(LoadResStr("IDS_NET_USEOTHERMODSDATABASESERVER_DESC"));
-		pNetworkPage->AddElement(pModDatabaseServerCfg);
+		if (C4ConfigNetwork::InternetGames)
+		{
+			C4Rect rcServer = server_row();
+			pLeagueServerCfg = new NetworkServerAddressConfig(rcServer, sServerText.c_str(), &(C4Config::Active().Network.UseAlternateServer), &C4Config::Active().Network.AlternateServerAddress, iServerTabWdt);
+			pLeagueServerCfg->SetToolTip(LoadResStr("IDS_NET_MASTERSRV_DESC"));
+			pNetworkPage->AddElement(pLeagueServerCfg);
+		}
+		if (C4ConfigNetwork::OnlineServices)
+		{
+			C4Rect rcServer = server_row();
+			pModDatabaseServerCfg = new NetworkModDatabaseServerAddressConfig(rcServer, szModServerText, &(C4Config::Active().Network.UseAlternateModDatabaseServer), &C4Config::Active().Network.AlternateModDatabaseServerAddress, iServerTabWdt);
+			pModDatabaseServerCfg->SetToolTip(LoadResStr("IDS_NET_USEOTHERMODSDATABASESERVER_DESC"));
+			pNetworkPage->AddElement(pModDatabaseServerCfg);
+		}
 		// connection
 		form.Section(LoadResStrNoAmp("IDS_CTL_CONNECTION"));
 		pCheck = new BoolConfig(form.CheckRow(false), LoadResStr("IDS_CTL_PACKETLOGGING"), nullptr, &C4Config::Active().Network.PacketLogging, false);
@@ -1685,8 +1691,8 @@ bool C4StartupOptionsDlg::SaveConfig(bool fForce, bool fKeepOpen)
 	pPortCfgUDP->SavePort();
 	pPortCfgRef->SavePort();
 	pPortCfgDsc->SavePort();
-	pLeagueServerCfg->Save2Config();
-	pModDatabaseServerCfg->Save2Config();
+	if (pLeagueServerCfg) pLeagueServerCfg->Save2Config();
+	if (pModDatabaseServerCfg) pModDatabaseServerCfg->Save2Config();
 	pNetworkNickEdit->Save2Config();
 	// if nick is same as default by registry, don't save in config
 	// so regkey updates will change the nick as well

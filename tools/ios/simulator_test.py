@@ -127,14 +127,18 @@ class App:
         return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "(no log)"
 
 
-def list_of_games(app, config=None):
-    """Open the list of network games and return what it says about the server on the internet."""
+def open_list_of_games(app, config=None):
     app.start(*([f"--config={config}"] if config else []), "--startup=net")
     app.wait("the list of games", lambda s: s.get("state") == "Startup", 180)
     time.sleep(3)
     for label in ("Schließen", "Close"):  # What's new
         if any(e["type"] == "button" and e["label"] == label for e in app.ask("gui")["elements"]):
             app.touch_button(label)
+
+
+def list_of_games(app, config=None):
+    """Open the list of network games and return what it says about the server on the internet."""
+    open_list_of_games(app, config)
     waiting = ("Abfrage der Spielinformationen...", "Querying game infos...")
     deadline = time.monotonic() + 90
     labels = []
@@ -145,6 +149,36 @@ def list_of_games(app, config=None):
                 return text
         time.sleep(1)
     raise RuntimeError(f"The list of games got no answer; on the screen: {labels}")
+
+
+def has_internet_games(app):
+    """Whether the app was built with OC_INTERNET_GAMES."""
+    open_list_of_games(app)
+    return any(e["type"] == "button" and e["label"] in ("Internet", "Neues Spiel", "New game") for e in app.ask("gui")["elements"])
+
+
+def test_only_local_games(app):
+    """Without OC_INTERNET_GAMES, the app offers nothing from the internet, even if the settings ask for it."""
+    with tempfile.TemporaryDirectory() as folder:
+        _, certificate, key = make_certificates(folder)
+        server = SecureServer(certificate, key)
+        try:
+            user_data = app.user_data()
+            config = user_data / "local-games-test.txt"
+            config.write_text(f'[General]\nUserDataPath="{user_data}/"\n[Network]\nMasterServerSignUp=1\nLeagueServerSignUp=1\n'
+                              f'UseAlternateServer=1\nAlternateServerAddress="{server.url}"\n')
+            open_list_of_games(app, config)
+            time.sleep(20)
+            elements = app.ask("gui")["elements"]
+            buttons = [e["label"] for e in elements if e["type"] == "button"]
+            if not any(label in buttons for label in ("Neues WLAN-Spiel", "New Wi-Fi game")):
+                raise RuntimeError(f"There is no button for a Wi-Fi game, only {buttons}")
+            texts = [e["label"] for e in elements if e["label"].startswith(("Internet", "Mods", "Chat"))]
+            if texts or server.connections:
+                raise RuntimeError(f"The app offers more than Wi-Fi games: {texts}, {server.connections} connections to the server")
+            print("Only Wi-Fi games: ok", flush=True)
+        finally:
+            server.close()
 
 
 def test_encryption(device, app):
@@ -235,7 +269,10 @@ def test_device(name, device, app_path, language, screenshots, checksum, encrypt
         print("Game: ok", flush=True)
 
         if encryption:
-            test_encryption(device, app)
+            if has_internet_games(app):
+                test_encryption(device, app)
+            else:
+                test_only_local_games(app)
 
         if checksum:
             seed, length, expected = checksum.split(":")

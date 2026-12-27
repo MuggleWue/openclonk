@@ -147,7 +147,7 @@ bool C4Network2::InitHost(bool fLobby)
 	iNextClientID = C4ClientIDStart;
 	NetpuncherGameID = C4NetpuncherID();
 	// (a game in the local network does without internet services)
-	if (C4Config::Active().Network.LocalGame)
+	if (C4Config::Active().Network.LocalGame || !C4ConfigNetwork::InternetGames)
 		NetpuncherAddr.clear();
 	else
 		NetpuncherAddr = C4Config::Active().Network.PuncherAddress;
@@ -257,7 +257,7 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 	// repeat if wrong password
 	fWrongPassword = Ref.isPasswordNeeded();
 	NetpuncherGameID = Ref.getNetpuncherGameID();
-	NetpuncherAddr = Ref.getNetpuncherAddr();
+	NetpuncherAddr = C4ConfigNetwork::InternetGames ? Ref.getNetpuncherAddr() : std::string();
 	std::string Password;
 
 	// copy addresses
@@ -2097,6 +2097,7 @@ bool C4Network2::LeagueSignupEnable()
 {
 	// already running?
 	if (pLeagueClient) return true;
+	if (!C4ConfigNetwork::InternetGames) return false;
 	// Start it! (a game that was local before needs the netpuncher now)
 	NetpuncherAddr = C4Config::Active().Network.PuncherAddress;
 	if (InitLeague(nullptr) && LeagueStart(nullptr)) return true;
@@ -2147,6 +2148,13 @@ bool C4Network2::InitLeague(bool *pCancel)
 		// Not needed?
 		if (MasterServerAddress.empty())
 			return true;
+
+		// The player would need an account
+		if (!C4ConfigNetwork::OnlineServices)
+		{
+			LogFatal(LoadResStr("IDS_NET_NOJOIN_LEAGUE"));
+			return false;
+		}
 
 	}
 

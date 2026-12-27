@@ -33,7 +33,7 @@ files to install:
 <td width="50%"><img src="docs/screenshots/readme/raid.jpg" alt="Airplanes attack a village, explosions between the houses"><br>Take on missions, alone or together with others</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/readme/arena.jpg" alt="Clonks fight with swords and shields in a ruined garden"><br>Compete with friends on the same Wi-Fi or over the internet</td>
+<td width="50%"><img src="docs/screenshots/readme/arena.jpg" alt="Clonks fight with swords and shields in a ruined garden"><br>Compete with friends on the same Wi-Fi or, on Android and SailfishOS, over the internet</td>
 <td width="50%"><img src="docs/screenshots/readme/defense.jpg" alt="Windmills on floating islands under attack by rockets"><br>Defend your windmills against wave after wave</td>
 </tr>
 </table>
@@ -193,7 +193,9 @@ the game at the top of the list under Network and join it. All devices need the
 same version of OpenClonk; games of other versions are listed, but cannot be
 joined. Only the version number counts: Android, iPhone, iPad and SailfishOS can
 play together, also if their builds were made from different commits. The network
-log notes such builds. If no game is found, check that the devices are not in a
+log notes such builds. The app for iPhone and iPad plays only on the local network for
+now, without internet games, league, public chat and mods
+([why](docs/ios/README.md#only-wi-fi-games)). If no game is found, check that the devices are not in a
 guest network and that a firewall does not block UDP port 11114 (search) and the ports 11111
 to 11113 (game). The ports can be changed in Settings > Network. iPhone and iPad
 ask once whether OpenClonk may find devices on the local network; this can be

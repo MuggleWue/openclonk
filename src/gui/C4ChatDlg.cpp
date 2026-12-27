@@ -983,6 +983,7 @@ void C4ChatDlg::StopChat()
 
 bool C4ChatDlg::ToggleChat()
 {
+	if (!IsChatEnabled()) return false;
 	if (pInstance && pInstance->IsShown())
 		pInstance->Close(false);
 	else
@@ -1000,7 +1001,7 @@ bool C4ChatDlg::IsChatActive()
 
 bool C4ChatDlg::IsChatEnabled()
 {
-	return true;
+	return C4ConfigNetwork::OnlineServices;
 }
 
 C4GUI::Control *C4ChatDlg::GetDefaultControl()

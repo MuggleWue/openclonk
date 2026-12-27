@@ -64,6 +64,16 @@ if(OC_PLATFORM_ANDROID OR OC_PLATFORM_IOS OR OC_PLATFORM_SAILFISH)
 	set(OC_PLATFORM_MOBILE ON)
 endif()
 
+# Functions that need the internet. The app for iPhone and iPad does without them for now: Apple asks for
+# reporting, blocking and deleting accounts first (see "Only Wi-Fi games" in docs/ios/README.md).
+if(OC_PLATFORM_IOS)
+	set(OC_INTERNET_DEFAULT OFF)
+else()
+	set(OC_INTERNET_DEFAULT ON)
+endif()
+option(OC_INTERNET_GAMES "Find and offer games on the internet. Without it, only games in the local network." ${OC_INTERNET_DEFAULT})
+option(OC_ONLINE_SERVICES "League, public chat (IRC) and download of mods." ${OC_INTERNET_DEFAULT})
+
 # There is no game for computers. Linux and macOS are only needed to build and
 # test the apps: c4group packs the game data, the headless server runs the tests
 # and, on Linux, the client can be started for a look at the menus and the game.

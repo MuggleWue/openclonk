@@ -1793,10 +1793,12 @@ bool C4ApplicationGameTimer::Execute(int iTimeout, pollfd *)
 		lastSimAdvanced = simAdvanced;
 	}
 
-	if (C4Application::Instance().IsInGameState() && C4Game::Active().IsRunning && C4Game::Active().IsPaused())
-	{
-		simAccumulator = Duration::zero();
-	}
+	// Keep the remainder while the game is paused, too: the scheduler wakes up
+	// slightly before the tick is due (it waits for whole milliseconds, and
+	// possibly for the next picture), so dropping it here could mean that the
+	// tick never comes. A network game counts as paused while the host changes
+	// its status, and the host has to run the ticks up to the target of the
+	// change: without them, the game would hang for everybody.
 
 #ifndef USE_CONSOLE
 	// When paused or waiting for network, hold exact simulation state with no forward interpolation

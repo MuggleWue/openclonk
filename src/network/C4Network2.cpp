@@ -137,6 +137,7 @@ bool C4Network2::InitHost(bool fLobby)
 {
 	if (isEnabled()) Clear();
 	NetLog.BeginGame(true, C4Game::Active().ScenarioTitle.c_str());
+	C4Moderation::ClearMessages();
 	// initialize everything
 	Status.Set(fLobby ? GS_Lobby : GS_Go, C4Application::Instance().Control.ControlTick);
 	Status.SetCtrlMode(C4Config::Active().Network.ControlMode);
@@ -388,6 +389,7 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 {
 	// initialization
 	NetLog.BeginGame(false, FormatString("game of %s", HostCore.getName()).c_str());
+	C4Moderation::ClearMessages();
 	Status.Set(GS_Init, -1);
 	fHost = false;
 	fStatusAck = fStatusReached = true;

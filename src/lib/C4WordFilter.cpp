@@ -208,14 +208,16 @@ std::string C4WordFilter::Censor(std::string_view source)
 	for (const Word &word : words)
 	{
 		letters.push_back(GetLetters(chars, word));
-		// Digits and exclamation marks around a word do not have to be a part of it
+		// Digits and exclamation marks around a word are only hidden if they are a part of it
 		Word core = word;
 		while (chars[core.first].substitute) ++core.first;
 		while (chars[core.last].substitute) --core.last;
-		if (IsListed(letters.back())) hide(word.first, word.last);
-		else if (IsListed(GetLetters(chars, core))) hide(core.first, core.last);
-		else if (IsListed(GetLetters(chars, {word.first, core.last}))) hide(word.first, core.last);
-		else if (IsListed(GetLetters(chars, {core.first, word.last}))) hide(core.first, word.last);
+		for (const Word &part : { core, Word{word.first, core.last}, Word{core.first, word.last}, word })
+			if (IsListed(GetLetters(chars, part)))
+			{
+				hide(part.first, part.last);
+				break;
+			}
 	}
 
 	// Single letters with a gap: "f u c k"
@@ -236,15 +238,15 @@ std::string C4WordFilter::Censor(std::string_view source)
 		for (size_t i = 0; i + parts.size() <= words.size(); ++i)
 		{
 			bool found = true;
+			size_t last = words[i + parts.size() - 1].last;
+			// "kill yourself!"
+			while (chars[last].substitute) --last;
 			for (size_t j = 0; found && j < parts.size(); ++j)
 			{
-				std::string word = GetLetters(chars, words[i + j]);
-				// "kill yourself!"
-				if (j + 1 == parts.size())
-					for (size_t last = words[i + j].last; chars[last].substitute; --last) word.resize(word.size() - chars[last].letter.size());
-				found = StartsWithWord(word, parts[j], true);
+				const Word word = { words[i + j].first, j + 1 == parts.size() ? last : words[i + j].last };
+				found = StartsWithWord(GetLetters(chars, word), parts[j], true);
 			}
-			if (found) hide(words[i].first, words[i + parts.size() - 1].last);
+			if (found) hide(words[i].first, last);
 		}
 	}
 

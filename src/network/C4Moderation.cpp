@@ -106,6 +106,8 @@ const std::string &C4Moderation::GetInstallID()
 	{
 		std::random_device random;
 		for (int i = 0; i < 3; ++i) id += FormatString("%08x", static_cast<unsigned int>(random()));
+		// Phones close apps without asking
+		if (C4Config::Active().ConfigLoaded) C4Config::Active().Save();
 	}
 	return id;
 }

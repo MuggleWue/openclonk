@@ -131,6 +131,8 @@ private:
 		void OnCtxTakeOver(C4GUI::Element *pListItem, const int32_t &idPlayer);
 		void OnCtxRemove(C4GUI::Element *pListItem);
 		void OnCtxNewColor(C4GUI::Element *pListItem);
+		void OnCtxBlock(C4GUI::Element *pListItem);
+		void OnCtxReport(C4GUI::Element *pListItem);
 
 		void OnTeamComboFill(C4GUI::ComboBox_FillCB *pFiller);
 		bool OnTeamComboSelChange(C4GUI::ComboBox *pForCombo, int32_t idNewSelection);

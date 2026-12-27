@@ -527,6 +527,15 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::PlayerListItem::OnContext(C4GUI::Elemen
 				               new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxNewColor), nullptr);
 			}
 		}
+		// players of others can be blocked and reported here, too
+		const C4Client *client = C4Game::Active().Clients.getClientByID(idClient);
+		if (client && !client->isLocal() && pInfo->GetType() != C4PT_Script)
+		{
+			pMenu->AddItem(LoadResStr(client->IsBlocked() ? "IDS_BTN_UNBLOCK" : "IDS_BTN_BLOCK"), LoadResStr("IDS_BTN_BLOCK_DESC"),
+			               C4GUI::Ico_None, new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxBlock));
+			pMenu->AddItem(LoadResStr("IDS_BTN_REPORT"), LoadResStr("IDS_BTN_REPORT_DESC"),
+			               C4GUI::Ico_None, new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxReport));
+		}
 	}
 	// open it
 	return pMenu;
@@ -586,6 +595,17 @@ void C4PlayerInfoListBox::PlayerListItem::OnCtxRemove(C4GUI::Element *pListItem)
 	LocalInfoRequest.RemoveInfo(idPlayer);
 	// and request this update (host processes it directly)
 	C4Application::Instance().Network.Players.RequestPlayerInfoUpdate(LocalInfoRequest);
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *client = C4Game::Active().Clients.getClientByID(idClient))
+		C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::PlayerListItem::OnCtxNewColor(C4GUI::Element *pListItem)

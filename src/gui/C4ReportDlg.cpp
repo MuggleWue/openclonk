@@ -24,7 +24,6 @@
 #include "game/C4Game.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
-#include "gui/C4StartupRail.h"
 #include "network/C4Client.h"
 #include "network/C4Network2Reference.h"
 
@@ -256,6 +255,35 @@ C4BlockedPlayersDlg::C4BlockedPlayersDlg()
 
 /* Rules */
 
+namespace
+{
+	class RulesDlg : public C4GUI::Dialog
+	{
+	public:
+		RulesDlg() : Dialog(GetDialogWidth(), std::min<int32_t>(420, C4GUI::GetSafeRect().Hgt - 16), LoadResStr("IDS_DLG_GAMERULES"), false)
+		{
+			UpdateSize();
+			const C4Rect area = GetContainedClientRect();
+			const int32_t width = area.Wdt - 2 * Margin, height = C4GUI::MenuDesign::TouchTargetHeight(36);
+			const int32_t button_y = area.Hgt - Margin - height, button_width = (width - Gap) / 2;
+			C4Rect text_bounds(Margin, Gap, width, button_y - 2 * Gap);
+			auto *window = new C4GUI::TextWindow(text_bounds, 0, 0, 0, 100, 4096, "  ", true);
+			AddElement(window);
+			const std::string text = FormatString(LoadResStr("IDS_MSG_GAMERULES"), C4Moderation::ContactAddress);
+			for (size_t i = 0; std::optional<std::string_view> line = GetSection(text, i, '|'); ++i)
+				window->AddTextLine(std::string(*line).c_str(), &C4Application::Instance().GraphicsResource.TextFont, C4GUI_MessageFontClr, false, true);
+			window->UpdateHeight();
+			AddElement(new C4GUI::CancelButton(C4Rect(Margin, button_y, button_width, height)));
+			auto *agree = new C4GUI::OKButton(C4Rect(Margin + button_width + Gap, button_y, button_width, height));
+			agree->SetText(LoadResStr("IDS_BTN_AGREE"));
+			AddElement(agree);
+		}
+
+	protected:
+		const char *GetID() override { return "RulesDlg"; }
+	};
+}
+
 bool C4GameRules::IsAccepted()
 {
 	return !!C4Config::Active().Moderation.RulesAccepted;
@@ -264,9 +292,9 @@ bool C4GameRules::IsAccepted()
 bool C4GameRules::Ask()
 {
 	if (IsAccepted()) return true;
-	if (!C4Application::Instance().pGUI->ShowMessageModal(FormatString(LoadResStr("IDS_MSG_GAMERULES"), C4Moderation::ContactAddress).c_str(),
-	                                                     LoadResStr("IDS_DLG_GAMERULES"), C4GUI::MessageDialog::btnOKAbort, StartupSymbol::AsIcon(StartupSymbol::Group)))
-		return false;
+	if (!C4Application::Instance().pGUI->ShowModalDlg(new RulesDlg())) return false;
 	C4Config::Active().Moderation.RulesAccepted = 1;
+	// Phones close apps without asking
+	C4Config::Active().Save();
 	return true;
 }

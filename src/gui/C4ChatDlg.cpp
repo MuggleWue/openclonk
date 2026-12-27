@@ -25,6 +25,7 @@
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4MessageInput.h"
 #include "lib/C4InputValidation.h"
+#include "lib/C4WordFilter.h"
 #include "network/C4Network2IRC.h"
 
 /* C4ChatControl::ChatSheet::NickItem */
@@ -713,7 +714,8 @@ void C4ChatControl::Update()
 				dwClr = C4GUI_ErrorFontClr;
 				break;
 			}
-			pChatSheet->AddTextLine(sMsg.c_str(), dwClr);
+			// The public chat is open to everybody
+			pChatSheet->AddTextLine(C4WordFilter::Censor(sMsg).c_str(), dwClr);
 		}
 	}
 	// OK; all messages processed. Delete overflow messages.

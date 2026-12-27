@@ -178,8 +178,13 @@ public:
 	int32_t PacketLogging;
 	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
 public:
-	bool IsInternetGame() const { return MasterServerSignUp && !LocalGame; }
-	bool IsLeagueGame() const { return LeagueServerSignUp && !LocalGame; }
+	// What this app offers at all; without them the settings stay, but have no effect (CMakeLists.txt)
+	static constexpr bool InternetGames = OC_INTERNET_GAMES;
+	static constexpr bool OnlineServices = OC_ONLINE_SERVICES; // league, public chat and mods
+
+	bool IsInternetSearch() const { return InternetGames && MasterServerSignUp; }
+	bool IsInternetGame() const { return InternetGames && MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return InternetGames && OnlineServices && LeagueServerSignUp && !LocalGame; }
 	void CompileFunc(StdCompiler *compiler);
 	const char *GetLeagueServerAddress();
 	const char *GetModDatabaseServerAddress();

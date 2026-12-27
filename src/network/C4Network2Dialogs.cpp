@@ -590,7 +590,9 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 {
 	SetBounds(rcBounds);
 	// calculate button size from area
-	int32_t iButtonCount = fNetwork ? fHost ? 5 : 2 : 1;
+	const bool fInternetButton = fNetwork && fHost && C4ConfigNetwork::InternetGames;
+	const bool fLeagueButton = fNetwork && C4ConfigNetwork::InternetGames && C4ConfigNetwork::OnlineServices;
+	int32_t iButtonCount = 1 + fInternetButton + fLeagueButton + (fNetwork && fHost ? 2 : 0);
 	int32_t iIconSize = std::min<int32_t>(C4GUI_IconExHgt, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt/(rcBounds.Wdt >= 400 ? 64 : 128);
 	if ((iIconSize+iIconSpacing*2)*iButtonCount > rcBounds.Wdt)
 	{
@@ -628,7 +630,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 		return rcCompactNext;
 	};
 	// add buttons
-	if (fNetwork && fHost)
+	if (fInternetButton)
 	{
 		bool fIsInternet = C4Config::Active().Network.IsInternetGame(), fIsDisabled = false;
 		// league currently implies master server signup, and can thus not be turned off
@@ -644,7 +646,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 	else btnInternet = nullptr;
 	bool fIsLeague = false;
 	// League button
-	if (fNetwork)
+	if (fLeagueButton)
 	{
 		C4GUI::Icons eLeagueIcon;
 		fIsLeague = fLobby ? C4Game::Active().Parameters.isLeague() : C4Config::Active().Network.IsLeagueGame();
@@ -678,7 +680,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 
 void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 {
-	if (!fNetwork || !fHost) return;
+	if (!fNetwork || !fHost || !btnInternet) return;
 	auto &config = C4Config::Active().Network;
 	bool fCheck = !config.IsInternetGame();
 	// turning on the internet for a local game leaves the league off

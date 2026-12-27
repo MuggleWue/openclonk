@@ -681,7 +681,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	const int32_t iCompactButtonAreaH = fCompactLandscape ? iButtonHeight+12 : 2*iButtonHeight+8;
 	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(fCompact ? iCompactButtonAreaH : caMain.GetHeight()/7),0,0);
 	C4Rect rcBottomArea;
-	const int32_t iBottomButtons = 4;
+	const int32_t iBottomButtons = C4ConfigNetwork::InternetGames ? 4 : 3;
 	if (fCompact)
 	{
 		rcBottomArea = caButtonArea.GetAll();
@@ -700,11 +700,12 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	if (fCompactLandscape)
 	{
 		// next to the title
-		const int32_t iTools = C4ChatDlg::IsChatEnabled() ? 4 : 2;
+		const int32_t iConfigTools = C4ConfigNetwork::InternetGames ? 2 : 1;
+		const int32_t iTools = iConfigTools + (C4ChatDlg::IsChatEnabled() ? 2 : 0);
 		const int32_t iTitleHgt = GetMarginTop()-SafeInsets.Top;
 		iIconSize = iTitleHgt-8;
 		iToolWdt = std::min<int32_t>(116, (rcClient.Wdt-260)/iTools-8);
-		const int32_t iConfigW = 2*(iToolWdt+8);
+		const int32_t iConfigW = iConfigTools*(iToolWdt+8);
 		rcConfigArea = C4Rect(rcClient.Wdt-iConfigW, 4-iTitleHgt, iConfigW, iIconSize);
 		rcLeftArea = C4Rect(rcClient.Wdt-iTools*(iToolWdt+8), rcConfigArea.y, iTools*(iToolWdt+8)-iConfigW, iIconSize);
 	}
@@ -848,10 +849,14 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	}
 
 	// config area
-	btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnInternet);
-	btnInternet->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHINTERNETGAME"));
-	if (fToolCaptions) btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
-	AddElement(btnInternet);
+	if (C4ConfigNetwork::InternetGames)
+	{
+		btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnInternet);
+		btnInternet->SetToolTip(LoadResStr("IDS_DLGTIP_SEARCHINTERNETGAME"));
+		if (fToolCaptions) btnInternet->SetText(LoadResStr("IDS_CTL_INETSERVER"));
+		AddElement(btnInternet);
+	}
+	else btnInternet = nullptr;
 	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4Game::Active().Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, configButtonRect(), '\0', &C4StartupNetDlg::OnBtnRecord);
 	btnRecord->SetToolTip(LoadResStr("IDS_DLGTIP_RECORD"));
 	if (fToolCaptions) btnRecord->SetText(LoadResStr("IDS_CTL_RECORD"));
@@ -860,11 +865,14 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr("IDS_DLG_NETSTART")
 	// button area
 	C4GUI::CallbackButton<C4StartupNetDlg> *btn;
 	AddElement(btnRefresh = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_BTN_RELOAD"), bottomButtonRect(), &C4StartupNetDlg::OnRefreshBtn));
-	btnRefresh->SetToolTip(LoadResStr("IDS_NET_RELOAD_DESC"));
+	btnRefresh->SetToolTip(LoadResStr(C4ConfigNetwork::InternetGames ? "IDS_NET_RELOAD_DESC" : "IDS_NET_RELOAD_LOCAL_DESC"));
 	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_JOINGAME_BTN"), bottomButtonRect(), &C4StartupNetDlg::OnJoinGameBtn));
 	btnJoin->SetToolTip(LoadResStr("IDS_NET_JOINGAME_DESC"));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateGameBtn));
-	btn->SetToolTip(LoadResStr("IDS_NET_NEWGAME_DESC"));
+	if (C4ConfigNetwork::InternetGames)
+	{
+		AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateGameBtn));
+		btn->SetToolTip(LoadResStr("IDS_NET_NEWGAME_DESC"));
+	}
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr("IDS_NET_NEWLOCALGAME"), bottomButtonRect(), &C4StartupNetDlg::OnCreateLocalGameBtn));
 	btn->SetToolTip(LoadResStr("IDS_NET_NEWLOCALGAME_DESC"));
 
@@ -1008,10 +1016,10 @@ void C4StartupNetDlg::UpdateLocalNetwork()
 void C4StartupNetDlg::UpdateMasterserver()
 {
 	// update button icon to current state
-	btnInternet->SetIcon(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
+	if (btnInternet) btnInternet->SetIcon(C4Config::Active().Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
 	// creates masterserver object if masterserver is enabled; destroy otherwise
-	if (!C4Config::Active().Network.MasterServerSignUp == !pMasterserverClient) return;
-	if (!C4Config::Active().Network.MasterServerSignUp)
+	if (!C4Config::Active().Network.IsInternetSearch() == !pMasterserverClient) return;
+	if (!C4Config::Active().Network.IsInternetSearch())
 	{
 		delete pMasterserverClient;
 		pMasterserverClient = nullptr;
@@ -1120,7 +1128,7 @@ void C4StartupNetDlg::UpdateDlgMode()
 {
 	DlgMode eMode = GetDlgMode();
 	// buttons for game joining only visible in game list mode
-	btnInternet->SetVisibility(eMode == SNDM_GameList);
+	if (btnInternet) btnInternet->SetVisibility(eMode == SNDM_GameList);
 	btnRecord->SetVisibility(eMode == SNDM_GameList);
 	btnJoin->SetVisibility(eMode == SNDM_GameList);
 	btnRefresh->SetVisibility(eMode == SNDM_GameList);
@@ -1238,6 +1246,12 @@ bool C4StartupNetDlg::DoOK()
 			  C4GUI::Ico_Error);
 			return true;
 		}
+		// the player would need an account
+		if (!C4ConfigNetwork::OnlineServices && pRef->Parameters.isLeague())
+		{
+			C4Application::Instance().pGUI->ShowMessageModal(LoadResStr("IDS_NET_NOJOIN_LEAGUE"), strNoJoin.c_str(), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
+			return true;
+		}
 		if (pRef->getGameStatus().isPastLobby())
 		{
 			// no runtime join
@@ -1327,7 +1341,7 @@ void C4StartupNetDlg::DoRefresh()
 
 void C4StartupNetDlg::CreateGame(bool fLocal)
 {
-	C4Config::Active().Network.LocalGame = fLocal;
+	C4Config::Active().Network.LocalGame = fLocal || !C4ConfigNetwork::InternetGames;
 	C4Startup::Get()->SwitchDialog(C4Startup::SDID_ScenSelNetwork);
 }
 

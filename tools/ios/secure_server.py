@@ -38,6 +38,7 @@ class SecureServer:
 
     def __init__(self, certificate, key):
         self.requests = []  # (path, headers) of each
+        self.connections = 0  # also refused ones
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(handler):
@@ -52,6 +53,10 @@ class SecureServer:
 
         class Server(http.server.ThreadingHTTPServer):
             daemon_threads = True
+
+            def process_request(server, request, client_address):
+                self.connections += 1
+                super().process_request(request, client_address)
 
             def handle_error(server, request, client_address):
                 pass  # (refused certificates end up here)

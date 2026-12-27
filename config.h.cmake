@@ -53,6 +53,10 @@
 /* compile with debug options */
 #cmakedefine _DEBUG 1
 
+/* Functions that need the internet, see CMakeLists.txt */
+#cmakedefine01 OC_INTERNET_GAMES
+#cmakedefine01 OC_ONLINE_SERVICES
+
 #ifndef USE_CONSOLE
 #cmakedefine OC_PLATFORM_ANDROID 1
 #cmakedefine OC_PLATFORM_IOS 1

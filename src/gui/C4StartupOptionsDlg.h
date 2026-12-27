@@ -284,7 +284,7 @@ private:
 		void Save2Config(); // controls to config
 
 		static bool GetControlSize(int *piWdt, int *piHgt, int *piTabPos, const char *szForText);
-	} *pLeagueServerCfg;
+	} *pLeagueServerCfg{nullptr};
 
 	class NetworkModDatabaseServerAddressConfig : public NetworkServerAddressConfig
 	{
@@ -292,7 +292,7 @@ private:
 		NetworkModDatabaseServerAddressConfig(const C4Rect &rcBounds, const char *szName, int32_t *piConfigEnableValue, std::string *szConfigAddressValue, int iTabWidth); // ctor
 	private:
 		virtual void OnEnabledCheckChange(C4GUI::Element *pCheckBox) override; // callback when checkbox is ticked
-	} *pModDatabaseServerCfg;
+	} *pModDatabaseServerCfg{nullptr};
 };
 
 

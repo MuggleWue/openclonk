@@ -21,7 +21,7 @@ Diese Erklärung gilt für die App OpenClonk (OpenClonk Mobile) und für diese I
 
 ## Verantwortlich
 
-{% include contact.html %}
+{% include contact.html address=true %}
 
 ## Daten auf deinem Gerät
 

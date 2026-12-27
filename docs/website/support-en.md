@@ -60,8 +60,10 @@ No. There are no ads and no in-app purchases. The [source code](https://github.c
 
 ## Imprint
 
+Information according to § 5 DDG (German Digital Services Act)
+
 Provider of the app and of these pages:
 
-{% include contact.html %}
+{% include contact.html address=true %}
 
 The app and these pages are offered privately, free of charge and without commercial interest.

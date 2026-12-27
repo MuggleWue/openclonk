@@ -60,8 +60,10 @@ Nein. Es gibt keine Werbung und keine Käufe in der App. Der [Quellcode](https:/
 
 ## Impressum
 
+Angaben gemäß § 5 DDG
+
 Anbieter der App und dieser Seiten:
 
-{% include contact.html %}
+{% include contact.html address=true %}
 
 Die App und diese Seiten werden privat, kostenlos und ohne wirtschaftliches Interesse angeboten.

@@ -1,4 +1,6 @@
 <p class="contact">
 {{ site.contact.name | escape }}<br>
-{% if page.lang == "de" %}E-Mail{% else %}Email{% endif %}: <a href="mailto:{{ site.contact.email }}">{{ site.contact.email }}</a>
+{% if include.address %}{% for line in site.contact.address %}{{ line | escape }}<br>
+{% endfor %}{% if page.lang != "de" %}Germany<br>
+{% endif %}{% endif %}{% if page.lang == "de" %}E-Mail{% else %}Email{% endif %}: <a href="mailto:{{ site.contact.email }}">{{ site.contact.email }}</a>
 </p>

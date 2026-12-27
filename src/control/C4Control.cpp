@@ -1542,6 +1542,10 @@ void C4ControlMessage::Execute() const
 	// security
 	if (pPlr && pPlr->AtClient != iByClient) return;
 	// do not record message as control, because it is not synced!
+	// Ignored participants stay silent in the running game, too. The lobby and the sounds check it themselves.
+	const C4Client *sender = C4Game::Active().Clients.getClientByID(iByClient);
+	const bool is_text = eType == C4CMT_Normal || eType == C4CMT_Me || eType == C4CMT_Say || eType == C4CMT_Team || eType == C4CMT_Private;
+	if (is_text && sender && sender->IsIgnored() && !C4Application::Instance().Network.GetLobby()) return;
 	// get lobby to forward to
 	C4GameLobby::MainDlg *pLobby = C4Application::Instance().Network.GetLobby();
 	C4LogOnScreen on_screen;

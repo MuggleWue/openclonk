@@ -7,7 +7,7 @@ other: /datenschutz/
 ---
 # Privacy policy for OpenClonk Mobile
 
-Last updated: 26 December 2026
+Last updated: 27 December 2026
 
 This policy applies to the app OpenClonk (OpenClonk Mobile) and to these web pages.
 
@@ -17,6 +17,7 @@ This policy applies to the app OpenClonk (OpenClonk Mobile) and to these web pag
 - There are no ads, no tracking and no analytics services. You do not need an account.
 - Your players, saved games and settings are stored on your device.
 - Data only leaves your device when you use the network features. They are listed below.
+- The app for iPhone and iPad (from version 9.0.42) only plays in the local network and sends no data to servers.
 
 ## Controller
 
@@ -30,9 +31,10 @@ The app stores on your device:
 - saved games, recordings, settings and downloaded mods
 - the nickname, name and channel you enter in the chat, and the last password used for a network game
 - your league account and a login token, if you take part in the league and save the login
+- a random identifier made of digits and letters that the app gives itself, and the list of players you have blocked (identifier and name)
 - logs for finding errors. The log of network games contains player names and network addresses, but no chat messages. The general log may also contain player names and network addresses.
 
-The logs stay on the device until you save them and pass them on yourself. You can delete them under Options > Log.
+The logs stay on the device until you save them and pass them on yourself. You can delete them under Settings > Log.
 
 If you choose a player picture from your photos, the app only receives that one picture.
 
@@ -45,10 +47,15 @@ When you open the network page, the app searches for games in the local network.
 - the network addresses and the nickname (without a nickname, the name of your player)
 - your player with its name, color, progress and picture
 - game moves and chat messages
+- the random identifier of the app (from version 9.0.43)
+
+The app uses the identifier to recognize blocked players, even if they change their name. It contains no information about you or your device.
 
 This connection is not encrypted. Others in the same network can read chat messages and the password of a game. Do not use a password there that you also use elsewhere.
 
 ## Features that use the internet
+
+**These features exist on Android and SailfishOS. The app for iPhone and iPad does not have them from version 9.0.42 on.**
 
 For these features, the app connects to servers that do not belong to me. Their operators always see the IP address of your device, because no connection is possible without it. The operators decide how long they store data. I have no access to it.
 
@@ -58,7 +65,7 @@ If the "Internet" button on the network page is on, the app loads the list of ga
 
 ### Your own games on the internet
 
-If you start a game while the "Internet" button is on, the game is published in this list. Others then see the title and state of the game, your comment, the names and colors of the players, the nicknames and the network addresses of your device. A Wi-Fi game is not published there.
+If you start a game while the "Internet" button is on, the game is published in this list. Others then see the title and state of the game, your comment, the names and colors of the players, the nicknames, the random identifiers of the apps and the network addresses of your device. A Wi-Fi game is not published there.
 
 The server netpuncher.openclonk.org helps devices to find each other over the internet. It receives the IP addresses of the devices involved. After that, the devices exchange the same data as in a Wi-Fi game, also without encryption.
 
@@ -73,6 +80,12 @@ When you open the "Mods" page or download something there, the app connects to m
 ### Chat
 
 The chat only connects when you tap "Connect". It uses the public chat network euIRC (irc.euirc.net). The IP address, your nickname, the name and the password, if you enter them, and your messages are transmitted. Other people in the chat can see your nickname, the name you entered and your messages and, depending on the settings of the chat network, also your internet address. The connection is not encrypted. Only enter your real name there if you want to.
+
+## Reporting players or games
+
+From version 9.0.43 on, you can report players and games. The app prepares an email to me and puts the text on the clipboard. It contains the reason, the name and identifier of the reported player, the title and comment of the game, the time, the version of the app with the operating system and the last chat messages of the player in the current game, eight at most. For this, the app keeps the chat messages in memory only and discards them at the next network game at the latest. I receive the report only when you send the email. You can read and change it before.
+
+I use reports only to look into the incident and to respond to it.
 
 ## App stores
 
@@ -89,11 +102,11 @@ These pages are hosted on GitHub Pages, a service of GitHub, Inc. in the USA. Gi
 ## Legal bases
 
 - The transmissions in the app are necessary to carry out the feature you use (Art. 6(1)(b) GDPR).
-- Answering requests, evaluating crash reports and providing these pages securely are based on my legitimate interest in answering questions and offering the app and the pages reliably (Art. 6(1)(f) GDPR).
+- Answering requests, handling reports, evaluating crash reports and providing these pages securely are based on my legitimate interest in answering questions, protecting players from harassment and offering the app and the pages reliably (Art. 6(1)(f) GDPR).
 
 ## Deleting data and changing consent
 
-- You can delete players, mods and logs in the app.
+- You can delete players, mods and logs in the app. You can remove blocked players from the list under Settings > Network.
 - To delete all data, including saved games and settings, uninstall the app on Android, iPhone and iPad. On SailfishOS, also delete the folder `~/.local/share/org.openclonk/openclonk` afterwards.
 - On iPhone and iPad, you can change the access to the local network in the settings of the system.
 - For data at league.openclonk.org, mods.openclonk.org or euIRC, please contact their operators. You can reach them through [openclonk.org](https://www.openclonk.org/) and [euirc.net](https://www.euirc.net/).

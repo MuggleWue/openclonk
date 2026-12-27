@@ -41,6 +41,7 @@ protected:
 	void UserClose(bool fOK) override   // callback when the user tried to close the dialog (e.g., by pressing Enter in an edit) - just ignore this and save config instead
 	{ if (fOK) SaveConfig(false, true); }
 
+	void OnBlockedPlayersBtn(C4GUI::Control *btn);
 	void OnTouchPracticeBtn(C4GUI::Control *btn);
 
 	bool SaveConfig(bool fForce, bool fKeepOpen); // save any config fields that are not stored directly; return whether all values are OK
@@ -284,7 +285,7 @@ private:
 		void Save2Config(); // controls to config
 
 		static bool GetControlSize(int *piWdt, int *piHgt, int *piTabPos, const char *szForText);
-	} *pLeagueServerCfg;
+	} *pLeagueServerCfg{nullptr};
 
 	class NetworkModDatabaseServerAddressConfig : public NetworkServerAddressConfig
 	{
@@ -292,7 +293,7 @@ private:
 		NetworkModDatabaseServerAddressConfig(const C4Rect &rcBounds, const char *szName, int32_t *piConfigEnableValue, std::string *szConfigAddressValue, int iTabWidth); // ctor
 	private:
 		virtual void OnEnabledCheckChange(C4GUI::Element *pCheckBox) override; // callback when checkbox is ticked
-	} *pModDatabaseServerCfg;
+	} *pModDatabaseServerCfg{nullptr};
 };
 
 

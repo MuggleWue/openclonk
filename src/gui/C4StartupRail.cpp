@@ -27,7 +27,9 @@ const RailEntry rail_entries[] =
 	{ C4Startup::SDID_ScenSel, StartupSymbol::Play,     "IDS_NAV_PLAY" },
 	{ C4Startup::SDID_NetJoin, StartupSymbol::Network,  "IDS_NAV_NETWORK" },
 	{ C4Startup::SDID_PlrSel,  StartupSymbol::Players,  "IDS_NAV_PLAYERS" },
+#if OC_ONLINE_SERVICES
 	{ C4Startup::SDID_Mods,    StartupSymbol::Mods,     "IDS_NAV_MODS" },
+#endif
 	{ C4Startup::SDID_Options, StartupSymbol::Settings, "IDS_NAV_SETTINGS" },
 	{ C4Startup::SDID_About,   StartupSymbol::About,    "IDS_NAV_ABOUT" },
 };
@@ -374,6 +376,10 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		[[fallthrough]];
 	case Minus:
 		line(0.14f, 0.5f, 0.86f, 0.5f);
+		break;
+	case Block:
+		arc(0.5f, 0.5f, 0.4f, 0, 2 * pi);
+		line(0.22f, 0.22f, 0.78f, 0.78f);
 		break;
 	case Rotate:
 		// clockwise, open at the upper right

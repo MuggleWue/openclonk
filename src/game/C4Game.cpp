@@ -67,6 +67,7 @@
 #include "lib/C4Random.h"
 #include "lib/C4Stat.h"
 #include "lib/StdMesh.h"
+#include "network/C4Moderation.h"
 #include "network/C4League.h"
 #include "network/C4Network2Dialogs.h"
 #include "network/C4Network2Reference.h"
@@ -340,6 +341,8 @@ bool C4Game::OpenScenario()
 	{
 		ScenarioTitle = C4S.Head.Title;
 	}
+	// the host may have written it
+	ScenarioTitle = C4Moderation::GameName(ScenarioTitle);
 
 	// String tables
 	C4Application::Instance().Languages.LoadComponentHost(&ScenarioLangStringTable, ScenarioFile, C4CFN_ScriptStringTbl, C4Config::Active().General.LanguageEx.c_str());

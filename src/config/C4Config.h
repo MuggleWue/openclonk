@@ -178,8 +178,13 @@ public:
 	int32_t PacketLogging;
 	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
 public:
-	bool IsInternetGame() const { return MasterServerSignUp && !LocalGame; }
-	bool IsLeagueGame() const { return LeagueServerSignUp && !LocalGame; }
+	// What this app offers at all; without them the settings stay, but have no effect (CMakeLists.txt)
+	static constexpr bool InternetGames = OC_INTERNET_GAMES;
+	static constexpr bool OnlineServices = OC_ONLINE_SERVICES; // league, public chat and mods
+
+	bool IsInternetSearch() const { return InternetGames && MasterServerSignUp; }
+	bool IsInternetGame() const { return InternetGames && MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return InternetGames && OnlineServices && LeagueServerSignUp && !LocalGame; }
 	void CompileFunc(StdCompiler *compiler);
 	const char *GetLeagueServerAddress();
 	const char *GetModDatabaseServerAddress();
@@ -258,6 +263,16 @@ public:
 	void CompileFunc(StdCompiler *compiler);
 };
 
+// Protection from strangers in network games, see C4Moderation
+class C4ConfigModeration
+{
+public:
+	std::string InstallID;    // random number by which others can block this device
+	std::string Blocked;      // players whom this player does not want to meet any more
+	int32_t RulesAccepted{0}; // the rules for games with strangers
+	void CompileFunc(StdCompiler *compiler);
+};
+
 class C4Config
 {
 public:
@@ -275,6 +290,7 @@ public:
 	C4ConfigControls  Controls;
 	C4ConfigStartup   Startup;
 	C4ConfigSecurity  Security;
+	C4ConfigModeration Moderation;
 	bool ConfigLoaded; // true if config has been successfully loaded
 	std::string ConfigFilename; // set for configs loaded from a nondefault config file
 public:

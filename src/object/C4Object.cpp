@@ -33,6 +33,7 @@
 #include "landscape/C4Particles.h"
 #include "landscape/C4SolidMask.h"
 #include "landscape/fow/C4FoW.h"
+#include "network/C4Moderation.h"
 #include "object/C4Command.h"
 #include "object/C4Def.h"
 #include "object/C4DefList.h"
@@ -787,8 +788,9 @@ std::string C4Object::GetDataString()
 
 void C4Object::SetName(const char * NewName)
 {
-	if (!NewName && Info)
-		C4PropList::SetName(Info->Name.c_str());
+	if (Info && (!NewName || Info->Name == NewName))
+		// other players see the names of the crew, too
+		C4PropList::SetName(C4Moderation::GameName(Info->Name).c_str());
 	else
 		C4PropList::SetName(NewName);
 }

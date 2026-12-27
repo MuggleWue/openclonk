@@ -152,13 +152,13 @@ private:
 	C4GUI::Tabular *pMainTabular;   // main tabular control: Contains game selection list and chat control
 	C4GUI::ListBox *pGameSelList;        // game selection listbox
 	std::unique_ptr<C4KeyBinding> pKeyRefresh, pKeyBack, pKeyForward;
-	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList , *btnChat; // left side buttons
-	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
-	C4GUI::Button *btnJoin, *btnRefresh;
+	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList{nullptr}, *btnChat{nullptr}; // left side buttons, only with the chat
+	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet{nullptr}, *btnRecord{nullptr}; // right side buttons
+	C4GUI::Button *btnJoin, *btnRefresh, *btnReport;
 	C4StartupNetListEntry *pLocalNetwork{nullptr}; // state of the search in the local network
 	C4GUI::Edit *pJoinAddressEdt;
 	C4GUI::Edit *pSearchFieldEdt;
-	class C4ChatControl *pChatCtrl;
+	class C4ChatControl *pChatCtrl{nullptr}; // only with the chat
 	C4GUI::WoodenLabel *pChatTitleLabel{nullptr};
 	C4StartupNetListEntry *pMasterserverClient{nullptr}; // set if masterserver query is enabled: Checks clonk.de for new games
 	bool fIsCollapsed{false}; // set if the number of games in the list requires them to be displayed in a condensed format
@@ -189,6 +189,7 @@ protected:
 	void OnCreateGameBtn(C4GUI::Control *btn) { CreateGame(false); }
 	void OnCreateLocalGameBtn(C4GUI::Control *btn) { CreateGame(true); }
 	void OnJoinGameBtn(C4GUI::Control *btn) { DoOK(); }
+	void OnReportGameBtn(C4GUI::Control *btn);
 	void OnSelChange(class C4GUI::Element *pEl) { UpdateSelection(true); }
 	void OnSelDblClick(class C4GUI::Element *pEl) { DoOK(); }
 	void OnBtnGameList(C4GUI::Control *btn);

@@ -28,6 +28,7 @@
 #include "c4group/C4Components.h"
 #include "control/C4GameControl.h"
 #include "game/C4FullScreen.h"
+#include "network/C4Moderation.h"
 #include "player/C4Player.h"
 #include "player/C4PlayerList.h"
 
@@ -83,7 +84,7 @@ bool C4PlayerInfo::LoadFromLocalFile(const char *szFilename)
 	if (!C4P.Load(Grp)) return false;
 	// set values
 	eType = C4PT_User;
-	sName = C4P.PrefName.c_str();
+	sName.CopyValidated(C4Moderation::GameName(C4P.PrefName));
 	this->szFilename = szFilename;
 	dwColor = dwOriginalColor = 0xff000000 | (C4P.PrefColorDw & 0xffffff); // ignore alpha
 	dwAlternateColor = 0xff000000 | (C4P.PrefColor2Dw & 0xffffff); // ignore alpha
@@ -177,6 +178,11 @@ void C4PlayerInfo::CompileFunc(StdCompiler *pComp)
 	// Names
 	pComp->Value(mkNamingAdapt(sName, "Name", ""));
 	pComp->Value(mkNamingAdapt(sForcedName, "ForcedName", ""));
+	if (pComp->isDeserializer())
+	{
+		sName.CopyValidated(C4Moderation::GameName(sName));
+		sForcedName.CopyValidated(C4Moderation::GameName(sForcedName));
+	}
 	pComp->Value(mkNamingAdapt(szFilename, "Filename", ""));
 
 	// Flags

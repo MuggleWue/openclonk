@@ -27,8 +27,11 @@
 #include "graphics/C4Draw.h"
 #include "graphics/C4GraphicsResource.h"
 #include "gui/C4GameOptions.h"
+#include "gui/C4ReportDlg.h"
 #include "gui/C4Startup.h"
+#include "gui/C4StartupRail.h"
 #include "lib/StdColors.h"
+#include "network/C4Moderation.h"
 #include "network/C4Network2.h"
 #include "network/C4Network2Stats.h"
 #include "player/C4PlayerList.h"
@@ -124,6 +127,9 @@ C4Network2ClientListBox::ClientListItem::ClientListItem(class C4Network2ClientLi
 	// get size
 	int iIconSize = C4Application::Instance().GraphicsResource.TextFont.GetLineHeight();
 	if (pForDlg->IsStartup()) iIconSize *= 2;
+	// The buttons at the right have to be large enough for a finger
+	else if (C4GUI::MenuDesign::IsTouch()) iIconSize = std::max(iIconSize, 36);
+	const int iButtonSize = std::max(iIconSize, 16);
 	int iWidth = pForDlg->GetItemWidth();
 	int iVerticalIndent = 2;
 	SetBounds(C4Rect(0, 0, iWidth, iIconSize+2*iVerticalIndent));
@@ -143,24 +149,33 @@ C4Network2ClientListBox::ClientListItem::ClientListItem(class C4Network2ClientLi
 	{
 		sNameLabel = "???";
 	}
-	pName = new C4GUI::Label(sNameLabel.c_str(), iIconSize + IconLabelSpacing,iVerticalIndent, ALeft);
-	int iPingRightPos = GetBounds().Wdt - IconLabelSpacing;
-	if (C4Application::Instance().Network.isHost()) iPingRightPos -= 48;
+	const int iTextY = iVerticalIndent + std::max(0, (iIconSize - C4Application::Instance().GraphicsResource.TextFont.GetLineHeight()) / 2);
+	pName = new C4GUI::Label(sNameLabel.c_str(), iIconSize + IconLabelSpacing, iTextY, ALeft);
+	// activate, kick, block, report; the last two for everybody but oneself
+	const int iHostButtons = C4Application::Instance().Network.isHost() ? 2 : 0;
+	const int iPingRightPos = GetBounds().Wdt - IconLabelSpacing - (iHostButtons + 2) * (iButtonSize + 2);
+	if (pClient && !pClient->isLocal() && !pForDlg->IsStartup())
+	{
+		pReportBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(StartupSymbol::AsIcon(StartupSymbol::Warning), GetToprightCornerRect(iButtonSize,iButtonSize,2,1,iHostButtons), 0, this, &ClientListItem::OnButtonReport);
+		pReportBtn->SetToolTip(LoadResStr("IDS_BTN_REPORT_DESC"));
+		pBlockBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(StartupSymbol::AsIcon(StartupSymbol::Block), GetToprightCornerRect(iButtonSize,iButtonSize,2,1,iHostButtons+1), 0, this, &ClientListItem::OnButtonBlock);
+		pBlockBtn->SetToolTip(LoadResStr("IDS_BTN_BLOCK_DESC"));
+	}
 	if (C4Application::Instance().Network.isHost() && pClient && !pClient->isHost())
 	{
 		// activate/deactivate and kick btns for clients at host
 		if (!pForDlg->IsStartup())
 		{
-			pActivateBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(C4GUI::Ico_Active, GetToprightCornerRect(std::max(iIconSize, 16),std::max(iIconSize, 16),2,1,1), 0, this, &ClientListItem::OnButtonActivate);
+			pActivateBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(C4GUI::Ico_Active, GetToprightCornerRect(iButtonSize,iButtonSize,2,1,1), 0, this, &ClientListItem::OnButtonActivate);
 			fShownActive = true;
 		}
-		pKickBtn = new  C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(C4GUI::Ico_Kick, GetToprightCornerRect(std::max(iIconSize, 16),std::max(iIconSize, 16),2,1,0), 0, this, &ClientListItem::OnButtonKick);
+		pKickBtn = new  C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>(C4GUI::Ico_Kick, GetToprightCornerRect(iButtonSize,iButtonSize,2,1,0), 0, this, &ClientListItem::OnButtonKick);
 		pKickBtn->SetToolTip(LoadResStrNoAmp("IDS_NET_KICKCLIENT"));
 	}
 	if (!pForDlg->IsStartup()) if (pClient && !pClient->isLocal())
 		{
 			// wait time
-			pPing = new C4GUI::Label("???", iPingRightPos, iVerticalIndent, ARight);
+			pPing = new C4GUI::Label("???", iPingRightPos, iTextY, ARight);
 			pPing->SetToolTip(LoadResStr("IDS_DESC_CONTROLWAITTIME"));
 		}
 	// add components
@@ -168,6 +183,8 @@ C4Network2ClientListBox::ClientListItem::ClientListItem(class C4Network2ClientLi
 	if (pPing) AddElement(pPing);
 	if (pActivateBtn) AddElement(pActivateBtn);
 	if (pKickBtn) AddElement(pKickBtn);
+	if (pBlockBtn) AddElement(pBlockBtn);
+	if (pReportBtn) AddElement(pReportBtn);
 	// add to listbox (will eventually get moved)
 	pForDlg->AddElement(this);
 	// first-time update
@@ -188,6 +205,7 @@ void C4Network2ClientListBox::ClientListItem::Update()
 	}
 	// update activation status
 	const C4Client *pClient = GetClient(); if (!pClient) return;
+	if (pBlockBtn) pBlockBtn->SetHighlight(pClient->IsBlocked());
 	bool fIsActive = pClient->isActivated();
 	if (fIsActive != fShownActive)
 	{
@@ -298,6 +316,17 @@ void C4Network2ClientListBox::ClientListItem::OnButtonKick(C4GUI::Control *pButt
 		C4Application::Instance().Network.Vote(VT_Kick, true, iClientID);
 	else
 		C4Game::Active().Clients.CtrlRemove(GetClient(), LoadResStr(pForDlg->IsStartup() ? "IDS_MSG_KICKFROMSTARTUPDLG" : "IDS_MSG_KICKFROMCLIENTLIST"));
+}
+
+void C4Network2ClientListBox::ClientListItem::OnButtonBlock(C4GUI::Control *pButton)
+{
+	if (const C4Client *client = GetClient()) C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+	Update();
+}
+
+void C4Network2ClientListBox::ClientListItem::OnButtonReport(C4GUI::Control *pButton)
+{
+	C4ReportDlg::ShowForClient(iClientID);
 }
 
 void C4Network2ClientListBox::ClientListItem::SetSoundIcon()
@@ -501,7 +530,11 @@ void C4Network2ClientListBox::SetClientSoundIcon(int32_t client_id)
 C4Network2ClientListDlg *C4Network2ClientListDlg::pInstance = nullptr;
 
 C4Network2ClientListDlg::C4Network2ClientListDlg()
-		: Dialog(C4Application::Instance().pGUI->GetPreferredDlgRect().Wdt*3/4, C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4, LoadResStr("IDS_NET_CAPTION"), false)
+		: Dialog(C4Application::Instance().pGUI->GetPreferredDlgRect().Wdt*3/4,
+		         // phones need the whole height
+		         C4GUI::MenuDesign::IsTouch() ? std::max(C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4, std::min<int32_t>(500, C4GUI::GetSafeRect().Hgt - 16))
+		                                      : C4Application::Instance().pGUI->GetPreferredDlgRect().Hgt*3/4,
+		         LoadResStr("IDS_NET_CAPTION"), false)
 {
 	// component layout
 	CStdFont *pUseFont = &C4Application::Instance().GraphicsResource.TextFont;
@@ -513,8 +546,8 @@ C4Network2ClientListDlg::C4Network2ClientListDlg()
 	}
 	C4GUI::ComponentAligner caAll(rcContents, 0,0);
 	C4Rect rcStatus = caAll.GetFromBottom(pUseFont->GetLineHeight());
-	// create game options; max 1/2 of dialog height
-	pGameOptions = new C4GameOptionsList(caAll.GetFromTop(caAll.GetInnerHeight()/2), true, C4GameOptionsList::GOLS_Runtime);
+	// create game options; max 1/2 of dialog height. On phones, the players need the space.
+	pGameOptions = new C4GameOptionsList(caAll.GetFromTop(caAll.GetInnerHeight()/(caAll.GetInnerHeight() < 360 ? 3 : 2)), true, C4GameOptionsList::GOLS_Runtime);
 	pGameOptions->SetDecoration(false, nullptr, true, false);
 	pGameOptions->SetSelectionDiabled();
 	// but resize to actually used height
@@ -590,7 +623,9 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 {
 	SetBounds(rcBounds);
 	// calculate button size from area
-	int32_t iButtonCount = fNetwork ? fHost ? 5 : 2 : 1;
+	const bool fInternetButton = fNetwork && fHost && C4ConfigNetwork::InternetGames;
+	const bool fLeagueButton = fNetwork && C4ConfigNetwork::InternetGames && C4ConfigNetwork::OnlineServices;
+	int32_t iButtonCount = 1 + fInternetButton + fLeagueButton + (fNetwork && fHost ? 2 : 0);
 	int32_t iIconSize = std::min<int32_t>(C4GUI_IconExHgt, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt/(rcBounds.Wdt >= 400 ? 64 : 128);
 	if ((iIconSize+iIconSpacing*2)*iButtonCount > rcBounds.Wdt)
 	{
@@ -628,7 +663,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 		return rcCompactNext;
 	};
 	// add buttons
-	if (fNetwork && fHost)
+	if (fInternetButton)
 	{
 		bool fIsInternet = C4Config::Active().Network.IsInternetGame(), fIsDisabled = false;
 		// league currently implies master server signup, and can thus not be turned off
@@ -644,7 +679,7 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 	else btnInternet = nullptr;
 	bool fIsLeague = false;
 	// League button
-	if (fNetwork)
+	if (fLeagueButton)
 	{
 		C4GUI::Icons eLeagueIcon;
 		fIsLeague = fLobby ? C4Game::Active().Parameters.isLeague() : C4Config::Active().Network.IsLeagueGame();
@@ -678,9 +713,10 @@ C4GameOptionButtons::C4GameOptionButtons(C4Rect rcBounds, bool fNetwork, bool fH
 
 void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 {
-	if (!fNetwork || !fHost) return;
+	if (!fNetwork || !fHost || !btnInternet) return;
 	auto &config = C4Config::Active().Network;
 	bool fCheck = !config.IsInternetGame();
+	if (fCheck && !C4GameRules::Ask()) return;
 	// turning on the internet for a local game leaves the league off
 	if (config.LocalGame) config.LeagueServerSignUp = false;
 	config.LocalGame = false;

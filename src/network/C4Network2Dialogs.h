@@ -120,6 +120,7 @@ private:
 		C4GUI::Label *pName;       // client name
 		C4GUI::Label *pPing;       // client control ping
 		C4GUI::IconButton *pActivateBtn, *pKickBtn; // buttons for host
+		C4GUI::IconButton *pBlockBtn{nullptr}, *pReportBtn{nullptr}; // for all other clients
 		bool fShownActive;
 		time_t last_sound_time; // now() when the client last issued a sound (display as sound icon). 0 for no sound.
 
@@ -131,6 +132,8 @@ private:
 
 		void OnButtonActivate(C4GUI::Control *pButton);
 		void OnButtonKick(C4GUI::Control *pButton);
+		void OnButtonBlock(C4GUI::Control *pButton);
+		void OnButtonReport(C4GUI::Control *pButton);
 
 		void SetSoundIcon();
 	};

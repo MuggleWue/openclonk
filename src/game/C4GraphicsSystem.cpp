@@ -600,7 +600,7 @@ void C4GraphicsSystem::DrawHelp()
 	text += FormatString("<c ffff00>%s</c> - %s\n", GetKeyboardInputName("MsgBoardScrollUp").c_str(), LoadResStr("IDS_CTL_MESSAGEBOARDBACK"));
 	text += FormatString("<c ffff00>%s</c> - %s\n", GetKeyboardInputName("MsgBoardScrollDown").c_str(), LoadResStr("IDS_CTL_MESSAGEBOARDFORWARD"));
 	// irc chat
-	text += FormatString("\n<c ffff00>%s</c> - %s\n", GetKeyboardInputName("ToggleChat").c_str(), LoadResStr("IDS_CTL_IRCCHAT"));
+	if (C4ConfigNetwork::OnlineServices) text += FormatString("\n<c ffff00>%s</c> - %s\n", GetKeyboardInputName("ToggleChat").c_str(), LoadResStr("IDS_CTL_IRCCHAT"));
 	// scoreboard
 	text += FormatString("\n<c ffff00>%s</c> - %s\n", GetKeyboardInputName("ScoreboardToggle").c_str(), LoadResStr("IDS_CTL_SCOREBOARD"));
 	// screenshots

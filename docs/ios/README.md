@@ -73,8 +73,9 @@ tools/ios/simulator_test.py --device "iPad mini (A17 Pro)"
 ```
 
 This starts the app on an iPhone, the iPhone Duo and an iPad, visits another app and returns, and plays
-the first tutorial. On the first device, it also asks a server on the Mac over https, which the app must
-refuse until the simulator trusts its certificate. `tools/ios/network_test.py` plays a network game between the Mac and an
+the first tutorial. On the first device, it also checks that the app offers only Wi-Fi games and asks no
+server for others. With `OC_INTERNET_GAMES`, it asks a server on the Mac over https instead, which the app
+must refuse until the simulator trusts its certificate. `tools/ios/network_test.py` plays a network game between the Mac and an
 iPhone and compares their state. GitHub does both for every change. The simulator does not show
 how fast the game is on a device, and it has neither silent mode nor the question about
 the local network. The iPhone Duo stays closed there: a script cannot unfold it.
@@ -94,6 +95,27 @@ the local network. The iPhone Duo stays closed there: a script cannot unfold it.
 | Encryption | https requests go through `NSURLSession` (`src/platform/C4SystemHTTPIOS.mm`), see below |
 | Exit | iOS apps do not quit themselves, so the home screen has no Exit |
 
+## Only Wi-Fi games
+
+For now, the app offers games in the local network only. Apple asks apps with content of strangers for a
+filter, reporting and blocking, and apps that create accounts for a way to delete them
+([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 1.2 and 5.1.1). Two options
+in `CMakeLists.txt` are therefore off on iOS and on everywhere else:
+
+- `OC_INTERNET_GAMES`: list of games on the internet, publishing own games, netpuncher
+- `OC_ONLINE_SERVICES`: league, public chat and mods
+
+Players find games through the Wi-Fi search or by entering the address of the host. League games that are
+found that way cannot be joined.
+
+The filter, reporting and blocking are there since 9.0.43 ([Safety in network games](../../README.md#safety-in-network-games)),
+also for games in the local network. Before internet games come to iPhone and iPad, the operators of the servers at
+openclonk.org have to agree, and for the league, players need a way to delete their account.
+
+The code stays the same, so `-DOC_INTERNET_GAMES=ON` brings internet games back. Change `ios/PrivacyInfo.xcprivacy`,
+App Privacy in App Store Connect and the privacy policy with it. To see the menus of the iPhone app on Linux,
+build with both options off.
+
 ## Encryption and privacy
 
 The app contains no encryption of its own. Apple wants papers for apps that bring some, such as OpenSSL,
@@ -101,7 +123,7 @@ also as a linked library, and more of them for France
 ([export compliance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)).
 Encryption of the system needs none. Therefore:
 
-- `C4HTTPClient` passes addresses with `https:` (list of games, league, mods) to `NSURLSession`.
+- `C4HTTPClient` passes addresses with `https:` (list of games, league, mods; all off for now) to `NSURLSession`.
 - curl is built without encryption and does the rest: hosts tell about their games by `http:`, at any IP
   address. `NSURLSession` would refuse that without an exception from Apple's App Transport Security.
 - `ITSAppUsesNonExemptEncryption` in `ios/Info.plist.in` is false, so App Store Connect does not ask.

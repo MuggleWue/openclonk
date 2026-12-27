@@ -21,7 +21,7 @@ This policy applies to the app OpenClonk (OpenClonk Mobile) and to these web pag
 
 ## Controller
 
-{% include contact.html %}
+{% include contact.html address=true %}
 
 ## Data on your device
 

@@ -9,6 +9,11 @@ baseurl: /openclonk
 contact:
   name: Sebastian Lutz
   email: mugglewue@pm.me
+  # Address of an imprint service, shown in the imprint and the privacy policy only.
+  address:
+    - c/o Impressumservice Dein-Impressum
+    - Stettiner Str. 41
+    - 35410 Hungen
 
 # Everything else in docs/ is not part of the website.
 exclude:

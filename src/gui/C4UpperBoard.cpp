@@ -45,7 +45,7 @@ void C4UpperBoard::Draw(C4Facet &cgo)
 	const C4Player *player = C4Game::Active().Players.GetLocalByIndex(0);
 	if (C4GUI::MenuDesign::IsTouch() && menus && player && menus->HasMenu(player->Number)) return;
 	auto &font = C4Application::Instance().GraphicsResource.FontRegular;
-	// Scenario title, playing time, clock and frame rate in one line
+	// Scenario title, playing time and clock in one line
 	std::vector<std::string> sections;
 	const int32_t seconds = C4Game::Active().Time;
 	sections.push_back(C4Game::Active().ScenarioTitle);
@@ -57,8 +57,6 @@ void C4UpperBoard::Draw(C4Facet &cgo)
 		strftime(clock, sizeof(clock), "[%H:%M:%S]", localtime(&now));
 		sections.emplace_back(clock);
 	}
-	if (C4Config::Active().General.FPS)
-		sections.push_back(FormatString("%d FPS (%d TPS)", C4Application::Instance().GraphicsSystem.GetRenderFPS(), C4Game::Active().FPS));
 
 	const float scale = 0.8f;
 	const int32_t gap = 12;

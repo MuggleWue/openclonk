@@ -43,8 +43,6 @@ public:
 	bool OwnsGameplay() const { return has_mouse_players && !devices.empty(); }
 	bool PausesGame() const;
 	bool UsesRawInput() const;
-	bool CanReassign() const;
-	bool Reassign();
 	C4MouseControl *GetControl(int32_t player) const;
 
 	// Called by the platform backend on the main thread.
@@ -75,7 +73,6 @@ private:
 	std::vector<int32_t> startup_players;
 	std::map<DeviceHandle, Device> devices;
 	bool selecting{false};
-	bool reassigning{false};
 	bool routing_input{false};
 	bool has_mouse_players{false};
 	StartupDevices startup_devices{StartupDevices::Unchecked};

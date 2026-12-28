@@ -78,7 +78,6 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *compiler)
 	compiler->Value(mkNamingAdapt(TempUpdatePath,   "TempUpdatePath",     ""));
 
 	compiler->Value(mkNamingAdapt(MissionAccess,    "MissionAccess",      "", false, true));
-	compiler->Value(mkNamingAdapt(FPS,                 "FPS",                0              ));
 	compiler->Value(mkNamingAdapt(DefRec,              "DefRec",             0              ));
 	compiler->Value(mkNamingAdapt(ScreenshotFolder,    "ScreenshotFolder",   "Screenshots",  false, true));
 	compiler->Value(mkNamingAdapt(ModsFolder,          "ModsFolder",         "mods",  false, true));

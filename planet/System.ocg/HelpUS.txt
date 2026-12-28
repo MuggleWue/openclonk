@@ -108,7 +108,7 @@ Text=Put down two fingers at the same time. Spread them to look closer, and pinc
 
 [Touch_Menu]
 Name=Player menu
-Text=Tap anywhere on the screen with three fingers at once. The player menu opens. Save, change settings or leave the round there. The button at the top right opens this menu as well.
+Text=Tap anywhere on the screen with three fingers at once. The player menu opens. Save, change settings or leave the round there. The button at the top right opens this menu as well. In a game with others, it also contains the chat and "Network", where the host can remove players.
 
 [Category_Animals]
 Name=Bestiary

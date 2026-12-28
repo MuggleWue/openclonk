@@ -28,6 +28,7 @@
 #include "editor/C4Console.h"
 #include "game/C4Application.h"
 #include "game/C4FullScreen.h"
+#include "game/C4SavedGames.h"
 #include "game/C4Viewport.h"
 #include "graphics/C4Draw.h"
 #include "graphics/C4Shader.h"
@@ -230,6 +231,7 @@ void C4GraphicsSystem::Execute()
 	{
 		--iRedrawBackground;
 	}
+	CaptureRequestedPicture();
 
 	if (!C4Application::Instance().isEditor)
 	{
@@ -260,6 +262,23 @@ void C4GraphicsSystem::Execute()
 
 	// done
 	FinishDrawing();
+}
+
+void C4GraphicsSystem::CaptureRequestedPicture()
+{
+	const auto picture = requested_picture.lock();
+	if (!picture) return;
+	requested_picture.reset();
+#ifndef USE_CONSOLE
+	const auto *screen = C4Application::Instance().FullScreen.pSurface.get();
+	if (!screen) return;
+	std::vector<uint8_t> row(static_cast<size_t>(screen->Wdt) * 3);
+	picture->Load(screen->Wdt, screen->Hgt, C4GamePicture::MaxWidth, [&](int y)
+	{
+		C4ReadFramebufferBGRRow(0, screen->Hgt - y - 1, screen->Wdt, row.data());
+		return row.data();
+	});
+#endif
 }
 
 void C4GraphicsSystem::Default()

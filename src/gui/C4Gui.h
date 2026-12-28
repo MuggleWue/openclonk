@@ -1876,6 +1876,7 @@ namespace C4GUI
 	protected:
 		ScrollWindow *pClientWindow; // client scrolling window
 		Picture *pTitlePicture;      // [optional]: Picture shown atop the text
+		C4Rect rcTitlePicture;       // standard position of the picture
 		MultilineLabel *pLogBuffer;  // buffer holding text data
 		bool fDrawBackground, fDrawFrame;        // whether dark background should be drawn (default true)
 		size_t iPicPadding;
@@ -1908,7 +1909,7 @@ namespace C4GUI
 		{ return pLogBuffer ? pLogBuffer->GetBounds().Hgt : 0; }
 		void SetDecoration(bool fDrawBG, bool fDrawFrame, ScrollBarFacets *pToGfx, bool fAutoScroll)
 		{ fDrawBackground=fDrawBG; this->fDrawFrame=fDrawFrame; if (pClientWindow) pClientWindow->SetDecoration(pToGfx, fAutoScroll); }
-		void SetPicture(const C4Facet &rNewPic);
+		void SetPicture(const C4Facet &rNewPic, bool fKeepFormat = false); // fKeepFormat: as high as other pictures, but as wide as it needs
 
 		// get margins from bounds to client rect
 		int32_t GetMarginTop() override { return 8; }

@@ -122,6 +122,9 @@ public:
 		bool RenameTo(const char *szNewName); // change name+filename
 		virtual bool IsScenario() { return false; }
 		virtual bool IsFreePlay() const { return false; } // fixed entry at the top that can be neither renamed nor deleted
+		virtual bool IsSavegamesFolder() const { return false; } // fixed as well, below free play
+		bool IsFixed() const { return IsFreePlay() || IsSavegamesFolder(); }
+		virtual time_t GetSaveTime() const { return 0; } // when the game was saved; 0 for anything but saved games in their folder
 
 		virtual C4ScenarioParameterDefs *GetParameterDefs() { return nullptr; }
 		virtual C4ScenarioParameters *GetParameters() { return nullptr; }
@@ -174,6 +177,20 @@ public:
 		using Scenario::Scenario;
 		bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override;
 		bool IsFreePlay() const override { return true; }
+	};
+
+	// a game saved by the player; the newest ones come first
+	class Savegame : public Scenario
+	{
+	private:
+		time_t save_time{0};
+
+	public:
+		using Scenario::Scenario;
+		bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override;
+		const char *GetOpenText() override;
+		const char *GetOpenTooltip() override;
+		time_t GetSaveTime() const override { return save_time; }
 	};
 
 	// scenario folder
@@ -238,6 +255,21 @@ public:
 	protected:
 		bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override; // load custom data for entry type - icon fallback to folder icon
 		bool DoLoadContents(C4ScenarioListLoader *pLoader, C4Group *pFromGrp, const std::string &sFilename, bool fLoadEx) override; // load folder contents as child if pFromGrp, else directly from filename
+	};
+
+	// all saved games in one list, although they are stored in a folder for each scenario
+	class SavegamesFolder : public Folder
+	{
+	public:
+		using Folder::Folder;
+
+		const char *GetTypeName() override { return LoadResStr("IDS_TYPE_FOLDER"); }
+		bool IsSavegamesFolder() const override { return true; }
+		bool IsHidden() override; // nothing saved yet
+
+	protected:
+		bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override;
+		bool DoLoadContents(C4ScenarioListLoader *pLoader, C4Group *pFromGrp, const std::string &sFilename, bool fLoadEx) override;
 	};
 
 	// regular, open folder: Read through by directory iterator
@@ -421,6 +453,7 @@ public:
 		// subcomponents
 		C4GUI::Picture *pIcon;       // item icon
 		C4GUI::Label *pNameLabel; // item caption
+		C4GUI::Button *pDeleteButton{nullptr}; // saved games only
 		C4GUI::Picture *ppAchievements[C4StartupScenSel_MaxAchievements]; // achievement icons
 		C4ScenarioListLoader::Entry *pScenListEntry; // associated, loaded item info
 
@@ -437,6 +470,7 @@ public:
 	protected:
 		void UpdateOwnPos() override; // recalculate item positioning
 		void Update() {}
+		void OnDeleteBtn(C4GUI::Control *);
 
 	public:
 		void MouseInput(C4GUI::CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam) override;
@@ -502,6 +536,7 @@ protected:
 	void KeyCheat2(const std::string &rsCheatCode);
 
 
+	void AskDelete(ScenListItem *pSel);
 	void DeleteConfirm(ScenListItem *pSel);
 
 	void OnShown() override;             // callback when shown: Init file list

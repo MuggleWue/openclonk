@@ -27,6 +27,8 @@
 #include "lib/StdMeshMaterial.h"
 #include "platform/C4TimeMilliseconds.h"
 
+class C4GamePicture;
+
 class C4GraphicsSystem
 {
 public:
@@ -68,6 +70,8 @@ public:
 	bool SaveScreenshotKey(bool save_all) { return SaveScreenshot(save_all, 2.0f); } // keyboard callback for creating screenshot. create at default zoom.
 	bool SaveScreenshot(bool save_all, float zoom_factor_all);
 	bool DoSaveScreenshot(bool save_all, const char *filename, float zoom_factor_all);
+	// Fills the picture with the game, without menus and dialogs, when it is drawn the next time. Nothing happens if the picture is gone by then.
+	void RequestPicture(const std::shared_ptr<C4GamePicture> &picture) { requested_picture = picture; }
 	inline void InvalidateBg() { iRedrawBackground=2; }
 	inline void OverwriteBg() { InvalidateBg(); }
 	C4PerformanceMonitor PerformanceMonitor;
@@ -81,7 +85,9 @@ private:
 	void DrawFlashMessage();
 	void DrawHoldMessages();
 	void ClearFullscreenBackground();
+	void CaptureRequestedPicture();
 
+	std::weak_ptr<C4GamePicture> requested_picture;
 	C4TimeMilliseconds lastFrame;
 	float RenderAlpha{1.0f};
 	int32_t RenderFPS{0};

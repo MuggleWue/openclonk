@@ -68,6 +68,10 @@ PictureOf=Hammer
 See=Hammer,Shovel,Dynamite
 Picture=3
 
+[Basics_Saving]
+Symbol=Save
+See=Touch_Menu
+
 [Basics_Safety]
 PictureOf=Shield
 Picture=86

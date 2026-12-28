@@ -247,7 +247,7 @@ public:
 	void OnPlayerJoinFinished();
 	bool DoGameOver();
 	bool CanQuickSave();
-	bool QuickSave(const char *filename, const char *title, bool force_save = false);
+	bool QuickSave(const char *filename, const char *title, const class C4GamePicture *picture = nullptr);
 	void SetInitProgress(float to_progress);
 	void OnResolutionChanged(unsigned int res_x, unsigned int res_y); // update anything that's dependent on screen resolution
 	void OnKeyboardLayoutChanged();

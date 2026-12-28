@@ -21,6 +21,7 @@
 #include "game/C4Game.h"
 #include "c4group/C4Language.h"
 #include "control/C4GameSave.h"
+#include "game/C4SavedGames.h"
 
 #include "C4Version.h"
 #include "c4group/C4Components.h"
@@ -489,19 +490,21 @@ bool C4GameSaveSavegame::OnSaving()
 
 void C4GameSaveSavegame::AdjustCore(C4Scenario &rC4S)
 {
-	// Determine save game index from trailing number in group file name
-	int iSaveGameIndex = GetTrailingNumber(GetFilenameOnly(pSaveGroup->GetFullName().c_str()));
-	// Looks like a decent index: set numbered icon
-	if (Inside(iSaveGameIndex, 1, 10))
-		rC4S.Head.Icon = 2 + (iSaveGameIndex - 1);
-	// Else: set normal script icon
-	else
-		rC4S.Head.Icon = 29;
+	// only shown if there is no picture of the game
+	rC4S.Head.Icon = 29;
 }
 
 bool C4GameSaveSavegame::SaveComponents()
 {
 	// special for savegames: save a screenshot
+	if (picture && !picture->IsEmpty())
+	{
+		// the scenario may have an icon of its own
+		pSaveGroup->Delete(C4CFN_IconPNG);
+		if (!picture->Save(*pSaveGroup, C4CFN_ScenarioTitle ".png") || !picture->GetScaled(C4GamePicture::ThumbnailWidth).Save(*pSaveGroup, C4CFN_IconPNG))
+			Log(LoadResStr("IDS_ERR_SAVE_GAMETITLE")); /* nofail */
+		return true;
+	}
 	if (!C4Game::Active().SaveGameTitle((*pSaveGroup)))
 		Log(LoadResStr("IDS_ERR_SAVE_GAMETITLE")); /* nofail */
 	// done, success
@@ -513,7 +516,6 @@ bool C4GameSaveSavegame::WriteDesc(std::string &sBuf)
 	// compose savegame desc
 	WriteDescDate(sBuf);
 	WriteDescGameTime(sBuf);
-	WriteDescDefinitions(sBuf);
 	if (C4Application::Instance().Network.isEnabled()) WriteDescNetworkClients(sBuf);
 	WriteDescPlayers(sBuf);
 	// done, success

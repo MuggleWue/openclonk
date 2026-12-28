@@ -81,7 +81,7 @@ void C4MultiMouse::Clear()
 	backend.reset();
 	devices.clear();
 	startup_players.clear();
-	selecting = reassigning = routing_input = has_mouse_players = false;
+	selecting = routing_input = has_mouse_players = false;
 	startup_devices = StartupDevices::Unchecked;
 	waiting_for_arrival_click = false;
 }
@@ -101,35 +101,6 @@ bool C4MultiMouse::UsesRawInput() const
 	const auto &app = C4Application::Instance();
 	return OwnsGameplay() && game.IsRunning && app.Active && !app.pGUI->BlocksGameplayMouse()
 	       && !app.FullScreen.MainMenu;
-}
-
-bool C4MultiMouse::CanReassign() const
-{
-	if (!game.IsRunning || selecting || devices.empty()) return false;
-	// Even a single mouse can be handed to another local player.
-	return std::ranges::count_if(startup_players, [&](int32_t id)
-	{
-		auto *player = game.Players.GetByInfoID(id);
-		return player && player->LocalControl && player->WantsIndependentMouse()
-		       && C4Application::Instance().Viewports.GetViewport(player->Number);
-	}) >= 2;
-}
-
-bool C4MultiMouse::Reassign()
-{
-	if (!CanReassign()) return false;
-	for (auto *player = game.Players.First; player; player = player->Next)
-		if (player->LocalControl && player->Menu.IsActive()) player->Menu.Close(true);
-	for (auto &[handle, device] : devices)
-	{
-		ReleaseButtons(device);
-		device.control.reset();
-		device.player_id = 0;
-		device.positioned = false;
-	}
-	reassigning = true;
-	UpdateAssignments();
-	return true;
 }
 
 void C4MultiMouse::Poll()
@@ -191,7 +162,7 @@ void C4MultiMouse::UpdateAssignments(bool devices_arrived)
 		                  ? StartupDevices::Insufficient : StartupDevices::Sufficient;
 	if (devices.empty())
 	{
-		selecting = reassigning = waiting_for_arrival_click = false;
+		selecting = waiting_for_arrival_click = false;
 		if (!unassigned_players.empty())
 		{
 			auto *player = unassigned_players.front();
@@ -220,7 +191,7 @@ void C4MultiMouse::UpdateAssignments(bool devices_arrived)
 		}
 		unassigned_devices.push_back(&device);
 	}
-	for (auto player = unassigned_players.begin(); !reassigning && player != unassigned_players.end();)
+	for (auto player = unassigned_players.begin(); player != unassigned_players.end();)
 	{
 		auto mouse = std::ranges::find_if(unassigned_devices, [&](const Device *device)
 		{
@@ -247,7 +218,7 @@ void C4MultiMouse::UpdateAssignments(bool devices_arrived)
 		Assign(*unassigned_devices.front(), *unassigned_players.front());
 		selecting = false;
 	}
-	if (!selecting) reassigning = waiting_for_arrival_click = false;
+	if (!selecting) waiting_for_arrival_click = false;
 
 	if (selecting && !was_selecting)
 		for (auto &[handle, device] : devices) ReleaseButtons(device);

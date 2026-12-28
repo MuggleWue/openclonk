@@ -211,14 +211,8 @@ void C4MessageBoard::EnsureLastMessage()
 {
 	// Ingore if startup or typein
 	if (Startup) return;
-	// scroll until end of log
-	for (int i = 0; i < 100; i++)
-	{
-		C4Application::Instance().GraphicsSystem.Execute();
-		Execute();
-		if (iBackScroll < 0) break;
-		Delay=0;
-	}
+	// Once is enough: lines only move in Tick(), so drawing more often shows the same
+	C4Application::Instance().GraphicsSystem.Execute();
 }
 
 bool C4MessageBoard::AddLog(const char *szMessage, bool always_shown)

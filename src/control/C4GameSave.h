@@ -128,7 +128,8 @@ protected:
 class C4GameSaveSavegame : public C4GameSave
 {
 public:
-	C4GameSaveSavegame() : C4GameSave(false, SyncSavegame) {}
+	// picture: shown in the list of saved games; without one, the current screen is stored
+	explicit C4GameSaveSavegame(const class C4GamePicture *picture = nullptr) : C4GameSave(false, SyncSavegame), picture(picture) {}
 
 protected:
 	// savegame specializations
@@ -138,6 +139,9 @@ protected:
 	bool WriteDesc(std::string &sBuf) override;        // write savegame desc (contents only)
 	bool SaveComponents() override;                  // custom savegame components (title)
 	bool OnSaving() override;                        // add sync when saving
+
+private:
+	const C4GamePicture *picture;
 
 };
 

@@ -49,8 +49,6 @@ public:
 	bool ActivateHostility(int32_t iPlayer);
 	bool ActivateGoals(int32_t iPlayer, bool fDoActivate);
 	bool ActivateRules(int32_t iPlayer);
-	bool ActivateSavegame(int32_t iPlayer);
-	bool ActivateHost(int32_t iPlayer);
 	bool ActivateClient(int32_t iPlayer);
 	bool ActivateOptions(int32_t iPlayer, int32_t selection = 0);
 	bool ActivateDisplay(int32_t iPlayer, int32_t selection = 0);

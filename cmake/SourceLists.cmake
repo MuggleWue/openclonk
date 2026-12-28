@@ -150,6 +150,8 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/control/C4GameParameters.h
 	src/control/C4GameSave.cpp
 	src/control/C4GameSave.h
+	src/game/C4SavedGames.cpp
+	src/game/C4SavedGames.h
 	src/control/C4PlayerControl.h
 	src/control/C4PlayerInfo.cpp
 	src/control/C4PlayerInfo.h
@@ -230,6 +232,8 @@ set(OC_LIBOPENCLONK_SOURCES
 	src/gui/C4LoaderScreen.h
 	src/gui/C4MainMenu.cpp
 	src/gui/C4MainMenu.h
+	src/gui/C4SaveGameDlg.cpp
+	src/gui/C4SaveGameDlg.h
 	src/gui/C4Menu.cpp
 	src/gui/C4Menu.h
 	src/gui/C4MessageBoard.h

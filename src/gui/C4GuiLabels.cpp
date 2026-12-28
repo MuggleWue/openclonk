@@ -561,7 +561,7 @@ namespace C4GUI
 		C4Rect rcContentSize = pClientWindow->GetClientRect();
 		if (iPicWdt && iPicHgt)
 		{
-			C4Rect rcImage;
+			C4Rect &rcImage = rcTitlePicture;
 			rcImage.x = std::max<int32_t>(rcContentSize.GetMiddleX() - iPicWdt/2, 0);
 			rcImage.y = 0;
 			rcImage.Wdt = std::min<size_t>(iPicWdt, rcContentSize.Wdt);
@@ -627,10 +627,19 @@ namespace C4GUI
 			pClientWindow->SetClientHeight(pLogBuffer->GetBounds().y + pLogBuffer->GetBounds().Hgt);
 	}
 
-	void TextWindow::SetPicture(const C4Facet &rNewPic)
+	void TextWindow::SetPicture(const C4Facet &rNewPic, bool fKeepFormat)
 	{
 		// update picture
 		if (!pTitlePicture) return;
+		C4Rect rcImage = rcTitlePicture;
+		if (fKeepFormat && rNewPic.Wdt > 0 && rNewPic.Hgt > 0)
+		{
+			const int32_t iMaxWdt = pClientWindow->GetClientRect().Wdt;
+			rcImage.Wdt = std::min<int32_t>(rcImage.Hgt * rNewPic.Wdt / rNewPic.Hgt, iMaxWdt);
+			rcImage.Hgt = std::min<int32_t>(rcImage.Hgt, rcImage.Wdt * rNewPic.Hgt / rNewPic.Wdt);
+			rcImage.x = (iMaxWdt - rcImage.Wdt) / 2;
+		}
+		pTitlePicture->SetBounds(rcImage);
 		pTitlePicture->SetFacet(rNewPic);
 		// reposition multiline label below picture if any is assigned
 		pLogBuffer->GetBounds().y = rNewPic.Surface ? pTitlePicture->GetBounds().Hgt + iPicPadding : 0;

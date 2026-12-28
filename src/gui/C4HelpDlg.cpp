@@ -35,7 +35,7 @@ StartupSymbol::Type GetSymbol(const std::string &name)
 	{
 		{ "Learn", StartupSymbol::Learn }, { "Paw", StartupSymbol::Paw }, { "Home", StartupSymbol::Home }, { "Cart", StartupSymbol::Cart },
 		{ "Tool", StartupSymbol::Tool }, { "Sword", StartupSymbol::Sword }, { "Cube", StartupSymbol::Cube }, { "Leaf", StartupSymbol::Leaf },
-		{ "Flag", StartupSymbol::Flag },
+		{ "Flag", StartupSymbol::Flag }, { "Save", StartupSymbol::Save },
 		{ "Tap", StartupSymbol::Tap }, { "Hold", StartupSymbol::Hold }, { "DragSide", StartupSymbol::DragSide }, { "DragUp", StartupSymbol::DragUp },
 		{ "DragDown", StartupSymbol::DragDown }, { "HoldDrag", StartupSymbol::HoldDrag }, { "Stick", StartupSymbol::Stick }, { "Swipe", StartupSymbol::Swipe },
 		{ "TwoFingers", StartupSymbol::TwoFingers }, { "ThreeFingers", StartupSymbol::ThreeFingers }

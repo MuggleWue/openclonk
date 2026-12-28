@@ -51,6 +51,10 @@ Text=Clonks klettern an steilen Wänden hoch und hangeln sich unter Decken entla
 Name=Freies Spiel (Sandkasten)
 Text=Im Sandkasten spielst du frei, ganz ohne Aufgabe. Du findest ihn auf der Startseite unter „Freies Spiel“. Vor dem Start wählst du Form und Größe der Karte, die Landschaft, ein Spielziel und den Gottmodus.||Mit dem Gottmodus hat dein Clonk besondere Werkzeuge: Er erschafft Gegenstände, Gebäude und Tiere, malt Landschaft, setzt Markierungen und erzeugt eine ganz neue Karte. Die Knöpfe dafür sind am Rand des Bildschirms.||Möchtest du mit anderen im Sandkasten spielen, starte ihn unter Netzwerk. „Freies Spiel“ steht dort ganz oben in der Liste.
 
+[Basics_Saving]
+Name=Speichern und laden
+Text=Öffne im Spiel das Menü und tippe auf „Spielstand speichern“. Ein Fenster zeigt ein Bild deines Spiels, das Datum und die Uhrzeit. Tippe auf „Speichern“, und alles wird festgehalten. Du kannst so oft speichern, wie du möchtest.||Zum Weiterspielen wählst du auf der Startseite „Spiel starten“ und dann ganz oben „Spielstand laden“. Der neueste Spielstand steht oben. Mit dem Papierkorb daneben löschst du ihn.||In gemeinsamen Spielen speichert nur der Gastgeber. Um zusammen weiterzuspielen, lädt er den Spielstand unter Netzwerk.
+
 [Basics_Safety]
 Name=Schutz beim Spielen mit anderen
 Text=Anstößige Wörter im Chat, in Namen und in Spieltiteln erscheinen nur als Sternchen.||Stört dich jemand, kannst du den Spieler blockieren oder melden. Halte dazu im Warteraum den Finger auf seinen Namen. Während des Spiels öffnest du im Menü „Netzwerk“: Neben jedem Namen steht ein Knopf zum Blockieren und einer zum Melden.||Von blockierten Spielern siehst du keine Nachrichten und Spiele mehr, und sie können deinen Spielen nicht beitreten. Unter Optionen > Netzwerk gibst du sie wieder frei.||Eine Meldung schickst du als E-Mail an den Herausgeber der App. Ein Spiel in der Liste meldest du mit dem Knopf „Melden“.||Gib keine persönlichen Daten weiter.
@@ -108,7 +112,7 @@ Text=Setze zwei Finger gleichzeitig auf. Spreize sie, um näher heranzugehen, un
 
 [Touch_Menu]
 Name=Spielermenü
-Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts.
+Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts. In einem gemeinsamen Spiel findest du dort auch Chat und „Netzwerk“; der Gastgeber kann unter „Netzwerk“ Mitspieler entfernen.
 
 [Category_Animals]
 Name=Bestiarium

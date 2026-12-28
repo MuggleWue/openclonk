@@ -32,7 +32,7 @@ CELL_COLUMNS, CELL_ROWS, WINDOW_ROWS = 5, 2, 5
 AS_OBJECT = ("Flagpole", "Shield", "Seaweed")  # Their definitions have no color or show their edge.
 
 MANUAL_KEYS = ("Symbol", "PictureOf", "PictureFile", "PowerNeed", "PowerOutput", "Food", "See")
-SYMBOLS = ("Learn", "Paw", "Home", "Cart", "Tool", "Sword", "Cube", "Leaf", "Flag",
+SYMBOLS = ("Learn", "Paw", "Home", "Cart", "Tool", "Sword", "Cube", "Leaf", "Flag", "Save",
            "Tap", "Hold", "DragSide", "DragUp", "DragDown", "HoldDrag", "Stick", "Swipe", "TwoFingers", "ThreeFingers")
 
 

@@ -51,6 +51,10 @@ Text=Clonks climb up steep walls and move hand over hand along ceilings.||Where 
 Name=Free play (sandbox)
 Text=In the sandbox you play freely, without any task. You find it on the home screen under "Free Play". Before the start, you choose the shape and size of the map, the landscape, a goal and the god mode.||With god mode, your Clonk has special tools: it creates items, structures and animals, paints landscape, sets markers and makes a whole new map. The buttons for this are at the edge of the screen.||To play in the sandbox with others, start it under Network. "Free Play" is at the very top of the list there.
 
+[Basics_Saving]
+Name=Saving and loading
+Text=Open the menu during the game and tap "Save game". A window shows a picture of your game, the date and the time. Tap "Save" to keep all of it. You can save as often as you like.||To continue, choose "Start Game" on the home screen and then "Load saved game" at the top. The newest saved game comes first. The bin next to it deletes it.||In games with others, only the host can save. To continue together, the host loads the saved game under Network.
+
 [Basics_Safety]
 Name=Safety when playing with others
 Text=Offensive words in the chat, in names and in game titles appear only as asterisks.||If somebody bothers you, you can block or report the player. To do so, hold your finger on the name in the lobby. During the game, open "Network" in the menu: next to each name, there is a button to block and one to report.||You no longer see messages and games of blocked players, and they cannot join your games. Under Options > Network you can unblock them.||You send a report as an email to the publisher of the app. To report a game in the list, use the button "Report".||Do not share personal data.
@@ -108,7 +112,7 @@ Text=Put down two fingers at the same time. Spread them to look closer, and pinc
 
 [Touch_Menu]
 Name=Player menu
-Text=Tap anywhere on the screen with three fingers at once. The player menu opens. Save, change settings or leave the round there. The button at the top right opens this menu as well.
+Text=Tap anywhere on the screen with three fingers at once. The player menu opens. Save, change settings or leave the round there. The button at the top right opens this menu as well. In a game with others, it also contains the chat and "Network", where the host can remove players.
 
 [Category_Animals]
 Name=Bestiary

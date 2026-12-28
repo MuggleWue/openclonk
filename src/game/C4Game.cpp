@@ -2602,16 +2602,11 @@ bool C4Game::CanQuickSave()
 	return true;
 }
 
-bool C4Game::QuickSave(const char *filename, const char *title, bool force_save)
+bool C4Game::QuickSave(const char *filename, const char *title, const C4GamePicture *picture)
 {
-	C4LogOnScreen on_screen;
-	// Check
-	if (!force_save)
+	if (!CanQuickSave())
 	{
-		if (!CanQuickSave())
-		{
-			return false;
-		}
+		return false;
 	}
 
 	// Create savegame folder
@@ -2653,19 +2648,19 @@ bool C4Game::QuickSave(const char *filename, const char *title, bool force_save)
 		return false;
 	}
 
-	// Wait message
+	// The dialog tells the player to wait
 	Log(LoadResStr("IDS_HOLD_SAVINGGAME"));
-	C4Application::Instance().GraphicsSystem.MessageBoard->EnsureLastMessage();
 
 	// Save to target scenario file
-	C4GameSaveSavegame game_save;
-	if (!game_save.Save(save_path.c_str()))
+	C4GameSaveSavegame game_save(picture);
+	if (!game_save.Save(save_path.c_str()) || !game_save.Close())
 	{
 		Log(LoadResStr("IDS_GAME_FAILSAVEGAME"));
 		return false;
 	}
 
-	// Success
+	// Success: the only message that the player needs to see
+	C4LogOnScreen on_screen;
 	Log(LoadResStr("IDS_CNS_GAMESAVED"));
 	return true;
 }

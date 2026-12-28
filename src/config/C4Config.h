@@ -52,7 +52,6 @@ public:
 	std::string ScreenshotFolder;
 	std::string ModsFolder;
 	std::string MissionAccess;
-	int32_t FPS;
 	int32_t DefRec;
 	int32_t ScrollSmooth; // view movement smoothing
 	int32_t ConfigResetSafety; // safety value: If this value is screwed, the config got corrupted and must be reset

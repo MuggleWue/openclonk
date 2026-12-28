@@ -373,26 +373,6 @@ bool C4MainMenu::ActivateRules(int32_t iPlayer)
 	return true;
 }
 
-bool C4MainMenu::ActivateHost(int32_t iPlayer)
-{
-	// Menu symbol/init
-	InitRefSym(C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), LoadResStr("IDS_MENU_DISCONNECTCLIENT"), iPlayer, C4MN_Extra_None, 0, 0, C4MN_Style_Context);
-	SetAlignment(C4MN_Align_Right | C4MN_Align_Top);
-	SetPermanent(true);
-	// Clients
-	for (C4Network2Client *pClient=C4Application::Instance().Network.Clients.GetNextClient(nullptr); pClient; pClient=C4Application::Instance().Network.Clients.GetNextClient(pClient))
-	{
-		bool fHost = (pClient->getID() == 0);
-		std::string strText = FormatString("%s (%s)", pClient->getName(), pClient->getCore().getNick());
-		std::string strCommand = FormatString("Host:Kick:%d", pClient->getID());
-		C4GUI::Icons iIcon = fHost ? C4GUI::Ico_Host : (pClient->isActivated() ? C4GUI::Ico_Client : C4GUI::Ico_ObserverClient);
-		AddRefSym(strText.c_str(), C4GUI::Icon::GetIconFacet(iIcon), strCommand.c_str());
-	}
-	// Go back to options menu on close
-	SetCloseCommand("ActivateMenu:Main");
-	return true;
-}
-
 bool C4MainMenu::ActivateClient(int32_t iPlayer)
 {
 	// Menu symbol/init
@@ -455,9 +435,6 @@ bool C4MainMenu::ActivateDisplay(int32_t iPlayer, int32_t selection)
 	{
 		AddRefSym(LoadResStr("IDS_MNU_UPPERBOARD"),C4Application::Instance().GraphicsResource.fctOptions.GetPhase(3 + C4Config::Active().Graphics.UpperBoard),"Display:UpperBoard",C4MN_Item_NoCount);
 	}
-	// FPS
-	if (!C4Application::Instance().isEditor)
-		AddRefSym(LoadResStr("IDS_MNU_FPS"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(5 + C4Config::Active().General.FPS), "Display:FPS", C4MN_Item_NoCount);
 	// Clock
 	if (!C4Application::Instance().isEditor)
 		AddRefSym(LoadResStr("IDS_MNU_CLOCK"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(15 + C4Config::Active().Graphics.ShowClock), "Display:Clock", C4MN_Item_NoCount);
@@ -510,8 +487,8 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 		C4Facet fctTeams; fctTeams = C4GUI::Icon::GetIconFacet(C4GUI::Ico_Team);
 		AddRefSym(LoadResStr("IDS_MSG_SELTEAM"),fctTeams,"ActivateMenu:TeamSel",C4MN_Item_NoCount,nullptr,LoadResStr("IDS_MSG_ALLOWSYOUTOJOINADIFFERENT"));
 	}
-	// Player join
-	if ((C4Game::Active().Players.GetCount() < C4Game::Active().Parameters.MaxPlayers) && !C4Game::Active().Parameters.isLeague())
+	// Player join (observers only: a device is played by one player, further ones could not be controlled by touch)
+	if (!pPlr && (C4Game::Active().Players.GetCount() < C4Game::Active().Parameters.MaxPlayers) && !C4Game::Active().Parameters.isLeague())
 	{
 		AddRefSym(LoadResStr("IDS_MENU_CPNEWPLAYER"),C4GUI::Icon::GetIconFacet(C4GUI::Ico_AddPlr),"ActivateMenu:NewPlayer",C4MN_Item_NoCount,nullptr,LoadResStr("IDS_MENU_CPNEWPLAYERINFO"));
 	}
@@ -525,9 +502,6 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 		AddRefSym(LoadResStr("IDS_DLG_HELP"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Help), "Help", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_DLGTIP_HELP"));
 	// Options
 	AddRefSym(LoadResStr("IDS_MNU_OPTIONS"), C4Application::Instance().GraphicsResource.fctOptions.GetPhase(0), "ActivateMenu:Options",C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MNU_OPTIONSINFO"));
-	if (pPlr && pPlr->LocalControl && C4Game::Active().MultiMouse.CanReassign())
-		AddRefSym(LoadResStr("IDS_MNU_REASSIGNMICE"), C4Application::Instance().GraphicsResource.fctMouse,
-		          "ReassignMice", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MNU_REASSIGNMICEINFO"));
 	// Touch devices: things that are on the keyboard otherwise
 	if (C4GUI::MenuDesign::IsTouch())
 	{
@@ -543,15 +517,9 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 			AddRefSym(LoadResStr("IDS_MNU_PAUSE"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Pause), "Pause", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_PAUSETHEGAME"));
 	}
 	// Disconnect
-	if (C4Application::Instance().Network.isEnabled())
-	{
-		// Host
-		if (C4Application::Instance().Network.isHost() && C4Game::Active().Clients.getClient(nullptr))
-			AddRefSym(LoadResStr("IDS_MENU_DISCONNECT"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), "ActivateMenu:Host", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_KICKCERTAINCLIENTSFROMTHE"));
-		// Client
-		if (!C4Application::Instance().Network.isHost())
-			AddRefSym(LoadResStr("IDS_MENU_DISCONNECT"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), "ActivateMenu:Client", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_DISCONNECTTHEGAMEFROMTHES"));
-	}
+	// The host removes others in the list of connections ("Network")
+	if (C4Application::Instance().Network.isEnabled() && !C4Application::Instance().Network.isHost())
+		AddRefSym(LoadResStr("IDS_MENU_DISCONNECT"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), "ActivateMenu:Client", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_TEXT_DISCONNECTTHEGAMEFROMTHES"));
 	// Surrender (player menu only)
 	if (pPlr)
 		AddRefSym(LoadResStr("IDS_MENU_CPSURRENDER"), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Surrender), "ActivateMenu:Surrender", C4MN_Item_NoCount, nullptr, LoadResStr("IDS_MENU_CPSURRENDERINFO"));
@@ -596,7 +564,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 			return true;
 		}
 		if (SEqual(szCommand+13,"Rules")) return ActivateRules(Player);
-		if (SEqual(szCommand+13,"Host")) return ActivateHost(Player);
 		if (SEqual(szCommand+13,"Client")) return ActivateClient(Player);
 		if (SEqual(szCommand+13,"Options")) return ActivateOptions(Player);
 		if (SEqual(szCommand+13,"Display")) return ActivateDisplay(Player);
@@ -615,8 +582,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		C4Game::Active().Players.JoinNew(szCommand+11);
 		return true;
 	}
-	if (SEqual(szCommand, "ReassignMice"))
-		return pPlr && pPlr->LocalControl && C4Game::Active().MultiMouse.Reassign();
 	// SetHostility
 	if (SEqual2(szCommand,"SetHostility:"))
 	{
@@ -647,23 +612,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 	if (SEqual2(szCommand,"Surrender"))
 	{
 		C4Application::Instance().Control.DoInput(CID_PlrAction, C4ControlPlayerAction::Surrender(C4Game::Active().Players.Get(Player)), CDT_Queue);
-		return true;
-	}
-	// Kick
-	if (SEqual2(szCommand,"Host:Kick:"))
-	{
-		int iClientID = atoi(szCommand+10);
-		if (iClientID && C4Application::Instance().Network.isEnabled())
-		{
-			if (C4Game::Active().Parameters.isLeague() && C4Game::Active().Players.GetAtClient(iClientID))
-				C4Application::Instance().Network.Vote(VT_Kick, true, iClientID);
-			else
-			{
-				C4Client *pClient = C4Game::Active().Clients.getClientByID(iClientID);
-				if (pClient) C4Game::Active().Clients.CtrlRemove(pClient, LoadResStr("IDS_MSG_KICKBYMENU"));
-				Close(true);
-			}
-		}
 		return true;
 	}
 	// Part
@@ -717,8 +665,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 			C4Config::Active().Graphics.UpperBoard = !C4Config::Active().Graphics.UpperBoard;
 			C4Application::Instance().Viewports.RecalculateViewports();
 		}
-		// FPS
-		if (SEqual(szCommand + 8, "FPS")) C4Config::Active().General.FPS = !C4Config::Active().General.FPS;
 		// Player names
 		if (SEqual(szCommand + 8, "PlayerNames")) C4Config::Active().Graphics.ShowCrewNames = !C4Config::Active().Graphics.ShowCrewNames;
 		// Clonk names

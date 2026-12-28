@@ -112,7 +112,7 @@ Text=Setze zwei Finger gleichzeitig auf. Spreize sie, um näher heranzugehen, un
 
 [Touch_Menu]
 Name=Spielermenü
-Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts.
+Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts. In einem gemeinsamen Spiel findest du dort auch Chat und „Netzwerk“; der Gastgeber kann unter „Netzwerk“ Mitspieler entfernen.
 
 [Category_Animals]
 Name=Bestiarium

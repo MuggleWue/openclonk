@@ -27,6 +27,8 @@ python3 tools/oc_ctl.py gui && python3 tools/oc_ctl.py click --label "Shovel"  #
 python3 tools/oc_ctl.py stop
 ```
 
+Every command renews the session lease. A watchdog stops and removes a session after 3600 seconds without commands, including when the controlling agent session ended abruptly. Change the limit with `start --idle-timeout SECONDS`; `0` keeps a live session indefinitely but still cleans it up after an explicit `stop`. `start`, `list` and `gc` collect exited or invalid leftovers. Logs of a crashed session remain available until one of these garbage-collection runs. Always run `stop` when the work is done.
+
 ## One-shot runs (`tools/oc_run.py`)
 
 ```sh

@@ -48,6 +48,8 @@ jobs:
           python3 tools/help/record_gestures.py --check
       - name: Test the packing of the game data
         run: python3 tools/android/test_pack_game_data.py
+      - name: Test the live session controller
+        run: python3 tools/test_oc_ctl.py
       - name: Restore compiler cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

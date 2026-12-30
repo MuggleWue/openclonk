@@ -131,6 +131,14 @@ ctest --test-dir build --output-on-failure
 
 With `-DHEADLESS_ONLY=ON`, CMake leaves out the window.
 
+The live-session controller `tools/oc_ctl.py` renews a session's lease on every
+command. Its watchdog stops and removes sessions after 3600 seconds without
+commands, even when the controlling agent session ended abruptly. Use
+`start --idle-timeout SECONDS` to change the limit, or `0` to keep a live session
+indefinitely. `start`, `list` and `gc` also collect exited or invalid leftovers;
+run `gc` for a report. Logs of crashed sessions remain available until such a
+cleanup. Always run `stop` when the work is done.
+
 ## More about the apps
 
 ### Logging

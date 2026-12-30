@@ -8,6 +8,7 @@ JSON-lines protocol over a local Unix socket.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,10 @@ import subprocess
 import sys
 import tempfile
 import time
+
+DEFAULT_IDLE_TIMEOUT = 60 * 60
+INVALID_SESSION_GRACE = 60
+DETACHED_PROCESSES: dict[int, subprocess.Popen] = {}
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO = SCRIPT_DIR.parent
@@ -35,6 +40,20 @@ def session_dir_for(name: str) -> Path:
     return Path(tempfile.gettempdir()) / f"oc-ctl-{safe}"
 
 
+def write_session_meta(sdir: Path, meta: dict) -> None:
+    fd, temporary = tempfile.mkstemp(prefix=".session-", dir=sdir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(meta, stream, indent=2)
+        os.replace(temporary, sdir / "session.json")
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
 def load_session(name: str, require_alive: bool = True) -> tuple[Path, dict]:
     sdir = session_dir_for(name)
     meta_path = sdir / "session.json"
@@ -43,11 +62,16 @@ def load_session(name: str, require_alive: bool = True) -> tuple[Path, dict]:
             f"No active session '{name}' (expected {meta_path}). Start one with: oc_ctl.py start ... (or list active sessions with: oc_ctl.py list)"
         )
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    if require_alive and not pid_alive(meta.get("pid", -1)):
+    alive = process_matches(meta)
+    if require_alive and not alive:
         raise RuntimeError(
             f"Session '{name}' is not running (pid={meta.get('pid')} exited). "
             f"Check logs with: oc_ctl.py --session {name} logs, or clean up with: oc_ctl.py --session {name} stop"
         )
+    if alive:
+        meta["last_used"] = time.time()
+        write_session_meta(sdir, meta)
+        ensure_reaper(sdir, meta)
     return sdir, meta
 
 
@@ -56,9 +80,63 @@ def pid_alive(pid: int) -> bool:
         return False
     try:
         os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
         return True
     except OSError:
         return False
+    stat_path = Path(f"/proc/{pid}/stat")
+    try:
+        stat = stat_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return not Path("/proc/self/stat").exists()
+    except OSError:
+        return True
+    fields = stat.rsplit(") ", 1)[-1].split()
+    return not fields or fields[0] != "Z"
+
+
+def process_identity(pid: int) -> dict | None:
+    if not pid_alive(pid):
+        return None
+    identity: dict = {}
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        fields = stat.rsplit(") ", 1)[-1].split()
+        identity["started"] = fields[19]
+        command = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+        identity["command"] = [part.decode("utf-8", errors="replace") for part in command if part]
+    except (OSError, IndexError):
+        pass
+    if not identity:
+        for key, column in (("started", "lstart="), ("command", "command=")):
+            try:
+                result = subprocess.run(
+                    ["ps", "-p", str(pid), "-o", column],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                    env={**os.environ, "LC_ALL": "C"},
+                )
+                if result.returncode == 0 and result.stdout.strip():
+                    identity[key] = result.stdout.strip()
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    return identity or None
+
+
+def process_matches(meta: dict, process_key: str = "process") -> bool:
+    pid_key = "pid" if process_key == "process" else "reaper_pid"
+    pid = meta.get(pid_key, -1)
+    if not pid_alive(pid):
+        return False
+    expected = meta.get(process_key)
+    if not expected:
+        return True
+    current = process_identity(pid)
+    return current is not None and all(current.get(key) == value for key, value in expected.items())
 
 
 def pick_free_tcp_port() -> int:
@@ -72,12 +150,16 @@ def _connect_socket(endpoint: str, timeout: float) -> socket.socket:
         addr_port = endpoint[4:]
         host, port_str = addr_port.rsplit(":", 1)
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        address = (host, int(port_str))
+    else:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        address = endpoint
+    try:
         sock.settimeout(timeout)
-        sock.connect((host, int(port_str)))
-        return sock
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    sock.settimeout(timeout)
-    sock.connect(endpoint)
+        sock.connect(address)
+    except Exception:
+        sock.close()
+        raise
     return sock
 
 
@@ -149,40 +231,227 @@ def send_batch(
         sock.close()
 
 
+def _signal_session(meta: dict, sig: signal.Signals) -> None:
+    if not process_matches(meta):
+        return
+    pid = meta.get("pid", -1)
+    try:
+        if meta.get("process_group") == pid and hasattr(os, "killpg"):
+            os.killpg(pid, sig)
+        else:
+            os.kill(pid, sig)
+    except ProcessLookupError:
+        pass
+
+
+def _wait_for_session_exit(meta: dict, timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not process_matches(meta):
+            return True
+        time.sleep(0.05)
+    return not process_matches(meta)
+
+
+def _reap_child(pid: int) -> None:
+    proc = DETACHED_PROCESSES.get(pid)
+    if proc is None:
+        return
+    try:
+        proc.wait(timeout=0.2)
+    except subprocess.TimeoutExpired:
+        return
+    except ChildProcessError:
+        DETACHED_PROCESSES.pop(pid, None)
+        return
+    DETACHED_PROCESSES.pop(pid, None)
+
+
+def _terminate_reaper(meta: dict) -> None:
+    pid = meta.get("reaper_pid", -1)
+    if pid == os.getpid():
+        return
+    if not process_matches(meta, "reaper_process"):
+        _reap_child(pid)
+        return
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        _reap_child(pid)
+        return
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and process_matches(meta, "reaper_process"):
+        time.sleep(0.05)
+    if process_matches(meta, "reaper_process") and hasattr(signal, "SIGKILL"):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    _reap_child(pid)
+
+
 def _terminate_session(sdir: Path, meta: dict, keep_dir: bool = False) -> tuple[int, dict | None]:
     pid = meta.get("pid", -1)
-    endpoint = meta["socket"]
     quit_resp = None
-    if pid_alive(pid):
-        try:
-            quit_resp = send_command(endpoint, {"cmd": "quit"}, timeout=5.0)
-        except Exception as e:
-            quit_resp = {"ok": False, "error": str(e)}
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline and pid_alive(pid):
-            time.sleep(0.05)
-        if pid_alive(pid):
+    if process_matches(meta):
+        endpoint = meta.get("socket", "")
+        if endpoint:
             try:
-                os.kill(pid, signal.SIGTERM)
-            except OSError:
-                pass
-            time.sleep(0.3)
-            if pid_alive(pid) and hasattr(signal, "SIGKILL"):
-                try:
-                    os.kill(pid, signal.SIGKILL)
-                except OSError:
-                    pass
+                quit_resp = send_command(endpoint, {"cmd": "quit"}, timeout=5.0)
+            except Exception as e:
+                quit_resp = {"ok": False, "error": str(e)}
+        if quit_resp and quit_resp.get("ok"):
+            _wait_for_session_exit(meta, 5.0)
+        if process_matches(meta):
+            _signal_session(meta, signal.SIGTERM)
+            _wait_for_session_exit(meta, 5.0)
+        if process_matches(meta) and hasattr(signal, "SIGKILL"):
+            _signal_session(meta, signal.SIGKILL)
+            _wait_for_session_exit(meta, 1.0)
+    _terminate_reaper(meta)
+    if process_matches(meta):
+        raise RuntimeError(f"Session process {pid} is still running; kept {sdir} for another cleanup attempt")
+    _reap_child(pid)
     if not keep_dir:
         shutil.rmtree(sdir, ignore_errors=True)
     return pid, quit_resp
 
 
+def reaper_command(sdir: Path) -> list[str]:
+    return [sys.executable, str(Path(__file__).resolve()), "_reap", "--session-dir", str(sdir)]
+
+
+def ensure_reaper(sdir: Path, meta: dict) -> int | None:
+    with (sdir / "reaper.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        latest = json.loads((sdir / "session.json").read_text(encoding="utf-8"))
+        meta.clear()
+        meta.update(latest)
+        if process_matches(meta, "reaper_process"):
+            return None
+        proc = subprocess.Popen(
+            reaper_command(sdir),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            cwd=REPO,
+            start_new_session=True,
+        )
+        DETACHED_PROCESSES[proc.pid] = proc
+        try:
+            identity = process_identity(proc.pid)
+            if identity is None:
+                raise RuntimeError(f"Could not identify session reaper process {proc.pid}")
+            meta["reaper_pid"] = proc.pid
+            meta["reaper_process"] = identity
+            write_session_meta(sdir, meta)
+        except Exception:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            DETACHED_PROCESSES.pop(proc.pid, None)
+            raise
+        return proc.pid
+
+
+def session_expired(meta: dict, now: float) -> bool:
+    try:
+        idle_timeout = float(meta.get("idle_timeout", DEFAULT_IDLE_TIMEOUT))
+        last_used = float(meta.get("last_used", meta.get("started_at", 0)))
+    except (TypeError, ValueError):
+        return False
+    return idle_timeout > 0 and now - last_used >= idle_timeout
+
+
+def session_socket_responsive(sdir: Path) -> bool:
+    try:
+        response = send_command(str((sdir / "ctl.sock").resolve()), {"cmd": "ping"}, timeout=0.2)
+        return bool(response.get("ok"))
+    except OSError:
+        return False
+
+
+def collect_session_garbage(sdir: Path, now: float) -> str | None:
+    meta_path = sdir / "session.json"
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        if now - sdir.stat().st_mtime < INVALID_SESSION_GRACE or session_socket_responsive(sdir):
+            return None
+        shutil.rmtree(sdir)
+        return "invalid"
+    if not pid_alive(meta.get("pid", -1)):
+        _terminate_session(sdir, meta)
+        return "exited"
+    if meta.get("process") and not process_matches(meta):
+        _terminate_session(sdir, meta)
+        return "stale"
+    if meta.get("process") and session_expired(meta, now):
+        latest = json.loads(meta_path.read_text(encoding="utf-8"))
+        if session_expired(latest, now):
+            _terminate_session(sdir, latest)
+            return "idle"
+    ensure_reaper(sdir, meta)
+    return None
+
+
+def collect_garbage(tmp: Path | None = None, now: float | None = None) -> dict:
+    tmp = tmp or Path(tempfile.gettempdir())
+    now = time.time() if now is None else now
+    collected = []
+    errors = []
+    for sdir in sorted(tmp.glob("oc-ctl-*")):
+        if sdir.is_symlink() or not sdir.is_dir():
+            continue
+        name = sdir.name[len("oc-ctl-"):]
+        try:
+            reason = collect_session_garbage(sdir, now)
+            if reason:
+                collected.append({"session": name, "reason": reason})
+        except Exception as e:
+            errors.append({"session": name, "error": str(e)})
+    return {"collected": collected, "errors": errors}
+
+
+def wait_until_ready(proc: subprocess.Popen, endpoint: str, log_path: Path, args: argparse.Namespace) -> dict:
+    deadline = time.monotonic() + args.wait_ready
+    last_err: str | None = None
+    status_resp: dict | None = None
+    while time.monotonic() < deadline:
+        rc = proc.poll()
+        if rc is not None:
+            tail = log_path.read_text(encoding="utf-8", errors="replace")[-2000:]
+            raise RuntimeError(f"Engine exited early (rc={rc}) before control socket became ready.\n{tail}")
+        try:
+            status = send_command(endpoint, {"cmd": "status"}, timeout=2.0)
+            if status.get("ok"):
+                status_resp = status
+                if args.scenario:
+                    if args.no_wait_game or status.get("is_running"):
+                        return status
+                elif args.startup:
+                    if status.get("state") == "Startup":
+                        return status
+                else:
+                    return status
+        except OSError as e:
+            last_err = str(e)
+        time.sleep(0.05)
+    detail = last_err or (json.dumps(status_resp) if status_resp else "no response")
+    raise TimeoutError(f"Timed out waiting for control socket {endpoint} ({detail})")
+
+
 def cmd_start(args: argparse.Namespace) -> int:
+    if args.idle_timeout < 0:
+        raise ValueError("--idle-timeout must be >= 0")
     sdir = session_dir_for(args.session)
     meta_path = sdir / "session.json"
     if meta_path.is_file():
         old = json.loads(meta_path.read_text(encoding="utf-8"))
-        if pid_alive(old.get("pid", -1)):
+        if process_matches(old):
             if args.replace:
                 _terminate_session(sdir, old, keep_dir=False)
             else:
@@ -191,7 +460,7 @@ def cmd_start(args: argparse.Namespace) -> int:
                     f"Stop it first with: oc_ctl.py --session {args.session} stop (or pass --replace)"
                 )
         else:
-            shutil.rmtree(sdir, ignore_errors=True)
+            _terminate_session(sdir, old, keep_dir=False)
 
     sdir.mkdir(parents=True, exist_ok=True)
     build_dir = args.build.resolve()
@@ -276,58 +545,53 @@ def cmd_start(args: argparse.Namespace) -> int:
         env["OC_SYSTEM_DATA_PATH"] = str(planet_dir)
 
     log_path = sdir / "engine.log"
-    log_file = log_path.open("w", encoding="utf-8")
     popen_kwargs: dict = {
-        "stdout": log_file,
-        "stderr": subprocess.STDOUT,
         "cwd": str(REPO),
         "env": env,
         "start_new_session": True,
     }
-    proc = subprocess.Popen(cmd, **popen_kwargs)
-    log_file.close()
+    try:
+        with log_path.open("w", encoding="utf-8") as log_file:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                **popen_kwargs,
+            )
+            DETACHED_PROCESSES[proc.pid] = proc
+    except Exception:
+        shutil.rmtree(sdir, ignore_errors=True)
+        raise
 
+    now = time.time()
     meta = {
         "session": args.session,
         "pid": proc.pid,
+        "process_group": proc.pid,
         "mode": args.mode,
         "socket": endpoint,
         "log": str(log_path),
         "userdata": str(userdata),
         "scenario": str(Path(args.scenario).resolve()) if args.scenario else "",
         "cmd": cmd,
-        "started_at": time.time(),
+        "started_at": now,
+        "last_used": now,
+        "idle_timeout": args.idle_timeout,
     }
-    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-
-    # Wait for control socket to accept connections (and game init if scenario given)
-    deadline = time.monotonic() + args.wait_ready
-    last_err: str | None = None
-    status_resp: dict | None = None
-    while time.monotonic() < deadline:
-        rc = proc.poll()
-        if rc is not None:
-            tail = log_path.read_text(encoding="utf-8", errors="replace")[-2000:]
-            raise RuntimeError(f"Engine exited early (rc={rc}) before control socket became ready.\n{tail}")
+    try:
+        identity = process_identity(proc.pid)
+        if identity is None:
+            raise RuntimeError(f"Could not identify engine process {proc.pid}")
+        meta["process"] = identity
+        write_session_meta(sdir, meta)
+        ensure_reaper(sdir, meta)
+        status_resp = wait_until_ready(proc, endpoint, log_path, args)
+    except Exception as start_error:
         try:
-            st = send_command(endpoint, {"cmd": "status"}, timeout=2.0)
-            if st.get("ok"):
-                status_resp = st
-                if args.scenario:
-                    if args.no_wait_game or st.get("is_running"):
-                        break
-                elif args.startup:
-                    if st.get("state") == "Startup":
-                        break
-                else:
-                    break
-        except OSError as e:
-            last_err = str(e)
-        time.sleep(0.05)
-
-    if status_resp is None:
-        proc.terminate()
-        raise TimeoutError(f"Timed out waiting for control socket {endpoint} ({last_err})")
+            _terminate_session(sdir, meta)
+        except Exception as cleanup_error:
+            raise RuntimeError(f"{start_error}; cleanup failed: {cleanup_error}") from start_error
+        raise
 
     out = {
         "ok": True,
@@ -336,10 +600,36 @@ def cmd_start(args: argparse.Namespace) -> int:
         "mode": args.mode,
         "socket": endpoint,
         "log": str(log_path),
+        "idle_timeout": args.idle_timeout,
         "status": status_resp,
     }
     print(json.dumps(out, indent=2))
     return 0
+
+
+def cmd_reap(args: argparse.Namespace) -> int:
+    sdir = args.session_dir.resolve()
+    while True:
+        try:
+            meta = json.loads((sdir / "session.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return 0
+        if not pid_alive(meta.get("pid", -1)):
+            return 0
+        if meta.get("process") and not process_matches(meta):
+            return 0
+        now = time.time()
+        if meta.get("process") and session_expired(meta, now):
+            latest = json.loads((sdir / "session.json").read_text(encoding="utf-8"))
+            if session_expired(latest, now):
+                _terminate_session(sdir, latest)
+                return 0
+        try:
+            idle_timeout = float(meta.get("idle_timeout", DEFAULT_IDLE_TIMEOUT))
+        except (TypeError, ValueError):
+            idle_timeout = DEFAULT_IDLE_TIMEOUT
+        interval = min(30.0, max(0.1, idle_timeout / 4)) if idle_timeout > 0 else 5.0
+        time.sleep(interval)
 
 
 def cmd_stop(args: argparse.Namespace) -> int:
@@ -369,9 +659,11 @@ def cmd_list(_args: argparse.Namespace) -> int:
         sessions.append({
             "session": meta.get("session", d.name[len("oc-ctl-"):]),
             "pid": pid,
-            "alive": pid_alive(pid),
+            "alive": process_matches(meta),
             "mode": meta.get("mode", ""),
             "scenario": meta.get("scenario", ""),
+            "idle_timeout": meta.get("idle_timeout", DEFAULT_IDLE_TIMEOUT),
+            "last_used": meta.get("last_used", meta.get("started_at")),
             "dir": str(d),
         })
     print(json.dumps({"ok": True, "sessions": sessions}, indent=2))
@@ -479,11 +771,19 @@ def main() -> int:
     sp.add_argument("--socket", help="Explicit --control-socket endpoint (unix path or tcp:host:port)")
     sp.add_argument("--wait-ready", type=float, default=15.0)
     sp.add_argument("--no-wait-game", action="store_true", help="Do not wait for scenario is_running=true")
+    sp.add_argument(
+        "--idle-timeout",
+        type=float,
+        default=DEFAULT_IDLE_TIMEOUT,
+        metavar="SECONDS",
+        help="Clean up after this many seconds without a command; 0 keeps a live session indefinitely (default: 3600)",
+    )
 
     st_stop = sub.add_parser("stop", parents=[common], help="Quit and clean up the session (idempotent)")
     st_stop.add_argument("--keep-dir", action="store_true", help="Keep session temp dir and logs")
 
-    sub.add_parser("list", parents=[common], help="List active and stale oc_ctl sessions")
+    sub.add_parser("list", parents=[common], help="Collect stale sessions and list active oc_ctl sessions")
+    sub.add_parser("gc", help="Collect stale sessions and report what was removed")
     sub.add_parser("ping", parents=[common], help="Ping the control socket")
     sub.add_parser("status", parents=[common], help="Query live engine state")
     sub.add_parser("pause", parents=[common], help="Pause simulation")
@@ -557,7 +857,7 @@ def main() -> int:
     st_batch = sub.add_parser(
         "batch",
         parents=[common],
-        help="Send a JSON array of commands strictly sequentially over one socket (--timeout applies per command; 'step' completes before the next item; run 'stop' after a 'quit' to clean up the session dir)",
+        help="Send a JSON array of commands strictly sequentially over one socket (--timeout applies per command; 'step' completes before the next item; run 'stop' or 'gc' after a 'quit' to clean up the session dir)",
     )
     st_batch.add_argument("json_str", help="JSON array of command objects, or '-' to read from stdin")
     st_batch.add_argument("--continue-on-error", action="store_true", help="Keep running remaining commands after an error")
@@ -594,8 +894,18 @@ def main() -> int:
     st_log.add_argument("--source", choices=["all", "openclonk", "engine"], default="all")
     st_log.add_argument("--errors", action="store_true", help="Filter to ERROR/WARNING lines only")
 
+    st_reap = sub.add_parser("_reap")
+    st_reap.add_argument("--session-dir", type=Path, required=True)
+
     args = p.parse_args()
     try:
+        if args.subcmd in ("start", "list", "gc"):
+            garbage = collect_garbage()
+            if args.subcmd == "gc":
+                print(json.dumps({"ok": not garbage["errors"], **garbage}, indent=2))
+                return 0 if not garbage["errors"] else 1
+        if args.subcmd == "_reap":
+            return cmd_reap(args)
         if args.subcmd == "start":
             return cmd_start(args)
         if args.subcmd == "stop":

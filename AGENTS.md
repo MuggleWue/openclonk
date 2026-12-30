@@ -16,6 +16,7 @@ OpenClonk is an app for Android, iPhone/iPad and SailfishOS only. There is no ga
   python3 tools/oc_ctl.py gui && python3 tools/oc_ctl.py click --label "Graphics"  # C4GUI dialogs & in-game script menus; also: type, key --state down|up, camera
   python3 tools/oc_ctl.py screen shot.png && python3 tools/oc_ctl.py stop
   ```
+  Every command renews the session lease. A watchdog cleans up a session after 3600 seconds without commands, even if the agent session disappeared; `--idle-timeout=0` disables idle termination. `start`, `list` and `gc` also remove exited or invalid leftovers. Always run `stop` when the work is done.
 - **One-shot runner (`tools/oc_run.py`, for headless sync checks & scripted batch captures)**: handles isolated `UserDataPath`, dummy `.ocp` player, timeouts, and merged stdout/`OpenClonk.log` error checking (`--actions` uses `r<N>` render / `f<N>` game frames with `screen:`, `world:`, `key:`, `click:`, `resize:`, `script:`, `quit`; add `--quit-on-gameover` to exit cleanly on `GameOver()`):
   ```sh
   python3 tools/oc_run.py --mode headless --unthrottled --seed 42 --frames 400 planet/Tests.ocf/ProfileSlice.ocs

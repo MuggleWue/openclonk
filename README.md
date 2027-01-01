@@ -58,6 +58,12 @@ http://www.openclonk.org). It continues the original game with apps for mobile
 devices, a redesigned menu and further changes. All credits and licenses of
 OpenClonk still apply; see [COPYING](COPYING), [TRADEMARK](TRADEMARK) and [Credits.txt](Credits.txt).
 
+## Support the project
+
+The game is free and stays free. If you like it, you can voluntarily support my work
+with a tip on [Ko-fi](https://ko-fi.com/mugglewue76995). You do not get anything in
+return, and the game is the same for everyone.
+
 ## Platforms
 
 OpenClonk is an app for phones and tablets: Android, iPhone and iPad, and

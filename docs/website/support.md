@@ -66,4 +66,4 @@ Anbieter der App und dieser Seiten:
 
 {% include contact.html address=true %}
 
-Die App und diese Seiten werden privat, kostenlos und ohne wirtschaftliches Interesse angeboten.
+Die App und diese Seiten werden privat und kostenlos angeboten.

@@ -66,4 +66,4 @@ Provider of the app and of these pages:
 
 {% include contact.html address=true %}
 
-The app and these pages are offered privately, free of charge and without commercial interest.
+The app and these pages are offered privately and free of charge.

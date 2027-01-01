@@ -100,7 +100,18 @@ musicAndSound =
 	{"Martin Strohmeier", "K-Pone"},
 };
 
-static const char *const HomepageURL = "https://github.com/MuggleWue/openclonk";
+// Page of the app, shown with the mobile versions and opened by the first button
+#ifdef OC_PLATFORM_IOS
+// The support page instead of GitHub, which asks for donations: Apple does not
+// allow apps to lead to payments outside of the App Store (see docs/ios/README.md)
+static const char *GetHomepageURL() { return LoadResStr("IDS_URL_SUPPORT"); } // depends on the language
+static const char *GetHomepageCaption() { return LoadResStr("IDS_BTN_SUPPORT"); }
+static const char *GetHomepageToolTip() { return LoadResStr("IDS_DESC_SUPPORT"); }
+#else
+static const char *GetHomepageURL() { return "https://github.com/MuggleWue/openclonk"; }
+static const char *GetHomepageCaption() { return LoadResStr("IDS_BTN_HOMEPAGE"); }
+static const char *GetHomepageToolTip() { return LoadResStr("IDS_DESC_HOMEPAGE"); }
+#endif
 
 // The mobile versions, with what was contributed. Translated, unlike the lists of names.
 static struct MobileVersionsList : public PersonList
@@ -112,7 +123,7 @@ static struct MobileVersionsList : public PersonList
 		add_line(LoadResStr("IDS_ABOUT_FORK"), false);
 		add_line(FormatString("<c f7f76f>%s</c>", developer).c_str(), false);
 		add_line(LoadResStr("IDS_ABOUT_MOBILE_ANDROID"), false);
-		add_line(FormatString("Homepage: %s", HomepageURL).c_str(), false);
+		add_line(FormatString("%s: %s", GetHomepageCaption(), GetHomepageURL()).c_str(), false);
 	}
 
 	std::string ToString() override
@@ -121,7 +132,7 @@ static struct MobileVersionsList : public PersonList
 		out << LoadResStr("IDS_ABOUT_FORK") << "\n";
 		out << developer << "\n";
 		out << LoadResStr("IDS_ABOUT_MOBILE_ANDROID") << "\n";
-		out << "Homepage: " << HomepageURL << "\n";
+		out << GetHomepageCaption() << ": " << GetHomepageURL() << "\n";
 		return out.str();
 	}
 } mobileVersions;
@@ -284,8 +295,8 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 		C4Rect rcHomepage(rcButtons.x, iButtonY, iButtonW, 52);
 		C4Rect rcPrivacy(rcButtons.x+(rcButtons.Wdt-iButtonW)/2, iButtonY, iButtonW, 52);
 		C4Rect rcLegal(rcButtons.x+rcButtons.Wdt-iButtonW, iButtonY, iButtonW, 52);
-		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_HOMEPAGE"), rcHomepage, &C4StartupAboutDlg::OnHomepageBtn);
-		btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
+		auto *btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(GetHomepageCaption(), rcHomepage, &C4StartupAboutDlg::OnHomepageBtn);
+		btn->SetToolTip(GetHomepageToolTip());
 		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_BTN_PRIVACY"), rcPrivacy, &C4StartupAboutDlg::OnPrivacyBtn);
 		btn->SetToolTip(LoadResStr("IDS_DESC_PRIVACY"));
 		btn = EmplaceElement<C4GUI::CallbackButton<C4StartupAboutDlg>>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), rcLegal, &C4StartupAboutDlg::OnLegalBtn);
@@ -333,8 +344,8 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr("IDS_DLG_ABOUT"
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
 	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
 	const int32_t iButtonCount = 3;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_HOMEPAGE"), caButtons.GetGridCell(0,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnHomepageBtn));
-	btn->SetToolTip(LoadResStr("IDS_DESC_HOMEPAGE"));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(GetHomepageCaption(), caButtons.GetGridCell(0,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnHomepageBtn));
+	btn->SetToolTip(GetHomepageToolTip());
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_BTN_PRIVACY"), caButtons.GetGridCell(1,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnPrivacyBtn));
 	btn->SetToolTip(LoadResStr("IDS_DESC_PRIVACY"));
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr("IDS_DLG_DISPLAYLEGALNOTICE"), caButtons.GetGridCell(2,iButtonCount,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnLegalBtn));
@@ -453,8 +464,8 @@ void C4StartupAboutDlg::DrawElement(C4TargetFacet &cgo)
 void C4StartupAboutDlg::OnHomepageBtn(C4GUI::Control *btn)
 {
 	// Without a browser, the player can still read the address
-	if (!OpenURL(HomepageURL))
-		GetScreen()->ShowMessage(FormatString(LoadResStr("IDS_MSG_HOMEPAGEFAILED"), HomepageURL).c_str(), LoadResStr("IDS_BTN_HOMEPAGE"), C4GUI::Ico_Notify);
+	if (!OpenURL(GetHomepageURL()))
+		GetScreen()->ShowMessage(FormatString(LoadResStr("IDS_MSG_HOMEPAGEFAILED"), GetHomepageURL()).c_str(), GetHomepageCaption(), C4GUI::Ico_Notify);
 }
 
 void C4StartupAboutDlg::OnPrivacyBtn(C4GUI::Control *btn)

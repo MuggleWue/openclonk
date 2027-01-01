@@ -116,6 +116,18 @@ The code stays the same, so `-DOC_INTERNET_GAMES=ON` brings internet games back.
 App Privacy in App Store Connect and the privacy policy with it. To see the menus of the iPhone app on Linux,
 build with both options off.
 
+## No way to donations
+
+Apple wants payments in apps to go through the App Store
+([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 3.1.1). The page of the
+project on GitHub links to Ko-fi, so the app for iPhone and iPad must not lead there, neither directly nor through
+a page that it opens:
+
+- The Info page has a Support button (`IDS_URL_SUPPORT`) where the other systems have Homepage, which opens GitHub.
+- The pages in `docs/website/` name the project on GitHub, but do not link to it. They do not mention donations.
+
+Keep it that way when you add a link to the app or to one of these pages.
+
 ## Encryption and privacy
 
 The app contains no encryption of its own. Apple wants papers for apps that bring some, such as OpenSSL,

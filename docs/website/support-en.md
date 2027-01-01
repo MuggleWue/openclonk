@@ -56,7 +56,7 @@ Delete players under Players and logs under Settings > Log. The [privacy policy]
 
 ### Does the game cost anything?
 
-No. There are no ads and no in-app purchases. The [source code](https://github.com/MuggleWue/openclonk) is public.
+No. There are no ads and no in-app purchases. The source code is public on GitHub (project MuggleWue/openclonk).
 
 ## Imprint
 

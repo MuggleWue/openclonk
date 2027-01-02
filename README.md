@@ -281,7 +281,9 @@ installed version and what has changed in each version.
 The About page in the side bar names everyone who has contributed to OpenClonk.
 The mobile versions are at the top: MuggleWue started and leads the apps for
 Android, iPhone, iPad and SailfishOS and develops them further. The Homepage button
-opens https://github.com/MuggleWue/openclonk in the browser. The names are in
+opens https://github.com/MuggleWue/openclonk in the browser. On iPhone and iPad, a Support
+button opens the [support page](https://mugglewue.github.io/openclonk/support/en/) instead
+([why](docs/ios/README.md#no-way-to-donations)). The names are in
 `src/gui/C4StartupAboutDlg.cpp` and
 [Credits.txt](Credits.txt). The Privacy button opens the privacy policy; its address is
 `IDS_URL_PRIVACY` in the language files.

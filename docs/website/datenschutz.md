@@ -117,4 +117,4 @@ Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Vera
 
 ## Änderungen
 
-Ändert sich die App, passe ich diese Erklärung an. Frühere Fassungen sind im [öffentlichen Verlauf](https://github.com/MuggleWue/openclonk/commits/master/docs/website/datenschutz.md) zu sehen.
+Ändert sich die App, passe ich diese Erklärung an. Frühere Fassungen sind im öffentlichen Verlauf auf GitHub zu sehen (Projekt MuggleWue/openclonk).

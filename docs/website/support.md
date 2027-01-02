@@ -56,7 +56,7 @@ Spieler löschst du unter Spieler, Protokolle unter Optionen > Protokoll. Wie du
 
 ### Kostet das Spiel etwas?
 
-Nein. Es gibt keine Werbung und keine Käufe in der App. Der [Quellcode](https://github.com/MuggleWue/openclonk) ist öffentlich.
+Nein. Es gibt keine Werbung und keine Käufe in der App. Der Quellcode ist auf GitHub öffentlich (Projekt MuggleWue/openclonk).
 
 ## Impressum
 

@@ -117,4 +117,4 @@ You have the right to access, rectification, erasure, restriction of processing 
 
 ## Changes
 
-When the app changes, I update this policy. Earlier versions are in the [public history](https://github.com/MuggleWue/openclonk/commits/master/docs/website/privacy.md).
+When the app changes, I update this policy. Earlier versions are in the public history on GitHub (project MuggleWue/openclonk).

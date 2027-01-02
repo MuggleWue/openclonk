@@ -102,8 +102,9 @@ musicAndSound =
 
 // Page of the app, shown with the mobile versions and opened by the first button
 #ifdef OC_PLATFORM_IOS
-// The support page instead of GitHub, which asks for donations: Apple does not
-// allow apps to lead to payments outside of the App Store (see docs/ios/README.md)
+// The support page instead of GitHub: Apple does not allow apps to lead to
+// donations outside of the App Store, should the project ask for some there
+// again (see docs/ios/README.md)
 static const char *GetHomepageURL() { return LoadResStr("IDS_URL_SUPPORT"); } // depends on the language
 static const char *GetHomepageCaption() { return LoadResStr("IDS_BTN_SUPPORT"); }
 static const char *GetHomepageToolTip() { return LoadResStr("IDS_DESC_SUPPORT"); }

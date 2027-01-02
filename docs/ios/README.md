@@ -119,9 +119,9 @@ build with both options off.
 ## No way to donations
 
 Apple wants payments in apps to go through the App Store
-([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 3.1.1). The page of the
-project on GitHub links to Ko-fi, so the app for iPhone and iPad must not lead there, neither directly nor through
-a page that it opens:
+([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), 3.1.1). The project
+does not ask for donations at the moment. In case its page on GitHub does so again, the app for iPhone and iPad
+does not lead there, neither directly nor through a page that it opens:
 
 - The Info page has a Support button (`IDS_URL_SUPPORT`) where the other systems have Homepage, which opens GitHub.
 - The pages in `docs/website/` name the project on GitHub, but do not link to it. They do not mention donations.
